@@ -57,7 +57,7 @@ If the two naturals already share the civic conclusion, the common ground **is**
 | Compromise in the middle | Genuine preference difference with an overlap zone | "I'd be okay with X" (X in the overlap) |
 | No major controversy | Loud fringe drowning out an actual consensus | "Obviously [the thing everyone already agrees on]" |
 | Same values, different beliefs | Factual disagreement, not a values one | "If X is true, then Y" (conditional) |
-| Misunderstandings | One side doesn't know what the other actually thinks | "Here's what I actually believe" (corrective) |
+| Misunderstandings | One side hasn't heard an argument that fits its own values, and doesn't know the other side already holds it | "Here's what I actually believe" (corrective), plus that argument |
 | Coalition unbundling | Separate issues glommed together by coalition identity | Per-issue statements + reaffirmation of the rest |
 | Different problems, same solution | Different motives converging on one policy | The policy itself, with neither side's justification |
 
@@ -88,7 +88,16 @@ A disagreement over facts, not values — people who'd agree with the other side
 
 ### 4. Misunderstandings of what the other side believes
 
-The statements here aren't "extreme vs. moderate" so much as "clueless vs. aha":
+The statements here aren't "extreme vs. moderate" so much as "clueless vs. aha".
+
+There are really two things going on here, and it's easy to conflate them:
+
+1. **The left misunderstands what the right thinks.** They picture the right's position as a caricature (e.g. "keep them out, they're the wrong race"). On its own this doesn't matter too much — correcting a caricature doesn't by itself create common ground.
+2. **The left is unaware of an argument they might actually find persuasive.** This is the part that matters.
+
+The two are *related*, because the left might be *surprised* to discover that (a) this actually-rather-persuasive argument exists and they hadn't heard it, and (b) many on the right already believe it. The bridge is built on the second thing; the first is mostly what makes the discovery surprising.
+
+For example:
 
 - *Normal left-leaning statement:* "If people from other countries want to come here, great — diversity is a good thing. Right-wingers who don't want them to come are just being racist."
 - *Modified left-leaning statement:* "I hate racism — and I also value liberal Western culture, and I notice some other cultures are in tension with it (on women's freedom, on caste, etc.). I don't want to discriminate against immigrants based on their race, and I do want them to be able to keep *some* aspects of their culture, but I also don't want so much immigration that the illiberal practices of other cultures are imported into ours."

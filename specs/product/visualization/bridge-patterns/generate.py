@@ -322,6 +322,208 @@ def same_solution():
         "Shape: state the policy alone, with neither side's justification.")
 
 
+# ------------------------------------------------- cross-cutting techniques
+TA, TB = 580, 760   # dot blocks for side A / side B in technique rows
+
+
+def sign_rows(body, rnd, y0, rows, rh=76, gap=10):
+    """Rows of (statement lines, note lines, note colour, A signers, B signers, highlight).
+    A signer count of None leaves that side's block empty (statement isn't offered to them)."""
+    body.append(t(40, y0 - 10, "filled = would sign · hollow = wouldn't", 12, 400, MUTED))
+    body.append(t(TA, y0 - 10, "side A", 13, 700, A))
+    body.append(t(TB, y0 - 10, "side B", 13, 700, B))
+    for r, (stmt, note, nc, na, nb, hl) in enumerate(rows):
+        y = y0 + r * (rh + gap)
+        stroke, sw = (COMMON, 2) if hl else (FAINT, 1)
+        body.append(f'<rect x="40" y="{y}" width="880" height="{rh}" rx="8" fill="white" stroke="{stroke}" stroke-width="{sw}"/>')
+        body.append(lines(56, y + 24, stmt, 14, lh=18, weight=600))
+        body.append(lines(56, y + 26 + 18 * len(stmt), note, 12, lh=15, weight=600, fill=nc))
+        for n, c, ox in ((na, A, TA), (nb, B, TB)):
+            if n is None:
+                body.append(t(ox + 70, y + rh / 2 + 5, "—", 14, 400, FAINT, "middle"))
+                continue
+            signs = set(rnd.sample(range(16), n))
+            for i in range(16):
+                x = ox + (i % 8) * 20
+                yy = y + rh / 2 - 11 + (i // 8) * 22
+                if i in signs:
+                    body.append(dot(x, yy, c, 7))
+                else:
+                    body.append(f'<circle cx="{x}" cy="{yy}" r="6" fill="none" stroke="{c}" stroke-opacity="0.45" stroke-width="1.5"/>')
+
+
+WATER = "#dbe9f4"
+LAND = "#efe6d2"
+NO = "#d62828"
+
+
+def landscape(body, x, y, w, h, a_moved=False, b_moved=False, seed=21):
+    """Two banks and an empty island between them; dots for each side."""
+    rnd = random.Random(seed)  # same seed -> same people in every copy
+    body.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{WATER}"/>')
+    bank = w * 0.27
+    body.append(f'<rect x="{x}" y="{y}" width="{bank:.1f}" height="{h}" rx="8" fill="{LAND}"/>')
+    body.append(f'<rect x="{x+w-bank:.1f}" y="{y}" width="{bank:.1f}" height="{h}" rx="8" fill="{LAND}"/>')
+    ix, iw = x + w / 2, w * 0.17
+    body.append(f'<ellipse cx="{ix:.1f}" cy="{y+h/2:.1f}" rx="{iw:.1f}" ry="{h*0.36:.1f}" fill="{LAND}"/>')
+    r = max(2.5, w / 70)
+    for side, moved, c in ((0, a_moved, A), (1, b_moved, B)):
+        for _ in range(14):
+            go = moved and rnd.random() < 0.8
+            u, v = rnd.random(), rnd.random()
+            if go:  # left half of island for A, right half for B
+                px = ix + (-1 if side == 0 else 1) * (0.15 + 0.6 * u) * iw * 0.95
+                py = y + h / 2 + (v - 0.5) * h * 0.5
+            else:
+                bx = x if side == 0 else x + w - bank
+                px = bx + r + 2 + u * (bank - 2 * r - 4)
+                py = y + r + 3 + v * (h - 2 * r - 6)
+            body.append(dot(px, py, c, r))
+
+
+def person(body, x, y, c, s=1.0):
+    body.append(f'<circle cx="{x}" cy="{y}" r="{9*s}" fill="{c}"/>')
+    body.append(f'<path d="M{x-14*s} {y+34*s} Q{x-14*s} {y+12*s} {x} {y+12*s} Q{x+14*s} {y+12*s} {x+14*s} {y+34*s} Z" fill="{c}"/>')
+
+
+def no_sign(body, cx, cy, r):
+    d = r * 0.707
+    body.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{NO}" stroke-width="5" stroke-opacity="0.85"/>')
+    body.append(f'<line x1="{cx-d:.1f}" y1="{cy-d:.1f}" x2="{cx+d:.1f}" y2="{cy+d:.1f}" stroke="{NO}" stroke-width="5" stroke-opacity="0.85"/>')
+
+
+def bilateral():
+    body = []
+    heads = [(40, "1 · Today", "Each side on its own bank. The island is empty."),
+             (350, "2 · Moving alone", "Each pictures moving while the other stays put."),
+             (660, "3 · Offered together", "Both say the same thing to each other.")]
+    for x, h1, h2 in heads:
+        body.append(t(x, 122, h1, 16, 700))
+        body.append(t(x, 142, h2, 12, 400, MUTED))
+
+    # Stage 1
+    landscape(body, 40, 200, 260, 150)
+
+    # Stage 2: thought bubbles with a red "no"
+    for (bx, by, px, py, c, am, bm) in ((385, 168, 336, 300, A, True, False),
+                                        (370, 330, 640, 462, B, False, True)):
+        body.append(pill(bx - 10, by - 8, 240, 116, "white", c, 18))
+        landscape(body, bx, by, 220, 100, am, bm)
+        no_sign(body, bx + 110, by + 50, 44)
+        # thought trail
+        tx, ty = (bx - 4, by + 104) if c == A else (bx + 224, by + 104)
+        for k, rr in enumerate((6, 4, 3)):
+            body.append(f'<circle cx="{tx + (px - tx) * (k + 1) / 4:.1f}" cy="{ty + (py - 6 - ty) * (k + 1) / 4:.1f}" r="{rr}" fill="white" stroke="{c}" stroke-width="1.5"/>')
+        person(body, px, py, c, 0.8)
+
+    # Stage 3: one shared speech bubble
+    sx, sy, sw, sh = 668, 175, 252, 150
+    body.append(f'<polygon points="{sx+50},{sy+sh+6} {sx+80},{sy+sh+6} {sx+28},{sy+sh+58}" fill="white" stroke="{COMMON}" stroke-width="2"/>')
+    body.append(f'<polygon points="{sx+sw-80},{sy+sh+6} {sx+sw-50},{sy+sh+6} {sx+sw-28},{sy+sh+58}" fill="white" stroke="{COMMON}" stroke-width="2"/>')
+    body.append(pill(sx - 8, sy - 8, sw + 16, sh + 16, "white", COMMON, 18))
+    landscape(body, sx, sy, sw, sh, True, True)
+    person(body, sx + 22, sy + sh + 68, A)
+    person(body, sx + sw - 22, sy + sh + 68, B)
+    body.append(t(sx + sw / 2, sy + sh + 92, "“I'll move if you move.”", 14, 700, COMMON, "middle"))
+    return frame(
+        "Technique · Conditional / bilateral assurance",
+        "Nobody wants to move to the middle alone. Offered as a pair, the move is safe.",
+        "".join(body),
+        "Shape: “I'll accept Y, as long as you're also accepting X.”")
+
+
+def horns(body, x, y, s=1.0):
+    for d in (-1, 1):
+        body.append(f'<polygon points="{x+d*4*s},{y-7*s} {x+d*9*s},{y-4*s} {x+d*9*s},{y-17*s}" fill="{NO}"/>')
+
+
+def halo(body, x, y, s=1.0):
+    body.append(f'<ellipse cx="{x}" cy="{y-15*s}" rx="{10*s}" ry="{3*s}" fill="none" stroke="#e9b949" stroke-width="2.5"/>')
+
+
+def fine_print(body, x, y, w, n, colors):
+    body.append(f'<rect x="{x}" y="{y}" width="{w}" height="{n*9+8}" rx="3" fill="white" stroke="{MUTED}"/>')
+    for i in range(n):
+        c = colors[i % len(colors)]
+        body.append(f'<circle cx="{x+7}" cy="{y+8+i*9}" r="2" fill="{c}"/>')
+        body.append(f'<line x1="{x+13}" y1="{y+8+i*9}" x2="{x+w-6-(i*7)%15}" y2="{y+8+i*9}" stroke="{FAINT}" stroke-width="3"/>')
+
+
+def speech(body, x, y, w, h, rows, stroke, ax, bx, size=13):
+    """Shared speech bubble with tails toward two speakers at ax and bx."""
+    for tx in (ax, bx):
+        cx = min(max(tx, x + 30), x + w - 30)
+        body.append(f'<polygon points="{cx-10},{y+h-2} {cx+10},{y+h-2} {tx},{y+h+26}" fill="white" stroke="{stroke}" stroke-width="2"/>')
+    body.append(pill(x, y, w, h, "white", stroke, 12))
+    body.append(lines(x + w / 2, y + 22, rows, size, lh=size * 1.3, weight=600, anchor="middle"))
+
+
+def defer_details():
+    body = []
+    heads = [(40, "1 · Concise, but suspicious", "Each imagines the other's fine print."),
+             (350, "2 · Spell it all out", "Now they fight over the list."),
+             (660, "3 · Concise + good faith", "Details deferred, with a pledge.")]
+    for x, h1, h2 in heads:
+        body.append(t(x, 122, h1, 16, 700))
+        body.append(t(x, 142, h2, 12, 400, MUTED))
+    py = 430  # speakers' head height
+
+    # Panel 1: same short proposal, devilish imagined fine print
+    for (bx, me, other) in ((40, A, B), (175, B, A)):
+        body.append(pill(bx, 158, 125, 140, "white", me, 16))
+        person(body, bx + 34, 205, other, 0.9)
+        horns(body, bx + 34, 205, 0.9)
+        fine_print(body, bx + 62, 172, 52, 12, [other])
+        no_sign(body, bx + 104, 280, 15)
+    for k, (cx, cy) in enumerate(((95, 318), (90, 334))):
+        body.append(f'<circle cx="{cx}" cy="{cy}" r="{5-k*1.5}" fill="white" stroke="{A}" stroke-width="1.5"/>')
+    for k, (cx, cy) in enumerate(((245, 318), (250, 334))):
+        body.append(f'<circle cx="{cx}" cy="{cy}" r="{5-k*1.5}" fill="white" stroke="{B}" stroke-width="1.5"/>')
+    speech(body, 60, 350, 220, 30, ["“Punish cops who abuse power.”"], MUTED, 80, 260, 12)
+    person(body, 80, py, A)
+    person(body, 260, py, B)
+
+    # Panel 2: the big long proposal
+    fine_print(body, 375, 160, 210, 24, [A, B])
+    body.append(t(480, 158 + 24 * 9 + 30, "“Punish cops who do A, B, C, D, E, …”", 12, 600, INK, "middle"))
+    no_sign(body, 480, 270, 80)
+    person(body, 390, py, A)
+    person(body, 570, py, B)
+
+    # Panel 3: concise + good-faith pledge
+    speech(body, 668, 200, 252, 150,
+           ["“Punish cops who abuse", "their power. Details later —", "in the ordinary, reasonable", "sense. I'm acting in", "good faith.”"],
+           COMMON, 690, 898, 13)
+    for x, c in ((690, A), (898, B)):
+        person(body, x, py, c)
+        halo(body, x, py)
+    body.append(f'<path d="M780 408 l14 14 l28 -30" fill="none" stroke="{COMMON}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')
+    return frame(
+        "Technique · Defer the details",
+        "The devil is in the details — so pledge good faith instead of enumerating them.",
+        "".join(body),
+        "Shape: “[agreement]. Details later — in the ordinary sense, in good faith.”")
+
+
+def reservations():
+    body = []
+    sign_rows(body, random.Random(13), 120, [
+        (["“I'd be okay with allowing abortion until 14 weeks.”"],
+         ["Reads like the signer's ideal. It isn't."], MUTED, 4, 3, False),
+        (["“I've got my own views on the details, but I'd be okay", "with allowing abortion until 14 weeks.”"],
+         ["Says on the tin that it's a compromise."], COMMON, 13, 12, True),
+        (["A signs: “I'd prefer fewer restrictions, but I'd be okay", "with allowing abortion until 14 weeks.”"],
+         ["Names A's specific reservation."], A, 15, None, False),
+        (["B signs: “I'd prefer fewer abortions, but I'd be okay", "with allowing abortion until 14 weeks.”"],
+         ["Names B's specific reservation."], B, None, 15, False),
+    ], rh=72, gap=10)
+    return frame(
+        "Technique · Expressing reservations",
+        "A commonality is rarely anyone's ideal. Saying so makes it easier to sign.",
+        "".join(body),
+        "Shape: “I've got my own views on [the details], but I do agree that [the commonality].”")
+
+
 PATTERNS = {
     "1-compromise-in-the-middle": compromise,
     "2-no-major-controversy": no_controversy,
@@ -329,6 +531,9 @@ PATTERNS = {
     "4-misunderstandings": misunderstanding,
     "5-coalition-unbundling": unbundling,
     "6-different-problems-same-solution": same_solution,
+    "t1-bilateral-assurance": bilateral,
+    "t2-defer-the-details": defer_details,
+    "t3-expressing-reservations": reservations,
 }
 
 if __name__ == "__main__":
