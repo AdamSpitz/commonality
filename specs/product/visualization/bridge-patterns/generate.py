@@ -326,30 +326,52 @@ def same_solution():
 TA, TB = 580, 760   # dot blocks for side A / side B in technique rows
 
 
+def signer_set(n, rnd):
+    """None = not offered. An int is a random count. A set is those exact people."""
+    if n is None or isinstance(n, set):
+        return n
+    return set(rnd.sample(range(16), n))
+
+
+def implied_dot(x, y, c):
+    """Dashed ring and a small core: counted, but not a signature of this text."""
+    return (f'<circle cx="{x}" cy="{y}" r="7" fill="none" stroke="{c}" '
+            f'stroke-width="1.5" stroke-dasharray="2.4 1.8"/>'
+            f'<circle cx="{x}" cy="{y}" r="3" fill="{c}" fill-opacity="0.8"/>')
+
+
 def sign_rows(body, rnd, y0, rows, rh=76, gap=10):
     """Rows of (statement lines, note lines, note colour, A signers, B signers, highlight).
-    A signer count of None leaves that side's block empty (statement isn't offered to them)."""
-    body.append(t(40, y0 - 10, "filled = would sign · hollow = wouldn't", 12, 400, MUTED))
+    A signer count of None leaves that side's block empty (statement isn't offered to them).
+    A seventh field, if true, draws signers as inferred support rather than signatures."""
+    legend = "filled = would sign · hollow = wouldn't"
+    if any(len(row) > 6 and row[6] for row in rows):
+        legend += " · dashed = inferred"
+    body.append(t(40, y0 - 10, legend, 12, 400, MUTED))
     body.append(t(TA, y0 - 10, "side A", 13, 700, A))
     body.append(t(TB, y0 - 10, "side B", 13, 700, B))
-    for r, (stmt, note, nc, na, nb, hl) in enumerate(rows):
+    for r, row in enumerate(rows):
+        stmt, note, nc, na, nb, hl = row[:6]
+        implied = len(row) > 6 and row[6]
         y = y0 + r * (rh + gap)
         stroke, sw = (COMMON, 2) if hl else (FAINT, 1)
         body.append(f'<rect x="40" y="{y}" width="880" height="{rh}" rx="8" fill="white" stroke="{stroke}" stroke-width="{sw}"/>')
         body.append(lines(56, y + 24, stmt, 14, lh=18, weight=600))
         body.append(lines(56, y + 26 + 18 * len(stmt), note, 12, lh=15, weight=600, fill=nc))
         for n, c, ox in ((na, A, TA), (nb, B, TB)):
-            if n is None:
+            signs = signer_set(n, rnd)
+            if signs is None:
                 body.append(t(ox + 70, y + rh / 2 + 5, "—", 14, 400, FAINT, "middle"))
                 continue
-            signs = set(rnd.sample(range(16), n))
             for i in range(16):
                 x = ox + (i % 8) * 20
                 yy = y + rh / 2 - 11 + (i // 8) * 22
-                if i in signs:
-                    body.append(dot(x, yy, c, 7))
-                else:
+                if i not in signs:
                     body.append(f'<circle cx="{x}" cy="{yy}" r="6" fill="none" stroke="{c}" stroke-opacity="0.45" stroke-width="1.5"/>')
+                elif implied:
+                    body.append(implied_dot(x, yy, c))
+                else:
+                    body.append(dot(x, yy, c, 7))
 
 
 WATER = "#dbe9f4"
@@ -507,15 +529,22 @@ def defer_details():
 
 def reservations():
     body = []
-    sign_rows(body, random.Random(13), 120, [
+    rnd = random.Random(13)
+    a_sign = set(rnd.sample(range(16), 15))
+    b_sign = set(rnd.sample(range(16), 15))
+    # The bare statement is harder to sign, so its signers are a subset of
+    # the people who sign the reservation-named versions below.
+    bare_a = set(rnd.sample(sorted(a_sign), 4))
+    bare_b = set(rnd.sample(sorted(b_sign), 3))
+    sign_rows(body, rnd, 120, [
         (["“I'd be okay with allowing abortion until 14 weeks.”"],
-         ["Reads like the signer's ideal. It isn't."], MUTED, 4, 3, False),
-        (["“I've got my own views on the details, but I'd be okay", "with allowing abortion until 14 weeks.”"],
-         ["Says on the tin that it's a compromise."], COMMON, 13, 12, True),
+         ["Reads like the signer's ideal. It isn't."], MUTED, bare_a, bare_b, False),
         (["A signs: “I'd prefer fewer restrictions, but I'd be okay", "with allowing abortion until 14 weeks.”"],
-         ["Names A's specific reservation."], A, 15, None, False),
+         ["Names A's specific reservation."], A, a_sign, None, False),
         (["B signs: “I'd prefer fewer abortions, but I'd be okay", "with allowing abortion until 14 weeks.”"],
-         ["Names B's specific reservation."], B, None, 15, False),
+         ["Names B's specific reservation."], B, None, b_sign, False),
+        (["Both indirectly support: “This isn't my ideal, but I'd be okay", "with allowing abortion until 14 weeks.”"],
+         ["Inferred from the A and B signatures above."], COMMON, a_sign, b_sign, True, True),
     ], rh=72, gap=10)
     return frame(
         "Technique · Expressing reservations",
