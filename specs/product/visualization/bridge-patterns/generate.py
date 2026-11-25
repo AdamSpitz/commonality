@@ -300,21 +300,20 @@ def unbundling():
 # ---------------------------------------------------------------- 6
 def same_solution():
     body = []
-    body.append(pill(40, 150, 300, 110, A_L, A, 14))
-    body.append(t(60, 180, "Side A's problem", 13, 700, A))
-    body.append(lines(60, 208, ["Monopoly power hurts", "consumers and workers."], 16))
-    body.append(pill(40, 330, 300, 110, B_L, B, 14))
-    body.append(t(60, 360, "Side B's problem", 13, 700, B))
-    body.append(lines(60, 388, ["The platforms censor", "disfavored voices."], 16))
-
-    # flows
-    body.append(f'<path d="M340 205 C 470 205, 470 295, 590 295" fill="none" stroke="{A}" stroke-width="14" stroke-opacity="0.55"/>')
-    body.append(f'<path d="M340 385 C 470 385, 470 295, 590 295" fill="none" stroke="{B}" stroke-width="14" stroke-opacity="0.55"/>')
-
-    body.append(pill(590, 235, 330, 120, COMMON_L, COMMON, 14))
-    body.append(t(610, 266, "Common ground — the policy itself", 13, 700, COMMON))
-    body.append(lines(610, 298, ["“Break up / heavily regulate", "big tech.”"], 18, weight=600))
-    body.append(lines(590, 395, ["No values reconciled, no facts corrected.", "Neither side's “why” is attached."], 13, fill=MUTED))
+    rnd = random.Random(6)
+    a_sign = set(rnd.sample(range(16), 14))
+    b_sign = set(rnd.sample(range(16), 13))
+    # Attaching the other side's reason makes the policy look like their project.
+    a_with_b = set(rnd.sample(sorted(a_sign), 2))
+    b_with_a = set(rnd.sample(sorted(b_sign), 2))
+    sign_rows(body, rnd, 120, [
+        (["A's version: “Break up big tech — monopoly power", "hurts consumers and workers.”"],
+         ["A's problem attached. B hears a different fight."], A, a_sign, b_with_a, False),
+        (["B's version: “Break up big tech — the platforms", "censor disfavored voices.”"],
+         ["B's problem attached. A hears a different fight."], B, a_with_b, b_sign, False),
+        (["Both indirectly support: “Break up big tech.”"],
+         ["Inferred from the A and B signatures above. Neither why is attached."], COMMON, a_sign, b_sign, True, True),
+    ], rh=96, gap=12)
     return frame(
         "6 · Different problems, same solution",
         "Different motives converge on one policy. They just never noticed they agree.",
