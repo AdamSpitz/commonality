@@ -22,6 +22,7 @@ import { getRuntimeConfigValue } from '../config/runtimeConfig'
 import { useMachinery } from '../hooks/useMachinery'
 import { useWriteClients } from '../hooks/useWriteClients'
 import { AddressDisplay } from './AddressDisplay'
+import { InfoLabel } from './InfoChip'
 
 export type StatementImagePixels = 'never' | 'wall' | 'own'
 
@@ -296,11 +297,15 @@ export function StatementImagesSection({
 
   return (
     <Stack spacing={1.25} data-testid="statement-images" sx={{ mt: 2 }}>
-      <Typography variant="h6" component="h2">Picture pointers</Typography>
+      <Typography variant="h6" component="h2">Images</Typography>
       <Typography variant="body2" color="text.secondary">
-        {pixels === 'never'
-          ? 'This site does not upload, pin, or fetch these files. A line is only the content address a signer adopted.'
-          : 'Pictures appear only from a gateway this site configured. Commonality does not upload or pin them.'}
+        {pixels === 'never' ? (
+          <InfoLabel title="This site does not upload, pin, or fetch these files.">
+            Images people posted and marked as their icon for this statement.
+          </InfoLabel>
+        ) : (
+          'Pictures appear only from a gateway this site configured. Commonality does not upload or pin them.'
+        )}
       </Typography>
       {error && <Alert severity="warning">{error}</Alert>}
       {showWallPixels && wallTiles.length > 0 && (
@@ -316,6 +321,11 @@ export function StatementImagesSection({
         </Box>
       )}
       {hasCurrentData && !(showWallPixels && wallTiles.length > 0) && pointers.map((pointer) => renderPointer(pointer))}
+      {hasCurrentData && pointers.length === 0 && wallTiles.length === 0 && (
+        <Typography variant="body2" color="text.secondary" data-testid="statement-images-empty">
+          No icons yet.
+        </Typography>
+      )}
       {allowAdopt && hasCurrentData && believes && !showAdopt && (
         <Button size="small" onClick={() => setShowAdopt(true)} sx={{ alignSelf: 'flex-start', textTransform: 'none' }}>
           Attach a CID you already published

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StatementImagesSection } from './StatementImagesSection'
-import { loadStatementImageWall } from '@commonality/sdk/statement-images'
+import { believingAdoptionPointers, loadStatementImageWall } from '@commonality/sdk/statement-images'
 import { waitForIndexerToSyncToBlockNumber } from '@commonality/sdk/indexer-sync'
 
 const mockMachinery = { contractAddresses: { statementImages: '0x2222222222222222222222222222222222222222' } }
@@ -56,11 +56,11 @@ vi.mock('@commonality/sdk/statement-images', () => ({
     safety: [],
     beliefs: { '0x1111111111111111111111111111111111111111': 1 },
   })),
-  believingAdoptionPointers: () => [{
+  believingAdoptionPointers: vi.fn(() => [{
     signer: '0x1111111111111111111111111111111111111111',
     statementId: '0x' + 'ab'.repeat(32),
     imageId: '0x' + 'cd'.repeat(32),
-  }],
+  }]),
   mosaicTiles: () => [],
   statementImageCidHiddenByPolicy: (_snapshot: unknown, cid: string) => cid.startsWith('bafyblocked'),
   loadSignerImageAdoptions: async () => [],
@@ -82,6 +82,13 @@ describe('StatementImagesSection', () => {
     delete runtimeConfig.VITE_MOSAIC_SAFETY_ATTESTER
     canWrite = false
     vi.clearAllMocks()
+  })
+
+  it('says when a statement has no icons yet', async () => {
+    vi.mocked(believingAdoptionPointers).mockReturnValueOnce([])
+    render(<StatementImagesSection statementCid="bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi" pixels="never" />)
+    expect(await screen.findByTestId('statement-images-empty')).toHaveTextContent('No icons yet.')
+    expect(screen.queryByTestId('statement-image-cid')).toBeNull()
   })
 
   it('does not fetch or render an image on the core site', async () => {

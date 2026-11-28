@@ -213,6 +213,7 @@ function StatementPageBody({ statementCid }: { statementCid: string | undefined 
         />
       </Box>
 
+      <Typography variant="h6" component="h2">Funding</Typography>
       <Button
         component={RouterLink}
         to={statementFundingPath(statementCid)}
@@ -220,7 +221,7 @@ function StatementPageBody({ statementCid }: { statementCid: string | undefined 
         sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
         data-testid="statement-funding-link"
       >
-        Projects, pledges &amp; volunteers for this statement →
+        Fundable projects aligned with this statement →
       </Button>
 
       <BridgeContributions
