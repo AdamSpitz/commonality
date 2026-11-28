@@ -18,6 +18,7 @@ import { StatementRenderer } from '@ui/conceptspace'
 import { BridgeContributions } from '../components/BridgeContributions'
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import { SupportButton } from '../components/SupportButton'
+import { WatchProjectsButton } from '../components/WatchProjectsButton'
 import { useViewCounts } from '../hooks/useViewCounts'
 import { useStatementContent } from '../hooks/useStatementContent'
 import { statementFundingPath } from '../lib/statementPaths'
@@ -214,15 +215,18 @@ function StatementPageBody({ statementCid }: { statementCid: string | undefined 
       </Box>
 
       <Typography variant="h6" component="h2">Funding</Typography>
-      <Button
-        component={RouterLink}
-        to={statementFundingPath(statementCid)}
-        variant="text"
-        sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
-        data-testid="statement-funding-link"
-      >
-        Fundable projects aligned with this statement →
-      </Button>
+      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+        <Button
+          component={RouterLink}
+          to={statementFundingPath(statementCid)}
+          variant="text"
+          sx={{ textTransform: 'none' }}
+          data-testid="statement-funding-link"
+        >
+          Fundable projects aligned with this statement →
+        </Button>
+        <WatchProjectsButton statementCids={[statementCid]} />
+      </Stack>
 
       <BridgeContributions
         statementCids={[statementCid]}

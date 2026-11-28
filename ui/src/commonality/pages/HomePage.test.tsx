@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   useUserProjects: vi.fn(),
   useUserStatements: vi.fn(),
   useDonationSummary: vi.fn(),
-  useCauseProjects: vi.fn(),
   useAlignmentTrust: vi.fn(),
 }))
 
@@ -18,82 +17,82 @@ vi.mock('../hooks/useUserCauses', () => ({ useUserCauses: mocks.useUserCauses })
 vi.mock('../hooks/useUserProjects', () => ({ useUserProjects: mocks.useUserProjects }))
 vi.mock('../hooks/useUserStatements', () => ({ useUserStatements: mocks.useUserStatements }))
 vi.mock('../hooks/useDonationSummary', () => ({ useDonationSummary: mocks.useDonationSummary }))
-vi.mock('../hooks/useCauseProjects', () => ({ useCauseProjects: mocks.useCauseProjects }))
 vi.mock('../hooks/useAlignmentTrust', () => ({ useAlignmentTrust: mocks.useAlignmentTrust }))
+vi.mock('@ui/fundingportals', () => ({
+  CauseBoard: ({ statementCids, preview }: { statementCids: string[]; preview?: { fullPageTo: string } }) => (
+    <div data-testid="fundable-projects">{statementCids.join(',')}{preview ? `:${preview.fullPageTo}` : ''}</div>
+  ),
+}))
 
 function renderHome({
   connected = false,
   statements = 0,
-  pledges = 0,
-  notes = 0,
-  monthlyPledgedLabel = null as string | null,
-  needFunding = 0,
-  needReimbursement = 0,
+  boardCids = null as string[] | null,
+  causes = [] as Array<{ id: string; founderAddress?: string; slug?: string; title?: string; planks: [] }>,
 } = {}) {
   mocks.useAccount.mockReturnValue({ isConnected: connected, address: connected ? '0xabc' : undefined })
-  mocks.useUserCauses.mockReturnValue({ causes: [], loading: false })
-  mocks.useUserProjects.mockReturnValue({ projects: [], loading: false })
-  mocks.useUserStatements.mockReturnValue({ statements: Array.from({ length: statements }, (_, index) => ({ cid: `cid-${index}` })), loading: false })
+  mocks.useUserCauses.mockReturnValue({ causes, loading: false })
+  mocks.useUserProjects.mockReturnValue({
+    projects: [{ relations: ['created'] }, { relations: ['contributed'] }],
+    loading: false,
+  })
+  mocks.useUserStatements.mockReturnValue({
+    statements: Array.from({ length: statements }, (_, index) => ({ cid: `cid-${index}` })),
+    loading: false,
+  })
   mocks.useDonationSummary.mockReturnValue({
-    activePledgeCount: pledges,
-    activeNoteCount: notes,
-    delegatedNoteCount: notes,
-    monthlyPledged: 0n,
-    monthlyPledgedLabel,
+    activePledgeCount: 1,
+    activeNoteCount: 2,
+    monthlyPledgedLabel: '50 USDC/month',
     loading: false,
   })
-  mocks.useAlignmentTrust.mockReturnValue({ trustedAlignmentAttesters: undefined, showInitialTrustLoad: false })
-  mocks.useCauseProjects.mockReturnValue({
-    projects: [],
-    totals: { projectsNeedingFunding: needFunding, projectsNeedingReimbursement: needReimbursement },
-    loading: false,
+  mocks.useAlignmentTrust.mockReturnValue({
+    trustedAlignmentAttesters: undefined,
+    showInitialTrustLoad: false,
+    alignmentTrustUnavailable: false,
+    trustError: null,
   })
+  if (boardCids) {
+    window.localStorage.setItem('causestarter.personal-funding-board.v1:0xabc', JSON.stringify({ statementCids: boardCids }))
+  }
   render(<MemoryRouter><HomePage /></MemoryRouter>)
 }
 
 describe('HomePage landing', () => {
-  afterEach(cleanup)
-
-  it('explains the product to a first-time visitor and still offers the role cards', () => {
-    renderHome()
-    expect(screen.getByTestId('home-landing')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'There are enough of us. We just couldn’t work together.' })).toBeInTheDocument()
-    expect(screen.getByText('A cause board is a bulletin of crowdfundable projects', { exact: false })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Start a cause board' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Read the short version' })).toHaveAttribute('href', '/docs')
-    expect(screen.getByRole('heading', { name: 'What would you like to do?' })).toBeInTheDocument()
-    expect(screen.getByTestId('home-role-sign')).toHaveAttribute('href', '/statements')
-    expect(screen.getByTestId('home-role-donate')).toHaveAttribute('href', '/donate')
-    expect(screen.getByTestId('home-role-fund')).toHaveAttribute('href', '/dashboard')
-    expect(screen.getByTestId('home-role-work')).toHaveAttribute('href', '/work')
-    expect(screen.getByTestId('home-role-organize')).toHaveAttribute('href', '/causes')
-    expect(screen.getByTestId('home-profile-link')).toHaveAttribute('href', '/profile')
-    expect(screen.getByText('Signing does not commit money.', { exact: false })).toBeInTheDocument()
+  afterEach(() => {
+    cleanup()
+    window.localStorage.clear()
   })
 
-  it('replaces blurbs with compact activity summaries', () => {
+  it('explains arrival to a signed-out visitor without role cards', () => {
+    renderHome()
+    expect(screen.getByRole('heading', { name: 'There are enough of us. We just couldn’t work together.' })).toBeInTheDocument()
+    expect(screen.getByText(/Watching is a separate choice/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'What would you like to do?' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Read the short version' })).toHaveAttribute('href', '/docs')
+  })
+
+  it('does not list projects from signed statements until the user watches them', () => {
+    renderHome({ connected: true, statements: 3 })
+    expect(screen.queryByTestId('fundable-projects')).not.toBeInTheDocument()
+    expect(screen.getByTestId('home-watch-setup')).toHaveAttribute('href', '/dashboard')
+    expect(screen.getByRole('link', { name: /Signed statements/ })).toHaveTextContent('3 statements')
+  })
+
+  it('shows the explicit watch list, activity, and saved boards', () => {
     renderHome({
       connected: true,
       statements: 3,
-      pledges: 1,
-      notes: 2,
-      monthlyPledgedLabel: '50 USDC/month',
-      needFunding: 13,
-      needReimbursement: 5,
+      boardCids: ['watched'],
+      causes: [
+        { id: 'saved', founderAddress: '0xdef', slug: 'food', title: 'Local food', planks: [] },
+        { id: 'mine', founderAddress: '0xabc', slug: 'mine', title: 'My board', planks: [] },
+      ],
     })
-    expect(screen.getByText('3 signed statements')).toBeInTheDocument()
-    expect(screen.getByText('You’ve pledged 50 USDC/month · 2 active funds')).toBeInTheDocument()
-    expect(screen.getByText('13 projects need funding · 5 projects need reimbursement')).toBeInTheDocument()
-  })
-
-  it('omits the zero side of the Fund summary', () => {
-    renderHome({ connected: true, statements: 1, needReimbursement: 5 })
-    expect(screen.getByText('5 projects need reimbursement')).toBeInTheDocument()
-    expect(screen.queryByText(/need funding/)).not.toBeInTheDocument()
-  })
-
-  it('shows an empty-board Fund summary when nothing still needs money', () => {
-    renderHome({ connected: true, statements: 1 })
-    expect(screen.getByText('No open funding or reimbursement on this board right now')).toBeInTheDocument()
+    expect(screen.getByTestId('fundable-projects')).toHaveTextContent('watched:/dashboard')
+    expect(screen.getByRole('link', { name: 'Local food' })).toHaveAttribute('href', '/cause/0xdef/food')
+    expect(screen.queryByRole('link', { name: 'My board' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Notes and pledges/ })).toHaveTextContent('50 USDC/month')
+    expect(screen.getByRole('link', { name: /Projects/ })).toHaveAttribute('href', '/work')
   })
 })

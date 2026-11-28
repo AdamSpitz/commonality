@@ -25,6 +25,7 @@ import { CauseBridgesSection, causeClusterRows } from '../components/CauseBridge
 import { ClosedSection } from '../components/ClosedSection'
 import { OrganizerIdentity } from '../components/OrganizerIdentity'
 import { CauseFundingSummary } from '../components/CauseFundingSummary'
+import { WatchProjectsButton } from '../components/WatchProjectsButton'
 import { ConnectWalletHint } from '../components/ConnectWalletHint'
 import { StatementPicker } from '../components/StatementPicker'
 import { SelectedPlankSupport } from '../components/SelectedPlankSupport'
@@ -980,7 +981,10 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
         </Stack>
       )}
       funding={publishedCids.length > 0 ? (
-        <CauseFundingSummary statementCids={publishedCids} href={causeFundingPath(cause)} />
+        <Stack spacing={1} alignItems="flex-start">
+          <CauseFundingSummary statementCids={publishedCids} href={causeFundingPath(cause)} />
+          <WatchProjectsButton statementCids={publishedCids} />
+        </Stack>
       ) : null}
       publish={isEditing && !cause.id.startsWith('remote:') ? (
         <Paper elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>

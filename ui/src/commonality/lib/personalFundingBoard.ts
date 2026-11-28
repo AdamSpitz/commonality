@@ -64,6 +64,17 @@ export function writePersonalFundingBoard(address: string, board: PersonalFundin
   window.dispatchEvent(new CustomEvent('causestarter:personal-funding-board', { detail: address.toLowerCase() }))
 }
 
+/** Add statements to the explicit watch set. Signing is not a subscription, so this never copies other signed statements in. */
+export function includeStatementsOnPersonalFundingBoard(address: string, statementCids: string[]): PersonalFundingBoard {
+  const current = readPersonalFundingBoard(address)
+  const next: PersonalFundingBoard = {
+    ...current,
+    statementCids: [...new Set([...(current?.statementCids ?? []), ...statementCids.filter(Boolean)])],
+  }
+  writePersonalFundingBoard(address, next)
+  return next
+}
+
 export async function readRemotePersonalFundingBoard(machinery: SDKMachinery, address: string) {
   const ref = await getUserRef(machinery, address, PERSONAL_FUNDING_BOARD_REF)
   return parsePersonalFundingBoard(ref?.value)

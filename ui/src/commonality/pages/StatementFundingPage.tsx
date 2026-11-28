@@ -1,16 +1,13 @@
-import { useEffect, useState } from 'react'
 import {
   Alert,
   Box,
   Button,
   CircularProgress,
   Paper,
-  Snackbar,
   Stack,
   Typography,
 } from '@mui/material'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
-import { useAccount } from 'wagmi'
 import type { IpfsCidV1 } from '@commonality/sdk/utils'
 import { StatementRenderer } from '@ui/conceptspace'
 import { CauseBoard, VolunteerDiscoverySection } from '@ui/fundingportals'
@@ -19,13 +16,9 @@ import { ContentSubmissionForm, StatementSupportingContent } from '@ui/content-f
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import { CauseFundingSummary } from '../components/CauseFundingSummary'
 import { StarterNetworkFilterCopy } from '../components/StarterNetworkFilterNotice'
-import { useUserStatements } from '../hooks/useUserStatements'
 import { useStatementContent } from '../hooks/useStatementContent'
 import { createCausePath } from '../lib/causeStore'
-import {
-  readPersonalFundingBoard,
-  writePersonalFundingBoard,
-} from '../lib/personalFundingBoard'
+import { WatchProjectsButton } from '../components/WatchProjectsButton'
 import { statementLeaderboardPath, statementPath } from '../lib/statementPaths'
 
 /**
@@ -36,37 +29,8 @@ import { statementLeaderboardPath, statementPath } from '../lib/statementPaths'
 export function StatementFundingPage() {
   const { statementCid } = useParams<{ statementCid: string }>()
   const navigate = useNavigate()
-  const { address } = useAccount()
   const { trustedAlignmentAttesters } = useAlignmentTrust()
   const { statement, content, referencedDocuments, loading, error } = useStatementContent(statementCid)
-  const [addedToFundingBoardOpen, setAddedToFundingBoardOpen] = useState(false)
-  const [isInFundingBoard, setIsInFundingBoard] = useState(false)
-  const { statements: signedStatements } = useUserStatements()
-  const signedCids = signedStatements.map((row) => row.cid)
-  const signedCidKey = signedCids.join(',')
-
-  useEffect(() => {
-    const board = readPersonalFundingBoard(address)
-    const cids = board?.statementCids ?? signedCidKey.split(',').filter(Boolean)
-    setIsInFundingBoard(Boolean(statementCid && cids.includes(statementCid)))
-  }, [address, statementCid, signedCidKey])
-
-  const addToFundingBoard = () => {
-    if (!address || !statementCid) return
-    const current = readPersonalFundingBoard(address)
-    const seed = current?.statementCids ?? signedCids
-    if (seed.includes(statementCid) && current) {
-      setIsInFundingBoard(true)
-      return
-    }
-    writePersonalFundingBoard(address, {
-      ...current,
-      statementCids: [...new Set([...seed, statementCid])],
-    })
-    setIsInFundingBoard(true)
-    setAddedToFundingBoardOpen(true)
-  }
-
   // Soft revalidation must not unmount CauseBoard (project-list spinner flash).
   if (loading && !statement) {
     return (
@@ -111,21 +75,7 @@ export function StatementFundingPage() {
           >
             ← Statement &amp; signing
           </Button>
-          {address ? (
-            <Button
-              size="small"
-              variant="outlined"
-              disabled={isInFundingBoard}
-              onClick={addToFundingBoard}
-              sx={{ textTransform: 'none' }}
-            >
-              {isInFundingBoard ? 'Included in my funding board' : 'Add to my funding board'}
-            </Button>
-          ) : (
-            <Button size="small" component={RouterLink} to="/dashboard" sx={{ textTransform: 'none' }}>
-              Add to my funding board
-            </Button>
-          )}
+          <WatchProjectsButton statementCids={[statementCid]} />
         </Stack>
       </Box>
 
@@ -189,12 +139,6 @@ export function StatementFundingPage() {
         </Button>
       </Paper>
 
-      <Snackbar
-        open={addedToFundingBoardOpen}
-        autoHideDuration={3500}
-        onClose={() => setAddedToFundingBoardOpen(false)}
-        message="Added to your funding board. Signing remains unchanged."
-      />
     </Stack>
   )
 }

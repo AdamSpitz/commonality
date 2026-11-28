@@ -133,9 +133,9 @@ describe('StatementPage combinator operands', () => {
 
     expect(await screen.findByRole('button', { name: 'Sign' })).toBeInTheDocument()
     expect(screen.queryByTestId('funding-summary')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add to my funding board' })).not.toBeInTheDocument()
-    expect(screen.getByTestId('statement-funding-link')).toHaveAttribute('href', '/statement/stmt123/funding')
+    expect(screen.getByRole('button', { name: 'Watch projects for these' })).toBeInTheDocument()
     expect(screen.queryByTestId('fundable-projects')).not.toBeInTheDocument()
+    expect(screen.getByTestId('statement-funding-link')).toHaveAttribute('href', '/statement/stmt123/funding')
     expect(screen.queryByTestId('contributor-leaderboard')).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Open statement' })[0]).toHaveAttribute(
       'href',
@@ -151,17 +151,17 @@ describe('StatementPage combinator operands', () => {
 
     renderPage('/statement/stmt123/funding')
 
-    const addButton = await screen.findByRole('button', { name: 'Add to my funding board' })
+    const addButton = await screen.findByRole('button', { name: 'Watch projects for these' })
     fireEvent.click(addButton)
 
-    expect(screen.getByRole('button', { name: 'Included in my funding board' })).toBeDisabled()
-    expect(screen.getByText('Added to your funding board. Signing remains unchanged.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Watching these projects' })).toBeDisabled()
+    expect(screen.getByText('Watching projects for these statements. Signing is unchanged.')).toBeInTheDocument()
     expect(JSON.parse(window.localStorage.getItem(
       'causestarter.personal-funding-board.v1:0x1234567890123456789012345678901234567890',
     ) ?? 'null')).toEqual({ version: 1, statementCids: ['stmt123'] })
   })
 
-  it('seeds the first funding-board write from signed statements', async () => {
+  it('does not pull signed statements into the watch list', async () => {
     signedBeliefs = [{ cid: 'signed-a' }, { cid: 'signed-b' }]
     getStatementWithContent.mockResolvedValue({
       statement: { cid: 'stmt123', believerCount: 1, title: 'Statement' },
@@ -170,13 +170,13 @@ describe('StatementPage combinator operands', () => {
 
     renderPage('/statement/stmt123/funding')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Add to my funding board' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Watch projects for these' }))
 
     expect(JSON.parse(window.localStorage.getItem(
       'causestarter.personal-funding-board.v1:0x1234567890123456789012345678901234567890',
     ) ?? 'null')).toEqual({
       version: 1,
-      statementCids: ['signed-a', 'signed-b', 'stmt123'],
+      statementCids: ['stmt123'],
     })
   })
 

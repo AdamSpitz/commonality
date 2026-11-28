@@ -1,9 +1,6 @@
 # Role-centric UI
 
-**Status:** Direction accepted. Sign/Fund lenses, workspace chrome, Donate, explicit
-personal funding boards, and the Work workspace (create/created/bookmarks) were
-implemented 2026-09-04. The home role launcher supersedes the earlier home inbox
-grouping.
+**Status:** Workspaces and explicit personal funding boards were implemented 2026-09-04. The home role launcher is superseded. Current home is [ui.md](./ui.md#users-home-page) and [personal-dashboard.md](./personal-dashboard.md): Watching, collapsed activity, saved cause boards. Do not structure navigation around choosing a role first.
 
 ## Original rambling motivation for this
 
