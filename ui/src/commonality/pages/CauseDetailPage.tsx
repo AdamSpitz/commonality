@@ -16,12 +16,13 @@ import {
   TrustNetworkRefreshIndicator,
   useTrustedAttesters,
 } from '@ui/shared'
-import { CauseBoard, CauseLeaderboard } from '@ui/fundingportals'
+import { CauseBoard } from '@ui/fundingportals'
 import { AlignmentTrustGate } from '../components/AlignmentTrustGate'
 import { BridgeContributions } from '../components/BridgeContributions'
 import { CauseViewStrip } from '../components/CauseViewStrip'
 import { CauseMediatorCard } from '../components/CauseMediatorCard'
-import { CauseBridgesSection } from '../components/CauseBridgesSection'
+import { CauseBridgesSection, causeClusterRows } from '../components/CauseBridgesSection'
+import { ClosedSection } from '../components/ClosedSection'
 import { OrganizerIdentity } from '../components/OrganizerIdentity'
 import { CauseFundingSummary } from '../components/CauseFundingSummary'
 import { ConnectWalletHint } from '../components/ConnectWalletHint'
@@ -33,7 +34,7 @@ import { RosterHistory } from '../components/RosterHistory'
 import { RosterPublishPanel } from '../components/RosterPublishPanel'
 import { SafetyRejectionDialog } from '../components/SafetyRejectionDialog'
 import {
-  bookmarkCause, causeContentBoardPath, causeEditPath, causeFundingPath, causeLeaderboardPath, causeMediatorPath,
+  bookmarkCause, causeContentBoardPath, causeEditPath, causeFundingPath, causeLeaderboardPath, causeMediatorPath, causeSkillsPath,
   causePath, causeTitle,
   findCauseByStable, getCause, isCauseBookmarked, isLive, markPlankPublished,
   markRosterPublished, newPlank, publishedPlanks, realPlanks,
@@ -64,6 +65,7 @@ import { publishPlank } from '../lib/publishPlank'
 import { useMachinery, useWriteClients } from '../../shared'
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import { useCauseProjects } from '../hooks/useCauseProjects'
+import { skillSummaryLabel, useVolunteerSkillSummary } from '../hooks/useVolunteerSkillSummary'
 import { useViewCounts } from '../hooks/useViewCounts'
 import { CauseBoardLayout } from '../shell/CauseBoardLayout'
 
@@ -432,6 +434,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
     () => published.map((plank) => plank.cid!).filter(Boolean),
     [published],
   )
+  const skillSummary = useVolunteerSkillSummary(publishedCids)
   const selectedCids = useMemo(
     () => publishedCids.filter((cid) => !deselectedCids.has(cid)),
     [publishedCids, deselectedCids],
@@ -1025,9 +1028,45 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
         </Paper>
       ) : null}
       statements={(
-      <Paper elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
-        <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>Statements</Typography>
-
+      <Stack spacing={2.5}>
+      {publishedCids.length === 0 ? (
+        <Paper elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="h6" sx={{ fontWeight: 700 }} gutterBottom>Fundable Projects</Typography>
+          <Alert severity="info" sx={{ borderRadius: 2 }} data-testid="projects-need-statement">
+            Publish a statement to see projects vouched as advancing it. You do not need a
+            grant officer: a friend who is one hop better-connected can vouch, and the
+            project shows up for everyone watching that statement.
+          </Alert>
+        </Paper>
+      ) : (
+        <CauseBoard
+          statementCids={publishedCids}
+          inclusionRules={isEditing
+            ? rosterPreviewFields?.inclusionRules
+            : (cause.projectAreaWithin?.length
+              ? { geographic: { within: cause.projectAreaWithin } }
+              : undefined)}
+          trustedAlignmentAttesters={trustedAlignmentAttesters}
+          embedded
+          surfaceTitle="Fundable Projects"
+          projectLinks="local"
+          projectsHelp={
+            <Stack spacing={1}>
+              <Typography variant="body2">
+                Union of projects vouched as advancing any published statement here.
+                Alignment attaches to a statement, never to the cause as a whole.
+              </Typography>
+              <StarterNetworkFilterCopy />
+            </Stack>
+          }
+        />
+      )}
+      {(publishedCids.length > 0 || isEditing) && (
+      <ClosedSection
+        testId="cause-statements-section"
+        title={`Statements (${visiblePlanks.length})`}
+        defaultExpanded={isEditing || (publishedCids.length === 1 && !displaySummary?.trim())}
+      >
         {!live && (
           <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }} data-testid="issue-draft-help">
             People sign these sentences, not your brand. If the wording you want would
@@ -1142,6 +1181,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
           ))}
         </Stack>
 
+        {isEditing && (
         <Box sx={{ mt: 2 }}>
           <SelectedPlankSupport
             machinery={machinery}
@@ -1152,6 +1192,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
             }}
           />
         </Box>
+        )}
 
         {isEditing && (
           <Stack direction="row" spacing={1} sx={{ mt: 2 }} flexWrap="wrap" useFlexGap>
@@ -1174,67 +1215,63 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
         )}
 
         {error && <Alert severity="error" sx={{ mt: 2, borderRadius: 2 }}>{error}</Alert>}
-      </Paper>
+      </ClosedSection>
+      )}
+      </Stack>
       )}
       rest={(
         <Stack spacing={2.5}>
-      {publishedCids.length === 0 ? (
-        <Paper elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }} gutterBottom>Fundable Projects</Typography>
-          <Alert severity="info" sx={{ borderRadius: 2 }} data-testid="projects-need-statement">
-            Publish a statement to see projects vouched as advancing it. You do not need a
-            grant officer: a friend who is one hop better-connected can vouch, and the
-            project shows up for everyone watching that statement.
-          </Alert>
-        </Paper>
-      ) : (
-        <CauseBoard
-          statementCids={publishedCids}
-          inclusionRules={isEditing
-            ? rosterPreviewFields?.inclusionRules
-            : (cause.projectAreaWithin?.length
-              ? { geographic: { within: cause.projectAreaWithin } }
-              : undefined)}
-          trustedAlignmentAttesters={trustedAlignmentAttesters}
-          embedded
-          surfaceTitle="Fundable Projects"
-          projectLinks="local"
-          actionLinks={[
-            {
-              label: 'Start content contract',
-              to: '/content/new',
-              variant: 'outlined',
-            },
-            {
-              label: 'Attested posts',
-              to: causeContentBoardPath(cause),
-              variant: 'outlined',
-            },
-          ]}
-          projectsHelp={
-            <Stack spacing={1}>
-              <Typography variant="body2">
-                Union of projects vouched as advancing any published statement here.
-                Alignment attaches to a statement, never to the cause as a whole. Watch
-                this list if your job is judgment, not a monthly check — including if you
-                only fund work that has already delivered.
-              </Typography>
-              <StarterNetworkFilterCopy />
+      {publishedCids.length > 0 && (
+        <Paper
+          elevation={0}
+          sx={{ px: 2, py: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}
+          data-testid="cause-work-summary"
+        >
+          <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Work skills</Typography>
+              <Typography variant="body2" color="text.secondary">{skillSummaryLabel(skillSummary)}</Typography>
+            </Box>
+            <Stack direction="row" spacing={1}>
+              <Button component={RouterLink} to={causeSkillsPath(cause)} size="small" sx={{ textTransform: 'none' }}>
+                Show
+              </Button>
             </Stack>
-          }
-        />
+          </Stack>
+        </Paper>
       )}
 
       {publishedCids.length > 0 && (
-        <CauseLeaderboard
-          statementCids={publishedCids}
-          embedded
-          limit={3}
-          fullPageTo={causeLeaderboardPath(cause)}
-        />
+        <Paper
+          elevation={0}
+          sx={{ px: 2, py: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}
+          data-testid="cause-posts-row"
+        >
+          <Stack direction="row" alignItems="center" justifyContent="space-between">
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Social posts</Typography>
+            <Button component={RouterLink} to={causeContentBoardPath(cause)} size="small" sx={{ textTransform: 'none' }}>
+              Show
+            </Button>
+          </Stack>
+        </Paper>
       )}
 
-      {stable && history.length > 0 && (
+      {publishedCids.length > 0 && (
+        <Paper
+          elevation={0}
+          sx={{ px: 2, py: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}
+          data-testid="cause-leaderboard-row"
+        >
+          <Stack direction="row" alignItems="center" justifyContent="space-between">
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Leaderboard</Typography>
+            <Button component={RouterLink} to={causeLeaderboardPath(cause)} size="small" sx={{ textTransform: 'none' }}>
+              Show
+            </Button>
+          </Stack>
+        </Paper>
+      )}
+
+      {isEditing && stable && history.length > 0 && (
         <RosterHistory
           stable={stable}
           history={history}
@@ -1243,15 +1280,16 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
         />
       )}
 
-      {/* Both the mediator and any bridge clusters stay compact links here: the
-          cause page is long enough, and their statements belong on their own
-          pages. The mediator row keeps its opt-in toggle, which is the only
-          decision a supporter makes from this page. */}
-      {!isEditing && cause.mediator && (
-        <CauseMediatorCard mediator={cause.mediator} detailPath={causeMediatorPath(cause)} />
-      )}
-      {!isEditing && <CauseBridgesSection cause={cause} variant="visitor" />}
-      {isEditing && <CauseBridgesSection cause={cause} />}
+      <ClosedSection
+        testId="cause-bridges-closed"
+        title={`Bridges (${causeClusterRows(cause).filter((row) => isEditing || row.published).length})`}
+        defaultExpanded={isEditing}
+      >
+        {!isEditing && cause.mediator && (
+          <CauseMediatorCard mediator={cause.mediator} detailPath={causeMediatorPath(cause)} />
+        )}
+        <CauseBridgesSection cause={cause} variant={isEditing ? 'organizer' : 'visitor'} hideHeading />
+      </ClosedSection>
 
       {isEditing && isUnpublishedLocalDraft && (
         <>

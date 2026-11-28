@@ -30,13 +30,14 @@ describe('CauseBoardLayout', () => {
     expect(screen.queryByTestId('cause-board-rail')).toBeNull()
   })
 
-  it('packs chrome, funding, and publish into one md rail column', () => {
+  it('keeps organizer chrome in the rail and funding in the reading column', () => {
     const withRail = causeBoardGridSx(true)
     const withoutRail = causeBoardGridSx(false)
     expect(withRail.gridTemplateColumns.md).toBe('minmax(0, 1fr) minmax(260px, 320px)')
     expect(withoutRail.gridTemplateColumns.md).toBe('minmax(0, 1fr)')
     expect(withRail.gridTemplateAreas.md).toMatch(/"header rail"/)
-    expect(withRail.gridTemplateAreas.md).toMatch(/"statements rail"/)
+    expect(withRail.gridTemplateAreas.md).toMatch(/"funding funding"/)
+    expect(withRail.gridTemplateAreas.md).toMatch(/"statements statements"/)
     expect(withRail.gridTemplateAreas.md).not.toMatch(/chrome/)
     expect(withoutRail.gridTemplateAreas.md).not.toMatch(/rail/)
   })

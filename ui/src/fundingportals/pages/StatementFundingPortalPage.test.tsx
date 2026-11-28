@@ -94,8 +94,6 @@ vi.mock('../components/AttestAlignmentForm', () => ({
 import { useParams } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { getStatementWithContent } from '@commonality/sdk/conceptspace'
-import { getMonthlyPledgedByCause } from '@commonality/sdk/delegation'
-import { foldAlignedProjectFunding, getAllAlignedProjectsForCause } from '@commonality/sdk/fundingportals'
 import { useMachinery } from '../../shared'
 import { useTrustedSet } from '../../shared'
 import { useTrustedAttesters } from '../../shared'
@@ -135,14 +133,6 @@ describe('StatementFundingPortalPage', () => {
         content: '# Subjectiv Cause',
       },
     } as any)
-    vi.mocked(getAllAlignedProjectsForCause).mockResolvedValue([])
-    vi.mocked(foldAlignedProjectFunding).mockResolvedValue({
-      totalRaisedAcrossProjects: [{ amount: 2000000000000000000n, currency: { kind: 'native', symbol: 'ETH', decimals: 18, tokenAddress: null, tokenType: 0 } }],
-      remainingToThreshold: [],
-      totalUnreimbursed: [],
-      projectCount: 4,
-    })
-    vi.mocked(getMonthlyPledgedByCause).mockResolvedValue(new Map([[STATEMENT_CID, 12340000n]]))
   })
 
   it('threads trusted implication attesters into aligned-project filtering and leaves alignment discovery to the tab', async () => {
@@ -160,14 +150,6 @@ describe('StatementFundingPortalPage', () => {
       expect(screen.getByText('Subjectiv Cause')).toBeInTheDocument()
     })
 
-    expect(getAllAlignedProjectsForCause).toHaveBeenCalledWith(
-      mockMachinery,
-      STATEMENT_CID,
-      [TRUSTED_IMPLICATION_ATTESTER, OTHER_TRUSTED_IMPLICATION_ATTESTER].map((a) => a.toLowerCase()).sort(),
-      new Set([TRUSTED_ADDRESS, OTHER_TRUSTED_ADDRESS].map((a) => a.toLowerCase())),
-    )
-    expect(foldAlignedProjectFunding).toHaveBeenCalled()
-
     const alignedProjectsProps = vi.mocked(AlignedProjectsList).mock.calls[0]?.[0]
     expect(alignedProjectsProps).toEqual(
       expect.objectContaining({
@@ -184,11 +166,11 @@ describe('StatementFundingPortalPage', () => {
       expect(screen.getByText('Subjectiv Cause')).toBeInTheDocument()
     })
 
-    expect(getAllAlignedProjectsForCause).toHaveBeenCalledWith(
-      mockMachinery,
-      STATEMENT_CID,
-      undefined,
-      expect.any(Set),
+    expect(vi.mocked(AlignedProjectsList).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        statementCid: STATEMENT_CID,
+        trustedImplicationAttesters: undefined,
+      }),
     )
   })
 
@@ -226,40 +208,7 @@ describe('StatementFundingPortalPage', () => {
     })
   })
 
-  it('shows active monthly pledge totals for this cause', async () => {
-    render(<StatementFundingPortalPage />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Monthly pledges')).toBeInTheDocument()
-    })
-
-    expect(getMonthlyPledgedByCause).toHaveBeenCalledWith(mockMachinery)
-    // MoneyText splits currency code into abbr tag, so check for the parts
-    const monthlyPledgesSection = screen.getByText('Monthly pledges').closest('div')
-    expect(monthlyPledgesSection).toContainHTML('12.34')
-    expect(monthlyPledgesSection).toContainHTML('USDZZZ')
-  })
-
-  it('skips monthly pledge loading when the recurring pledge contract is not configured', async () => {
-    const machineryWithoutRecurringPledges = { contractAddresses: {} } as any
-    vi.mocked(useMachinery).mockReturnValue(machineryWithoutRecurringPledges)
-
-    render(<StatementFundingPortalPage />)
-
-    await waitFor(() => {
-      expect(screen.getByText('Monthly pledges')).toBeInTheDocument()
-    })
-
-    expect(getMonthlyPledgedByCause).not.toHaveBeenCalled()
-    // MoneyText splits currency code into abbr tag, so check for the parts
-    const monthlyPledgesSection = screen.getByText('Monthly pledges').closest('div')
-    expect(monthlyPledgesSection).toContainHTML('0')
-    expect(monthlyPledgesSection).toContainHTML('USDZZZ')
-  })
-
-  it('renders the Successful tab when the Successful view is selected', async () => {
-    const userEvent = (await import('@testing-library/user-event')).default
-    const user = userEvent.setup()
+  it('shows projects that need reimbursement in the open list', async () => {
     const trustedImplicationAttesters = [TRUSTED_IMPLICATION_ATTESTER]
     vi.mocked(useTrustedAttesters).mockReturnValue(trustedImplicationAttesters)
 
@@ -268,19 +217,19 @@ describe('StatementFundingPortalPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Subjectiv Cause')).toBeInTheDocument()
     })
-
-    await user.click(screen.getByRole('tab', { name: 'Not yet reimbursed' }))
 
     expect(await screen.findByText('Successful Projects Tab')).toBeInTheDocument()
     expect(vi.mocked(SuccessfulProjectsTab).mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         statementCid: STATEMENT_CID,
         trustedImplicationAttesters,
+        reimbursement: 'outstanding',
       }),
     )
+    expect(screen.queryByRole('tab', { name: 'Not yet reimbursed' })).toBeNull()
   })
 
-  it('renders the Fully reimbursed tab from the success-vouch query, not the raised-enough status filter', async () => {
+  it('keeps fully reimbursed projects in the collapsed Closed row', async () => {
     const userEvent = (await import('@testing-library/user-event')).default
     const user = userEvent.setup()
     const trustedImplicationAttesters = [TRUSTED_IMPLICATION_ATTESTER]
@@ -292,10 +241,14 @@ describe('StatementFundingPortalPage', () => {
       expect(screen.getByText('Subjectiv Cause')).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('tab', { name: 'Fully reimbursed' }))
+    expect(vi.mocked(SuccessfulProjectsTab).mock.calls.every((call) => call[0].reimbursement !== 'reimbursed')).toBe(true)
 
-    expect(await screen.findByText('Successful Projects Tab')).toBeInTheDocument()
-    expect(vi.mocked(SuccessfulProjectsTab).mock.calls.at(-1)?.[0]).toEqual(
+    await user.click(screen.getByRole('button', { name: 'Closed' }))
+
+    await waitFor(() => {
+      expect(vi.mocked(SuccessfulProjectsTab).mock.calls.some((call) => call[0].reimbursement === 'reimbursed')).toBe(true)
+    })
+    expect(vi.mocked(SuccessfulProjectsTab).mock.calls.find((call) => call[0].reimbursement === 'reimbursed')?.[0]).toEqual(
       expect.objectContaining({
         statementCid: STATEMENT_CID,
         trustedImplicationAttesters,

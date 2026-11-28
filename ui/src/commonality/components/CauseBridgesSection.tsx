@@ -78,9 +78,11 @@ interface CauseBridgesSectionProps {
   cause: CauseDraft
   /** `visitor` is read-only and hides unpublished local drafts. */
   variant?: 'organizer' | 'visitor'
+  /** Host already shows the section title. */
+  hideHeading?: boolean
 }
 
-export function CauseBridgesSection({ cause, variant = 'organizer' }: CauseBridgesSectionProps) {
+export function CauseBridgesSection({ cause, variant = 'organizer', hideHeading = false }: CauseBridgesSectionProps) {
   const organizer = variant === 'organizer'
   const rows = useMemo(
     () => causeClusterRows(cause).filter((row) => organizer || row.published),
@@ -93,8 +95,8 @@ export function CauseBridgesSection({ cause, variant = 'organizer' }: CauseBridg
       sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}
       data-testid="cause-bridges-section"
     >
-      <Typography variant="h6" sx={{ fontWeight: 700 }}>Bridges</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+      {!hideHeading && <Typography variant="h6" sx={{ fontWeight: 700 }}>Bridges</Typography>}
+      <Typography variant="body2" color="text.secondary" sx={{ mt: hideHeading ? 0 : 0.5, mb: 2 }}>
         {organizer
           ? 'A bridge offers people on another side a wording of their own position that implies something yours can also sign. You publish it under your key; it never edits anyone else\u2019s cause.'
           : 'Mediator-authored clusters that involve this cause. A bridge is published under its mediator\u2019s key, not this cause\u2019s organizer\u2019s \u2014 including one you write yourself.'}

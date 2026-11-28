@@ -191,7 +191,7 @@ describe('StatementPage combinator operands', () => {
     expect(await screen.findByTestId('funding-summary')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sign' })).not.toBeInTheDocument()
     expect(screen.getByTestId('fundable-projects')).toBeInTheDocument()
-    expect(screen.getByTestId('contributor-leaderboard')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Show' })).toHaveAttribute('href', '/statement/stmt123/leaderboard')
     expect(screen.getByRole('link', { name: /Statement & signing/ })).toHaveAttribute(
       'href',
       '/statement/stmt123',

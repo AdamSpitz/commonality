@@ -246,6 +246,11 @@ export function causeContentBoardPath(cause: CauseDraft): string {
   return `${causePath(cause)}/content`
 }
 
+/** Cause-scoped work-skill offers and requests. */
+export function causeSkillsPath(cause: CauseDraft): string {
+  return `${causePath(cause)}/skills`
+}
+
 /** Cause-scoped pledges and earmarks. */
 export function causeFundingPath(cause: CauseDraft): string {
   return `${causePath(cause)}/funding`

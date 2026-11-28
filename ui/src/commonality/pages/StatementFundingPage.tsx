@@ -13,7 +13,8 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import type { IpfsCidV1 } from '@commonality/sdk/utils'
 import { StatementRenderer } from '@ui/conceptspace'
-import { CauseBoard, CauseLeaderboard, VolunteerDiscoverySection } from '@ui/fundingportals'
+import { CauseBoard, VolunteerDiscoverySection } from '@ui/fundingportals'
+import { ClosedSection } from '../components/ClosedSection'
 import { ContentSubmissionForm, StatementSupportingContent } from '@ui/content-funding'
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import { CauseFundingSummary } from '../components/CauseFundingSummary'
@@ -150,21 +151,25 @@ export function StatementFundingPage() {
         }
       />
 
-      <VolunteerDiscoverySection
-        statementCids={[statementCid]}
-        trustedAuthors={trustedAlignmentAttesters}
-      />
+      <ClosedSection testId="statement-skills-section" title="Work skills" summary="Offers and requests">
+        <VolunteerDiscoverySection
+          statementCids={[statementCid]}
+          trustedAuthors={trustedAlignmentAttesters}
+        />
+      </ClosedSection>
 
       <StatementSupportingContent statementCid={statementCid as IpfsCidV1} />
 
       <ContentSubmissionForm statementCid={statementCid as IpfsCidV1} />
 
-      <CauseLeaderboard
-        statementCid={statementCid}
-        embedded
-        limit={3}
-        fullPageTo={statementLeaderboardPath(statementCid)}
-      />
+      <Paper elevation={0} sx={{ px: 2, py: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between">
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Leaderboard</Typography>
+          <Button component={RouterLink} to={statementLeaderboardPath(statementCid)} size="small" sx={{ textTransform: 'none' }}>
+            Show
+          </Button>
+        </Stack>
+      </Paper>
 
       <Paper
         elevation={0}

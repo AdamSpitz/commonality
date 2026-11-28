@@ -36,6 +36,8 @@ const routes: ReactNode = (
     <Route path="/delegation/notes/:noteId" element={lazyRoute(() => import('../../delegation/pages/NoteDetailPage'), 'NoteDetailPage')} />
     <Route path="/delegates/offer" element={lazyRoute(() => import('../../delegation/pages/DelegateProfilePage'), 'DelegateProfilePage')} />
     <Route path="/delegates/:address" element={lazyRoute(() => import('../../delegation/pages/DelegateProfilePage'), 'DelegateProfilePage')} />
+    <Route path="/cause/:owner/:slugPart/skills" element={lazyRoute(() => import('../../commonality/pages/CauseSkillsPage'), 'CauseSkillsPage')} />
+    <Route path="/cause/:causeId/skills" element={lazyRoute(() => import('../../commonality/pages/CauseSkillsPage'), 'CauseSkillsPage')} />
     <Route path="/cause/:owner/:slugPart/content" element={lazyRoute(() => import('../../commonality/pages/CauseContentBoardPage'), 'CauseContentBoardPage')} />
     <Route path="/cause/:causeId/content" element={lazyRoute(() => import('../../commonality/pages/CauseContentBoardPage'), 'CauseContentBoardPage')} />
     <Route path="/cause/:owner/:slugPart/funding" element={lazyRoute(() => import('../../commonality/pages/CauseFundingPage'), 'CauseFundingPage')} />

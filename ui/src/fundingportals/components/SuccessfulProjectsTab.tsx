@@ -23,6 +23,11 @@ export function SuccessfulProjectsTab({
   projectLinks = 'lazyGiving',
   reimbursement = 'outstanding',
   inclusionRules,
+  needLabel,
+  hideHeading = false,
+  suppressEmpty = false,
+  compactCards = false,
+  onCount,
 }: {
   statementCid: string
   statementCids?: string[]
@@ -30,6 +35,11 @@ export function SuccessfulProjectsTab({
   projectLinks?: ProjectLinkMode
   reimbursement?: 'outstanding' | 'reimbursed'
   inclusionRules?: BoardInclusionRules
+  needLabel?: string
+  hideHeading?: boolean
+  suppressEmpty?: boolean
+  compactCards?: boolean
+  onCount?: (count: number) => void
 }) {
   const { address } = useAccount()
   const [discoveryLevel] = useDiscoveryLevel()
@@ -61,6 +71,11 @@ export function SuccessfulProjectsTab({
         projectLinks={projectLinks}
         reimbursement={reimbursement}
         inclusionRules={inclusionRules}
+        needLabel={needLabel}
+        hideHeading={hideHeading}
+        suppressEmpty={suppressEmpty}
+        compactCards={compactCards}
+        onCount={onCount}
       />
     </Box>
   )

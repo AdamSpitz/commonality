@@ -36,6 +36,11 @@ export function SuccessfulProjectsList({
   projectLinks = 'lazyGiving',
   reimbursement = 'outstanding',
   inclusionRules,
+  needLabel,
+  hideHeading = false,
+  suppressEmpty = false,
+  compactCards = false,
+  onCount,
 }: {
   statementCid: string
   statementCids?: string[]
@@ -46,6 +51,12 @@ export function SuccessfulProjectsList({
   /** outstanding = close-the-loop queue; reimbursed = loop already closed. */
   reimbursement?: 'outstanding' | 'reimbursed'
   inclusionRules?: BoardInclusionRules
+  needLabel?: string
+  hideHeading?: boolean
+  suppressEmpty?: boolean
+  /** Cause board: tag and a short card, not the scout ledger. */
+  compactCards?: boolean
+  onCount?: (count: number) => void
 }) {
   const cids = resolveStatementCids(statementCid, statementCids)
   const cidsKey = cids.join('\0')
@@ -118,6 +129,16 @@ export function SuccessfulProjectsList({
     return () => { cancelled = true }
   }, [machinery, cidsKey, trustedImplicationAttesters, trustedSuccessAttesters, trustWeights, reimbursement])
 
+  const visibleProjects = projects.filter((project) => projectMatchesBoardRules(
+    metadata[project.projectAddress]?.relevantAreas,
+    inclusionRules,
+    Boolean(metadata[project.projectAddress]),
+  ))
+
+  useEffect(() => {
+    if (!loading && !error) onCount?.(visibleProjects.length)
+  }, [loading, error, visibleProjects.length, onCount])
+
   if (loading) {
     return <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>
   }
@@ -126,32 +147,30 @@ export function SuccessfulProjectsList({
 
   return (
     <Box>
-      <Typography variant="h5" gutterBottom>
-        {reimbursement === 'reimbursed' ? 'Fully reimbursed projects' : 'Successful Projects'}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {reimbursement === 'reimbursed'
-          ? 'These projects have a trusted success vouch for this cause, and early contributors have been made whole. Receipt tokens remain as a permanent record; there is no outstanding reimbursement left to close.'
-          : 'Projects shown here have trusted success attestations for this cause and still have early contributors waiting to be reimbursed. Donate to close the loop: refill scouts up to what they originally contributed so they can fund the next project.'}
-      </Typography>
+      {!hideHeading && (
+        <>
+          <Typography variant="h5" gutterBottom>
+            {reimbursement === 'reimbursed' ? 'Fully reimbursed projects' : 'Successful Projects'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {reimbursement === 'reimbursed'
+              ? 'These projects have a trusted success vouch for this cause, and early contributors have been made whole. Receipt tokens remain as a permanent record; there is no outstanding reimbursement left to close.'
+              : 'Projects shown here have trusted success attestations for this cause and still have early contributors waiting to be reimbursed. Donate to close the loop: refill scouts up to what they originally contributed so they can fund the next project.'}
+          </Typography>
+        </>
+      )}
 
-      {projects.filter((project) => projectMatchesBoardRules(
-        metadata[project.projectAddress]?.relevantAreas,
-        inclusionRules,
-        Boolean(metadata[project.projectAddress]),
-      )).length === 0 ? (
+      {visibleProjects.length === 0 ? (
+        suppressEmpty ? null : (
         <Alert severity="info">
           {reimbursement === 'reimbursed'
             ? 'No success-vouched projects have been fully reimbursed yet.'
             : 'No successful projects with outstanding receipts yet.'}
         </Alert>
+        )
       ) : (
-        <Stack spacing={2}>
-          {projects.filter((project) => projectMatchesBoardRules(
-            metadata[project.projectAddress]?.relevantAreas,
-            inclusionRules,
-            Boolean(metadata[project.projectAddress]),
-          )).map((project) => {
+        <Stack spacing={compactCards ? 1 : 2}>
+          {visibleProjects.map((project) => {
             const projectPath = projectPathForAddress(project.projectAddress)
             // Prefer search over document-hash for local hosts: HashRouter already
             // owns window.location.hash, so `#close-the-loop` is not a reliable fragment.
@@ -164,9 +183,12 @@ export function SuccessfulProjectsList({
               <Card key={project.projectAddress}>
                 <CardContent>
                   <Stack direction="row" spacing={1} sx={{ mb: 1 }} alignItems="center" flexWrap="wrap" useFlexGap>
-                    <Typography variant="h6" component="h2" sx={{ flexGrow: 1 }}>
+                    <Typography variant={compactCards ? 'subtitle1' : 'h6'} component="h2" sx={{ flexGrow: 1, fontWeight: 600 }}>
                       {metadata[project.projectAddress]?.name || `Project ${project.projectAddress.slice(0, 8)}…`}
                     </Typography>
+                    {needLabel && (
+                      <Chip label={needLabel} size="small" color={needLabel === 'Needs reimbursement' ? 'warning' : 'default'} />
+                    )}
                     <Chip
                       label={project.successType === 'direct' ? 'Direct success' : 'Indirect success'}
                       size="small"
@@ -222,6 +244,7 @@ export function SuccessfulProjectsList({
                     </Box>
                   </Stack>
 
+                  {!compactCards && (
                   <Box sx={{ mt: 2 }}>
                     <Typography variant="subtitle2">Scout reimbursement records</Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
@@ -235,6 +258,7 @@ export function SuccessfulProjectsList({
                       ))}
                     </Stack>
                   </Box>
+                  )}
                 </CardContent>
                 <CardActions>
                   {reimbursement === 'outstanding' && (closeLoopNav.kind === 'route' ? (
