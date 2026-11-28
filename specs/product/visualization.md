@@ -168,6 +168,18 @@ The aha, if it lands, is the visitor noticing that the poll question and the sig
 
 # My thoughts
 
-As a start, how about we try making explainer images for each of the six bridge patterns?
+Okay, we just made some [explainer images](./visualization/bridge-patterns/README.md) for each of the six bridge patterns and the three technique thingies. That seemed like a good first step.
 
-First pass at those: [visualization/bridge-patterns/](./visualization/bridge-patterns/) (one SVG per pattern, regenerate with `python3 generate.py`).
+What should be next?
+
+What was the point of this, again?
+
+Well, the original goal was:
+  - Maybe make a tool to let people look at the landscape of ideas and try to *figure out* some bridges that might help.
+  - Or instead, let's assume that a cause-founder already has an idea for a bridge that he thinks might help, and that he's baking it into his vertical site. So what we want to build here is just a widget or even just a set of example explainer-graphic templates, so that at least maybe the founder's vertical site can have a visual explainer demonstrating how he imagines this bridge helping.
+
+The latter is probably better, honestly. (Which is great; maybe we don't need the fancy population simulator.) Trust that cause-founders can figure this out for themselves.
+
+Given that we've already made those explainer images for the abstract patterns, we may not need to build anything else at all except an example. Like, can we make our AI Risk vertical (~/Projects/ai-risk-commonality) include a diagram with a shape sorta what's shown in those explainer images, except it's showing the vertical's specific core statements?
+
+First crack: `ai-risk-commonality/site/explainers/different-problems.svg`, included above the picker. Pattern 6 (different problems, same solution), using the two core sentences. Dots are labeled as a cartoon, not signer counts.

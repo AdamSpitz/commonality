@@ -36,15 +36,16 @@ def lines(x, y, rows, size=15, lh=None, **kw):
     return "".join(t(x, y + i * lh, r, size, **kw) for i, r in enumerate(rows))
 
 
-def frame(title, subtitle, body, caption):
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
-<rect width="{W}" height="{H}" fill="{BG}"/>
+def frame(title, subtitle, body, caption, h=None):
+    h = H if h is None else h
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+<rect width="{W}" height="{h}" fill="{BG}"/>
 {t(40, 52, title, 28, 700)}
 {t(40, 82, subtitle, 16, 400, MUTED)}
 {body}
-<line x1="40" y1="{H-58}" x2="{W-40}" y2="{H-58}" stroke="{FAINT}"/>
-{t(40, H-30, caption, 15, 600, COMMON)}
-{t(W-40, H-30, "Cartoon — illustrative, not data", 12, 400, MUTED, "end", True)}
+<line x1="40" y1="{h-58}" x2="{W-40}" y2="{h-58}" stroke="{FAINT}"/>
+{t(40, h-30, caption, 15, 600, COMMON)}
+{t(W-40, h-30, "Cartoon — illustrative, not data", 12, 400, MUTED, "end", True)}
 </svg>
 """
 
@@ -76,42 +77,85 @@ def arrow(x1, y1, x2, y2, c=MUTED, w=2):
 
 # ---------------------------------------------------------------- 1
 def compromise():
+    """Same bell curve twice. Binary labels invent a 50/50; three labels show 10/80/10."""
     rnd = random.Random(1)
-    x0, x1 = 80, 880
-    base = 400
-    body = []
-    # Population: beeswarm-ish columns over a bell curve.
+    x0, x1 = 70, 890
     bins = 40
     counts = [round(16 * math.exp(-((i - bins / 2 + 0.5) / 9.5) ** 2)) + 1 for i in range(bins)]
     bw = (x1 - x0) / bins
+    people = []  # (x, stack, bin) — jitter stays inside the column
     for i, n in enumerate(counts):
         cx = x0 + (i + 0.5) * bw
         for k in range(n):
-            body.append(dot(cx + rnd.uniform(-1.5, 1.5), base - 8 - k * 11, side_color(i / bins)))
-    body.append(f'<line x1="{x0}" y1="{base+4}" x2="{x1}" y2="{base+4}" stroke="{INK}" stroke-width="2"/>')
-    body.append(t(x0, base + 26, "← Fewer restrictions", 14, 600, A))
-    body.append(t(x1, base + 26, "More restrictions →", 14, 600, B, "end"))
-    body.append(t((x0 + x1) / 2, base + 26, "e.g. abortion: legal until week …", 13, 400, MUTED, "middle"))
+            people.append((cx + rnd.uniform(-1.5, 1.5), k, i))
 
-    # Acceptance windows
-    def window(xa, xb, y, fill, stroke, label, lc):
-        body.append(pill(xa, y, xb - xa, 26, fill, stroke, 6))
-        body.append(t((xa + xb) / 2, y + 18, label, 14, 600, lc, "middle"))
+    # Dividers sit in the gap between columns, so a column is never split.
+    # 0–19 / 20–39 is exactly half the people. 0–9 / 10–29 / 30–39 is 9/81/9,
+    # the nearest whole-column cut to 10/80/10.
+    def gap_after(bin_index):
+        return x0 + (bin_index + 1) * bw
 
-    window(x0, 470, 112, A_L, A, "Natural A: “No restrictions”", A)
-    window(490, x1, 112, B_L, B, "Natural B: “Ban it”", B)
-    body.append(t(480, 108, "50 / 50 fight", 13, 700, MUTED, "middle"))
-    window(250, 710, 150, COMMON_L, COMMON, "Common ground: “I'd be okay with ~14 weeks”", COMMON)
-    # dashed guides
-    for gx in (250, 710):
-        body.append(f'<line x1="{gx}" y1="176" x2="{gx}" y2="{base}" stroke="{COMMON}" stroke-dasharray="4 4"/>')
-    body.append(t(165, 300, "pole", 13, 600, MUTED, "middle", True))
-    body.append(t(795, 300, "pole", 13, 600, MUTED, "middle", True))
+    half, lo, hi = gap_after(19), gap_after(9), gap_after(29)
+
+    def color_binary(bin_index):
+        return A if bin_index <= 19 else B
+
+    def color_tri(bin_index):
+        if bin_index <= 9:
+            return A
+        if bin_index >= 30:
+            return B
+        return COMMON
+
+    body = []
+
+    def labeled_panel(header, ratio, base, color_fn, cuts_and_labels):
+        """cuts_and_labels: list of (x_end, fill, stroke, text, text_color) covering [x0, x1]."""
+        body.append(t(x0, base - 214, header, 16, 700))
+        body.append(t(x1, base - 214, ratio, 16, 700, MUTED, "end"))
+        top = base - 8 - (max(counts) - 1) * 11
+        for xa, xb, fill, stroke, text, tc in cuts_and_labels:
+            if xa > x0 + 1:
+                body.append(
+                    f'<line x1="{xa:.1f}" y1="{top - 6}" x2="{xa:.1f}" y2="{base + 4}" '
+                    f'stroke="{INK}" stroke-dasharray="4 4" stroke-opacity="0.45"/>')
+        for x, k, b in people:
+            body.append(dot(x, base - 8 - k * 11, color_fn(b)))
+        body.append(f'<line x1="{x0}" y1="{base+4}" x2="{x1}" y2="{base+4}" stroke="{INK}" stroke-width="2"/>')
+        y = base + 18
+        for xa, xb, fill, stroke, text, tc in cuts_and_labels:
+            body.append(pill(xa + 3, y, xb - xa - 6, 28, fill, stroke, 6))
+            body.append(t((xa + xb) / 2, y + 19, text, 13, 600, tc, "middle"))
+
+    labeled_panel(
+        "Same people, asked as a binary",
+        "50 / 50",
+        330,
+        color_binary,
+        [
+            (x0, half, A_L, A, "pro-choice", A),
+            (half, x1, B_L, B, "pro-life", B),
+        ],
+    )
+    body.append(t((x0 + x1) / 2, 392, "same dots, same positions", 13, 600, MUTED, "middle", True))
+    labeled_panel(
+        "Same people, offered a middle",
+        "10 / 80 / 10",
+        640,
+        color_tri,
+        [
+            (x0, lo, A_L, A, "extremely pro-choice", A),
+            (lo, hi, COMMON_L, COMMON, "I'd be okay with ~14 weeks", COMMON),
+            (hi, x1, B_L, B, "extremely pro-life", B),
+        ],
+    )
     return frame(
         "1 · Compromise in the middle",
-        "Same people, different proposal. The split comes from the options on offer.",
+        "Abortion. The shape doesn't move — the question does.",
         "".join(body),
-        "Shape: “I'd be okay with X” — X sits in the overlap of the moderates' windows.")
+        "Shape: “I'd be okay with X” — most people already live there; the binary hides them.",
+        h=780,
+    )
 
 
 # ---------------------------------------------------------------- 2
