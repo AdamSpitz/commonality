@@ -20,7 +20,7 @@ export function StatementBoardLeaderboardPage() {
   return (
     <CauseLeaderboard
       statementCid={statementCid}
-      backLink={{ label: '← Back to statement', to: `/statement/${statementCid}?mode=fund` }}
+      backLink={{ label: '← Back to funding', to: `/statement/${statementCid}/funding` }}
     />
   )
 }

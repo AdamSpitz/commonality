@@ -94,7 +94,7 @@ export function StatementsPage() {
         >
           <Typography
             component={RouterLink}
-            to={`/statement/${statement.cid}?mode=sign`}
+            to={`/statement/${statement.cid}`}
             variant="subtitle1"
             sx={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}
           >

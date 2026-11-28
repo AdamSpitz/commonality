@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCombinatorStatement } from '@commonality/sdk/displayable-documents'
 import { StatementPage } from './StatementPage'
+import { StatementFundingPage } from './StatementFundingPage'
 
 const getStatementWithContent = vi.fn()
 let connectedAddress: `0x${string}` | undefined = '0x1234567890123456789012345678901234567890'
@@ -89,6 +90,7 @@ describe('StatementPage combinator operands', () => {
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/statement/:statementCid" element={<StatementPage />} />
+          <Route path="/statement/:statementCid/funding" element={<StatementFundingPage />} />
         </Routes>
       </MemoryRouter>,
     )
@@ -120,22 +122,24 @@ describe('StatementPage combinator operands', () => {
     expect(screen.getByTestId('combinator-operands')).toHaveTextContent(operandB)
   })
 
-  it('keeps signing view focused and preserves it across operand links', async () => {
+  it('shows only the statement side and links to the funding page', async () => {
     const combinatorContent = createCombinatorStatement('all', [operandA, operandB])
     getStatementWithContent.mockImplementation(async (_machinery: unknown, cid: string) => ({
       statement: { cid, believerCount: 1, title: 'Statement' },
       content: cid === 'stmt123' ? combinatorContent : { content: cid },
     }))
 
-    renderPage('/statement/stmt123?mode=sign')
+    renderPage()
 
-    expect(await screen.findByText('Signing view')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sign' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign' })).toBeInTheDocument()
+    expect(screen.queryByTestId('funding-summary')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add to my funding board' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('statement-funding-link')).toHaveAttribute('href', '/statement/stmt123/funding')
     expect(screen.queryByTestId('fundable-projects')).not.toBeInTheDocument()
     expect(screen.queryByTestId('contributor-leaderboard')).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Open statement' })[0]).toHaveAttribute(
       'href',
-      `/statement/${operandA}?mode=sign`,
+      `/statement/${operandA}`,
     )
   })
 
@@ -145,7 +149,7 @@ describe('StatementPage combinator operands', () => {
       content: { content: 'Fund local work' },
     })
 
-    renderPage('/statement/stmt123?mode=sign')
+    renderPage('/statement/stmt123/funding')
 
     const addButton = await screen.findByRole('button', { name: 'Add to my funding board' })
     fireEvent.click(addButton)
@@ -164,7 +168,7 @@ describe('StatementPage combinator operands', () => {
       content: { content: 'Fund local work' },
     })
 
-    renderPage('/statement/stmt123?mode=sign')
+    renderPage('/statement/stmt123/funding')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Add to my funding board' }))
 
@@ -176,22 +180,33 @@ describe('StatementPage combinator operands', () => {
     })
   })
 
-  it('keeps funding view focused and offers the complete view', async () => {
+  it('shows the funding side without signing', async () => {
     getStatementWithContent.mockResolvedValue({
       statement: { cid: 'stmt123', believerCount: 1, title: 'Statement' },
       content: { content: 'Fund local work' },
     })
 
-    renderPage('/statement/stmt123?mode=fund')
+    renderPage('/statement/stmt123/funding')
 
-    expect(await screen.findByText('Funding view')).toBeInTheDocument()
+    expect(await screen.findByTestId('funding-summary')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sign' })).not.toBeInTheDocument()
-    expect(screen.getByTestId('funding-summary')).toBeInTheDocument()
     expect(screen.getByTestId('fundable-projects')).toBeInTheDocument()
     expect(screen.getByTestId('contributor-leaderboard')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Full view' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Statement & signing/ })).toHaveAttribute(
       'href',
       '/statement/stmt123',
     )
+  })
+
+  it.each(['?mode=fund', '?section=fundable-projects'])('redirects legacy %s links to the funding page', async (query) => {
+    getStatementWithContent.mockResolvedValue({
+      statement: { cid: 'stmt123', believerCount: 1, title: 'Statement' },
+      content: { content: 'Fund local work' },
+    })
+
+    renderPage(`/statement/stmt123${query}`)
+
+    expect(await screen.findByTestId('fundable-projects')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign' })).not.toBeInTheDocument()
   })
 })
