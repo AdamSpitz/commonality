@@ -428,7 +428,7 @@ export function StatementPage() {
         statementCid={statementCid as string}
         embedded
         limit={3}
-        fullPageTo={`/statement/${statementCid}/board/leaderboard`}
+        fullPageTo={`/statement/${statementCid}/leaderboard`}
       />}
 
       {mode === 'all' && <Paper

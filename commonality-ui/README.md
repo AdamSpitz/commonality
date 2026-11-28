@@ -265,7 +265,7 @@ See [`cause-assist/README.md`](../cause-assist/README.md). Bridge-cluster wordin
   intersection — `noOpinion` is the default, so it collapses on silence.
 - **Alignment is per statement.** The fundable-projects dashboard is inlined on
   the statement page (`/statement/:cid`) and, as a union of planks, on the
-  cause page. `/statement/:cid/board` redirects to the statement.
+  cause page.
 - **Cause store** (`ui/src/commonality/lib/causeStore.ts`) keeps planks in `localStorage` so
   unpublished wording survives reloads.
 - On-chain actions reuse the same SDK functions the main UI uses
