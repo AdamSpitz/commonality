@@ -200,7 +200,7 @@ export function RosterPublishPanel({
 
       {!walletReady && (
         <Alert severity="info" sx={{ borderRadius: 2 }}>
-          Connect a wallet to publish the cause board on chain.
+          Log in to publish the cause board on chain.
         </Alert>
       )}
 

@@ -101,7 +101,7 @@ describe('DepositPage', () => {
 
       render(<DepositPage />)
 
-      expect(screen.getByText(/connect your wallet/i)).toBeInTheDocument()
+      expect(screen.getByText(/log in/i)).toBeInTheDocument()
     })
 
     it('shows Deposit New Note heading when not connected', () => {
@@ -448,7 +448,7 @@ describe('DepositPage', () => {
       render(<DepositPage />)
 
       // Should show connect wallet message, not form
-      expect(screen.getByText(/connect your wallet/i)).toBeInTheDocument()
+      expect(screen.getByText(/log in/i)).toBeInTheDocument()
     })
 
     it('shows error when contract address is not configured', async () => {

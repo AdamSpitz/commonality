@@ -135,7 +135,7 @@ describe('UserProfilePage', () => {
 
       await waitFor(() => {
         expect(screen.getByText('User Profile')).toBeInTheDocument()
-        expect(screen.getByText('Connect your wallet to view your profile.')).toBeInTheDocument()
+        expect(screen.getByText('Log in to view your profile.')).toBeInTheDocument()
         expect(screen.getByRole('alert')).toBeInTheDocument()
       })
     })
@@ -144,7 +144,7 @@ describe('UserProfilePage', () => {
       render(<UserProfilePage />)
 
       await waitFor(() => {
-        expect(screen.getByText('Connect your wallet to view your profile.')).toBeInTheDocument()
+        expect(screen.getByText('Log in to view your profile.')).toBeInTheDocument()
       })
 
       expect(getUserBeliefs).not.toHaveBeenCalled()

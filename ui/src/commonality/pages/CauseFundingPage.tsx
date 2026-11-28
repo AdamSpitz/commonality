@@ -150,7 +150,7 @@ export function CauseFundingPage() {
     const operandCids = [...selectedCids]
     if (operandCids.length < 2) return
     if (!isConnected || !address || !writeClients) {
-      setCombinationError('Connect a wallet to publish this combination and earmark funds.')
+      setCombinationError('Log in to publish this combination and earmark funds.')
       return
     }
     setCreatingCombination(true)
@@ -239,7 +239,7 @@ export function CauseFundingPage() {
               </Typography>
             ) : (
               <ConnectWalletHint>
-                Connect a wallet to see your pledge.
+                Log in to see your pledge.
               </ConnectWalletHint>
             )}
             {pledges.available && (

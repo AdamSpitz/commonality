@@ -64,7 +64,7 @@ export function ProfilePage() {
       </Box>
 
       {!isConnected && (
-        <ConnectWalletHint>Connect a wallet to see pledges, receipts, causes, signatures, and attestations on this device.</ConnectWalletHint>
+        <ConnectWalletHint>Log in to see pledges, receipts, causes, signatures, and attestations on this device.</ConnectWalletHint>
       )}
 
       <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }} data-testid="profile-giving">
@@ -99,7 +99,7 @@ export function ProfilePage() {
         connected={connected}
         mode="fund"
         testId="profile-contributed-projects"
-        connectHint="Connect a wallet to see projects you contributed to."
+        connectHint="Log in to see projects you contributed to."
         about="Projects this wallet has contributed to. The onchain receipt stays even after a project succeeds or is refunded."
       />
 
@@ -111,7 +111,7 @@ export function ProfilePage() {
         connected={connected}
         mode="work"
         testId="profile-created-projects"
-        connectHint="Connect a wallet to see projects you created."
+        connectHint="Log in to see projects you created."
         about="Projects this wallet published. Managing them is still Work."
       />
 

@@ -506,7 +506,7 @@ export function CreateProjectPage() {
         <Typography variant="h4" component="h1" gutterBottom>
           Propose a project
         </Typography>
-        <Alert severity="info" sx={{ mb: 2 }}>Connect your wallet to create a project. Once connected, you'll stay on this page to finish setup.</Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>Log in to create a project. Once you log in, you'll stay on this page to finish setup.</Alert>
         <WalletButton />
       </Box>
     )

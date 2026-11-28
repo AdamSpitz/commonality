@@ -335,7 +335,7 @@ export async function publishRoster(args: {
   const slugError = validateSlug(slug)
   if (slugError) throw new Error(slugError)
   if (!writeClients) {
-    throw new Error('Wallet is not ready. Connect your wallet and try again.')
+    throw new Error('Please log in and try again.')
   }
   if (fields.plankCids.length === 0) {
     throw new Error('Publish at least one statement before publishing the cause roster.')

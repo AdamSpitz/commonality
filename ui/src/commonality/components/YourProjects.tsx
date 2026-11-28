@@ -18,7 +18,7 @@ export function YourProjects({
   showCreate = false,
   mode,
   testId = 'home-projects',
-  connectHint = 'Connect a wallet to see projects you created or contributed to.',
+  connectHint = 'Log in to see projects you created or contributed to.',
   about = 'Projects this wallet created, plus any you bookmarked. Bookmarks follow the wallet when connected and are shared with Fund.',
 }: {
   compact?: boolean

@@ -106,7 +106,7 @@ export function SelectedPlankSupport({ planks, machinery, onSupported }: Props) 
       {result && <Alert severity="success">{result}</Alert>}
       {showConnect && (
         <ConnectWalletHint>
-          Connect a wallet to sign selected statements.
+          Log in to sign selected statements.
         </ConnectWalletHint>
       )}
       {showButton && (

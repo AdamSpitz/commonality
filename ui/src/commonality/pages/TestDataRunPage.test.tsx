@@ -82,11 +82,11 @@ describe('TestDataRunPage launcher', () => {
     expect(screen.getByRole('link', { name: 'Open statement' })).toHaveAttribute('href', '/statement/pause')
     expect(screen.getByRole('link', { name: 'Treaty draft' })).toHaveAttribute('href', '/projects/0x1')
     expect(screen.getByText('Sings in the choir')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Connect as Mira ★' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Connect as Kurt ★' }))
+    expect(screen.queryByRole('button', { name: 'Log in as Mira ★' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Log in as Kurt ★' }))
     expect(window._setupTestDataWallet).toHaveBeenCalledWith(expect.stringMatching(/^0x3/), { chainId: 84532, label: 'Kurt ★' })
     fireEvent.click(screen.getByRole('button', { name: /Show all users/ }))
-    expect(screen.getByRole('button', { name: 'Connect as Mira ★' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Log in as Mira ★' })).toBeTruthy()
     expect(screen.getByText('Run diagnostics').closest('details')).not.toHaveAttribute('open')
   })
 
@@ -96,7 +96,7 @@ describe('TestDataRunPage launcher', () => {
     renderRun('ai')
     expect(await screen.findByRole('alert')).toHaveTextContent('Connected as Kurt ★')
     expect(screen.getByRole('link', { name: 'Open dashboard' })).toHaveAttribute('href', '/dashboard')
-    expect(screen.getByRole('button', { name: 'Connect as Kurt ★' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Log in as Kurt ★' })).toBeDisabled()
   })
 
   it('handles stale areas without showing unrelated users', async () => {
@@ -104,20 +104,20 @@ describe('TestDataRunPage launcher', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('no recorded area')
     expect(screen.queryByRole('button', { name: /Connect as/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show all areas' }))
-    expect(screen.getByRole('button', { name: 'Connect as Mira ★' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Log in as Mira ★' })).toBeTruthy()
   })
 
   it('reports connection errors', async () => {
     window._setupTestDataWallet = vi.fn(() => { throw new Error('Wrong network') })
     renderRun('ai')
-    fireEvent.click(await screen.findByRole('button', { name: 'Connect as Kurt ★' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Log in as Kurt ★' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Wrong network')
   })
 
   it('keeps the unfiltered run browser available', async () => {
     renderRun()
     expect(await screen.findByRole('link', { name: 'Open Source' })).toHaveAttribute('href', '/cause/0x1/open-source')
-    expect(screen.getByRole('button', { name: 'Connect as Mira ★' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Log in as Mira ★' })).toBeTruthy()
   })
 
   it('stores area selection in the URL without losing the capability', async () => {
@@ -126,10 +126,10 @@ describe('TestDataRunPage launcher', () => {
     fireEvent.click(screen.getByRole('option', { name: 'AI pause' }))
     expect(screen.getByTestId('current-search')).toHaveTextContent('?key=capability&area=ai')
     expect(screen.getByRole('link', { name: 'Pause treaty' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Connect as Mira ★' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Log in as Mira ★' })).toBeNull()
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Demo area' }))
     fireEvent.click(screen.getByRole('option', { name: 'All areas' }))
     expect(screen.getByTestId('current-search')).toHaveTextContent('?key=capability')
-    expect(screen.getByRole('button', { name: 'Connect as Mira ★' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Log in as Mira ★' })).toBeTruthy()
   })
 })

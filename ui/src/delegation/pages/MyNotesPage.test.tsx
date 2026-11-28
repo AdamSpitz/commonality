@@ -115,7 +115,7 @@ describe('MyNotesPage', () => {
       render(<MyNotesPage />)
 
       expect(screen.getByText('My Delegated Funds')).toBeInTheDocument()
-      expect(screen.getByText(/connect your wallet/i)).toBeInTheDocument()
+      expect(screen.getByText(/log in/i)).toBeInTheDocument()
     })
 
     it('does not show notes sections when wallet not connected', () => {

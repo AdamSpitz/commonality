@@ -34,7 +34,7 @@ export function WorkPage() {
         showCreate
         mode="work"
         testId="work-created-projects"
-        connectHint="Connect a wallet to see projects you created."
+        connectHint="Log in to see projects you created."
       />
 
       <YourProjects
@@ -45,7 +45,7 @@ export function WorkPage() {
         connected={connected}
         mode="work"
         testId="work-bookmarked-projects"
-        connectHint="Connect a wallet to hydrate bookmarks saved on this wallet."
+        connectHint="Log in to load bookmarks saved for this account."
       />
 
       <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>

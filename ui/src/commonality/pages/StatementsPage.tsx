@@ -58,7 +58,7 @@ export function StatementsPage() {
       </Box>
 
       {!connected && (
-        <ConnectWalletHint>Connect a wallet to see statements you have signed.</ConnectWalletHint>
+        <ConnectWalletHint>Log in to see statements you have signed.</ConnectWalletHint>
       )}
 
       {connected && loading && statements.length === 0 && (

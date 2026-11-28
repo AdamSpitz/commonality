@@ -155,7 +155,7 @@ export function SupportButton({
     if (!showConnectPrompt) return null
     return (
       <ConnectWalletHint>
-        {`Connect a wallet to publicly sign this ${subject}.`}
+        {`Log in to publicly sign this ${subject}.`}
       </ConnectWalletHint>
     )
   }

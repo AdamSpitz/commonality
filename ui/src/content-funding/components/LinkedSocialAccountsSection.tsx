@@ -68,7 +68,7 @@ export function LinkedSocialAccountsSection() {
     <Paper sx={{ p: 3, mt: 2 }}>
       <Typography variant="h6" gutterBottom>Linked social accounts</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>Link your Twitter / X account to your wallet using the same verification flow the content-funding claim page already uses.</Typography>
-      {!isConnected || !address ? <Alert severity="info">Connect your wallet to link your Twitter / X account.</Alert> : <>
+      {!isConnected || !address ? <Alert severity="info">Log in to link your Twitter / X account.</Alert> : <>
         {twitterAssociationStatus && <Alert severity="success" sx={{ mb: 2 }}>{twitterAssociationStatus}</Alert>}
         {(twitterAssociationError || verificationError) && <Alert severity="error" sx={{ mb: 2 }} onClose={() => { setTwitterAssociationError(null); clearError() }}>{twitterAssociationError ?? verificationError?.message}</Alert>}
         <Box sx={{ display: 'flex', gap: 1, mb: 2, alignItems: 'flex-start' }}>

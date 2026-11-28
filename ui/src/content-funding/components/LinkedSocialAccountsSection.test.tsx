@@ -57,7 +57,7 @@ describe('LinkedSocialAccountsSection', () => {
   it('prompts the user to connect a wallet before linking Twitter', () => {
     render(<LinkedSocialAccountsSection />)
 
-    expect(screen.getByText(/connect your wallet to link your twitter/i)).toBeInTheDocument()
+    expect(screen.getByText(/log in to link your twitter/i)).toBeInTheDocument()
   })
 
   it('loads a saved Twitter handle hint for the connected wallet', async () => {

@@ -68,7 +68,7 @@ export function SingleAccountAssertionSection() {
     setError(null)
     setSuccessMessage(null)
     if (!isConnected || !address || !writeClients) {
-      setError('Please connect your wallet first')
+      setError('Please log in first')
       return
     }
     if (!contractAddress) {
@@ -95,7 +95,7 @@ export function SingleAccountAssertionSection() {
     setError(null)
     setSuccessMessage(null)
     if (!isConnected || !address || !writeClients) {
-      setError('Please connect your wallet first')
+      setError('Please log in first')
       return
     }
     if (!contractAddress) {
@@ -138,7 +138,7 @@ export function SingleAccountAssertionSection() {
       </Alert>
 
       {!isConnected ? (
-        <Alert severity="info">Connect your wallet to make a single-account assertion.</Alert>
+        <Alert severity="info">Log in to make a single-account assertion.</Alert>
       ) : !contractAddress ? (
         <Alert severity="warning">
           The account-assertions contract is not configured for this environment.

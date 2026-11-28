@@ -631,7 +631,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
     const text = plank.text.trim()
     if (!text) return
     if (!isConnected || !address || !writeClients) {
-      setError('Connect your wallet to publish this statement.')
+      setError('Log in to publish this statement.')
       return
     }
     setPublishingId(plank.id)
@@ -688,7 +688,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
       return
     }
     if (!isConnected || !address || !writeClients) {
-      setError('Connect your wallet to publish the cause board.')
+      setError('Log in to publish the cause board.')
       return
     }
     setPublishingRoster(true)
@@ -1039,7 +1039,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
         {!isConnected && published.length > 0 && (
           <Box sx={{ mb: 2 }}>
             <ConnectWalletHint>
-              Connect a wallet to publicly sign a statement.
+              Log in to publicly sign a statement.
             </ConnectWalletHint>
           </Box>
         )}
@@ -1169,7 +1169,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
 
         {drafts.length > 0 && !isConnected && isEditing && (
           <Alert severity="info" sx={{ mt: 2, borderRadius: 2 }}>
-            Connect a wallet to publish statements. Unpublished statements stay on this device.
+            Log in to publish statements. Unpublished statements stay on this device.
           </Alert>
         )}
 

@@ -136,7 +136,7 @@ describe('CreateProjectPage', () => {
 
       render(<CreateProjectPage />)
 
-      expect(screen.getByText(/connect your wallet/i)).toBeInTheDocument()
+      expect(screen.getByText(/log in/i)).toBeInTheDocument()
     })
 
     it('does not show the form when not connected', () => {

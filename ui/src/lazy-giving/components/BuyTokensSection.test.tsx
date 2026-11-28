@@ -419,7 +419,7 @@ describe('BuyTokensSection', () => {
       await user.type(screen.getByLabelText('Give amount (ETH)'), '0.1')
       await user.click(screen.getByRole('button', { name: 'Give' }))
 
-      expect(screen.getByText('Wallet is not ready. Please reconnect your wallet and try again.')).toBeInTheDocument()
+      expect(screen.getByText('Please log in again and try again.')).toBeInTheDocument()
       expect(buyProjectTokens).not.toHaveBeenCalled()
     })
 

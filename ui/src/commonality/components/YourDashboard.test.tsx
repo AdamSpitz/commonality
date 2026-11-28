@@ -118,7 +118,7 @@ describe('YourDashboard', () => {
         <YourDashboard />
       </MemoryRouter>,
     )
-    expect(screen.getByText(/connect a wallet/i)).toBeInTheDocument()
+    expect(screen.getByText(/log in/i)).toBeInTheDocument()
     expect(screen.queryByTestId('fundable-projects')).toBeNull()
   })
 

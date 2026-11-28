@@ -278,7 +278,7 @@ export function YourDashboard({
 
       {!connected && (
         <ConnectWalletHint>
-          Connect a wallet to configure your personal funding board and see its fundable projects.
+          Log in to configure your personal funding board and see its fundable projects.
         </ConnectWalletHint>
       )}
 

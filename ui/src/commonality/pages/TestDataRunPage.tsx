@@ -97,7 +97,7 @@ export function TestDataRunPage() {
       </Stack>
       <Card variant="outlined" sx={{ order: { xs: -1, md: 0 } }}><CardContent>
         <Typography variant="h6" component="h2">View as a fake user</Typography>
-        <Typography color="text.secondary" sx={{ mb: 2 }}>{area ? 'People who acted in this area. Connect, then open a page or their dashboard.' : 'Connect as someone, then open a page or their dashboard.'}</Typography>
+        <Typography color="text.secondary" sx={{ mb: 2 }}>{area ? 'People who acted in this area. Log in, then open a page or their dashboard.' : 'Log in as someone, then open a page or their dashboard.'}</Typography>
         {connectedUser && <Alert severity="success" sx={{ mb: 2 }}>Connected as {connectedUser.label}. <RouterLink to="/dashboard">Open dashboard</RouterLink></Alert>}
         {isConnected && !connectedUser && <Alert severity="info" sx={{ mb: 2 }}>Connected wallet: {shortAddress(address ?? '')}. Choose a fake user to switch.</Alert>}
         {connectError && <Alert severity="error" sx={{ mb: 2 }}>{connectError}</Alert>}
@@ -107,7 +107,7 @@ export function TestDataRunPage() {
           <Stack direction="row" gap={1} alignItems="center"><Typography fontWeight="bold">{user.label}</Typography>{connectedUser?.id === user.id && <Chip size="small" label="Connected" color="success" />}</Stack>
           {typeof user.bio === 'string' && <Typography variant="body2">{user.bio}</Typography>}
           {Array.isArray(user.roles) && <Typography variant="caption" color="text.secondary">{user.roles.filter(role => typeof role === 'string').join(' · ')}</Typography>}
-          <Box><Button size="small" onClick={() => connect(user)} disabled={connectedUser?.id === user.id}>Connect as {user.label}</Button></Box>
+          <Box><Button size="small" onClick={() => connect(user)} disabled={connectedUser?.id === user.id}>Log in as {user.label}</Button></Box>
         </Box>)}</Stack>
         {!users.length && <Typography color="text.secondary">No active fake users recorded in this area.</Typography>}
       </CardContent></Card>

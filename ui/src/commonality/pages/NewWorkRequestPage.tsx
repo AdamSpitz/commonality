@@ -22,7 +22,7 @@ export function NewWorkRequestPage() {
 
   async function submit() {
     if (!clients || !address) {
-      setError('Connect a wallet to publish.')
+      setError('Log in to publish.')
       return
     }
     const publishedData = machinery.contractAddresses?.publishedData

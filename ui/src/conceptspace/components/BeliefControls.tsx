@@ -42,7 +42,7 @@ export function BeliefControls({
     setSuccess(null)
 
     if (!isConnected || !address || !writeClients) {
-      setError('Please connect your wallet first')
+      setError('Please log in first')
       return
     }
 
@@ -98,7 +98,7 @@ export function BeliefControls({
   if (!isConnected) {
     return (
       <Alert severity="info">
-        Connect your wallet to share your view on this statement.
+        Log in to share your view on this statement.
       </Alert>
     )
   }

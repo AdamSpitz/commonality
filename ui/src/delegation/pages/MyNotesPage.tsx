@@ -741,8 +741,8 @@ export function MyNotesPage({ experience = 'delegation' }: { experience?: 'deleg
         <Paper sx={{ p: 4, textAlign: 'center' }}>
           <Typography variant="body1" color="text.secondary">
             {isDonate
-              ? 'Connect your wallet to set up monthly giving and manage money you have delegated.'
-              : 'Connect your wallet to view and manage your delegated funds.'}
+              ? 'Log in to set up monthly giving and manage money you have delegated.'
+              : 'Log in to view and manage your delegated funds.'}
           </Typography>
         </Paper>
       </Box>

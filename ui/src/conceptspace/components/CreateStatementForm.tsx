@@ -136,7 +136,7 @@ export function CreateStatementForm({ onStatementCreated }: CreateStatementFormP
     setTotalCount(0)
 
     if (!isConnected || !address || !writeClients) {
-      setError('Please connect your wallet first')
+      setError('Please log in first')
       return
     }
 
@@ -198,7 +198,7 @@ export function CreateStatementForm({ onStatementCreated }: CreateStatementFormP
     return (
       <Paper sx={{ p: 3 }}>
         <Typography variant="body1">
-          Please connect your wallet to create a statement.
+          Please log in to create a statement.
         </Typography>
       </Paper>
     )

@@ -98,7 +98,7 @@ Still needed: redeploy to Base Sepolia.
 ### Phase 4 — Connect Wallet UX
 
 In progress on this branch: ConnectKit `coinbaseWalletPreference: { options: 'smartWalletOnly' }` (the SDK
-type is an object, not a string). Disconnected wallet CTA and first-time giver copy use "Create an account".
+type is an object, not a string). Disconnected wallet CTA says "Log in". First-time giver copy still says "Create an account".
 
 - Make **Base Account** the main "create an account" path (passkey, no extension), and keep ConnectKit's
   usual list (MetaMask, Rabby, WalletConnect) for people who already have a wallet.

@@ -64,7 +64,7 @@ export function CauseFundingSummary({
       {!connected && (
         <Box sx={{ mt: 1.25 }}>
           <ConnectWalletHint>
-            Connect a wallet to see your pledge.
+            Log in to see your pledge.
           </ConnectWalletHint>
         </Box>
       )}

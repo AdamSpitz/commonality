@@ -197,7 +197,7 @@ export function DelegateProfilePage() {
         </Box>
 
         {routeAddress === 'offer' && !isConnected && (
-          <Alert severity="info">Connect the wallet that will act as delegate to publish an offering.</Alert>
+          <Alert severity="info">Log in as the delegate to publish an offering.</Alert>
         )}
 
         {error && <Alert severity="error">{error}</Alert>}

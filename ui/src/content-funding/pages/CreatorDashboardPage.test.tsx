@@ -88,16 +88,16 @@ describe('CreatorDashboardPage', () => {
 
     render(<CreatorDashboardPage />)
 
-    expect(screen.getByText('Connect your wallet to manage your channels.')).toBeInTheDocument()
+    expect(screen.getByText('Log in to manage your channels.')).toBeInTheDocument()
   })
 
   it('shows custom connect prompt', () => {
     mockContentFundingState({ channels: [] })
     vi.mocked(useAccount).mockReturnValue({ address: undefined, isConnected: false } as any)
 
-    render(<CreatorDashboardPage connectPrompt="Please connect your wallet first" />)
+    render(<CreatorDashboardPage connectPrompt="Please log in first" />)
 
-    expect(screen.getByText('Please connect your wallet first')).toBeInTheDocument()
+    expect(screen.getByText('Please log in first')).toBeInTheDocument()
   })
 
   it('shows empty state when connected but no channels', () => {
@@ -124,7 +124,7 @@ describe('CreatorDashboardPage', () => {
 
     render(<CreatorDashboardPage />)
 
-    expect(screen.queryByText('Connect your wallet to manage your channels.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Log in to manage your channels.')).not.toBeInTheDocument()
   })
 
   it('renders title when wallet is connected', () => {

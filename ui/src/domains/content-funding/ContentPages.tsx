@@ -64,7 +64,7 @@ export function ContentFundingCreateContractPage() {
   return (
     <CreateContractPage
       titlePrefix="Create Content Funding Contract"
-      connectPrompt="Connect your wallet to create a content-funding contract for this channel."
+      connectPrompt="Log in to create a content-funding contract for this channel."
       contentItemsDescription="Add the posts, videos, or essays you want this contract to cover. Keep the description focused on why the work deserves support."
       createButtonLabel="Create Funding Contract"
       viewButtonLabel="View Contract"
@@ -83,7 +83,7 @@ export function ContentFundingCreatorDashboardPage() {
     <CreatorDashboardPage
       title="Creator Funding Dashboard"
       description="Manage claimed channels and review active or vetoable contracts. Claim or refuse each project's funds on that project."
-      connectPrompt="Connect your wallet to manage creator funding contracts."
+      connectPrompt="Log in to manage creator funding contracts."
       emptyState="No eligible creator channels found for this wallet yet. Verify a channel by starting a contract for your channel or pasting a content URL from the Content Funding start page."
     />
   )
