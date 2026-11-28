@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, CircularProgress, Stack } from '@mui/material'
+import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { useAccount } from 'wagmi'
 import { BeliefsAbi } from '@commonality/sdk/abis'
 import { BeliefStates, getUserBelief, setBeliefsBatch } from '@commonality/sdk/conceptspace'
@@ -18,9 +18,11 @@ interface Props {
   planks: readonly SelectedPlank[]
   machinery: SDKMachinery
   onSupported: () => void
+  /** When every selected statement is already signed, say so instead of rendering nothing. */
+  acknowledgeSigned?: boolean
 }
 
-export function SelectedPlankSupport({ planks, machinery, onSupported }: Props) {
+export function SelectedPlankSupport({ planks, machinery, onSupported, acknowledgeSigned = false }: Props) {
   const { address, isConnected } = useAccount()
   const clients = useWriteClients(address)
   const [busy, setBusy] = useState(false)
@@ -98,7 +100,8 @@ export function SelectedPlankSupport({ planks, machinery, onSupported }: Props) 
 
   const showButton = (canSign || busy) && unsigned.length > 0
   const showConnect = !isConnected && planks.length > 0
-  if (!showButton && !showConnect && !result && !error) return null
+  const showSigned = acknowledgeSigned && isConnected && !checking && planks.length > 0 && unsigned.length === 0
+  if (!showButton && !showConnect && !result && !error && !showSigned) return null
 
   return (
     <Stack spacing={1.25} data-testid="selected-plank-support">
@@ -108,6 +111,11 @@ export function SelectedPlankSupport({ planks, machinery, onSupported }: Props) 
         <ConnectWalletHint>
           Log in to sign selected statements.
         </ConnectWalletHint>
+      )}
+      {showSigned && (
+        <Typography variant="body2" color="text.secondary" data-testid="you-signed">
+          You signed
+        </Typography>
       )}
       {showButton && (
         <Button
