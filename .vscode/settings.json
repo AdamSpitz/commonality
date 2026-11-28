@@ -1,0 +1,15 @@
+{
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/.ponder/**": true,
+    "**/.turbo/**": true,
+    "**/tmp/**": true,
+    "**/data/**": true,
+    "**/verifier/artifacts/**": true,
+    "**/verifier/results/**": true,
+    "**/verifier/logs/**": true
+  }
+}
