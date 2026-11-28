@@ -72,7 +72,6 @@ const routes: ReactNode = (
     <Route path="/for-organizations" element={<CommonalityForOrganizationsPage />} />
     <Route path="/docs" element={lazyRoute(() => import('../../commonality/pages/DocsPage'), 'DocsPage')} />
     <Route path="/docs/*" element={lazyRoute(() => import('../../commonality/pages/DocsPage'), 'DocsPage')} />
-    <Route path="/tools" element={<Navigate to="/docs" replace />} />
     <Route path="/settings" element={lazyRoute(() => import('../../commonality/pages/SettingsPage'), 'SettingsPage')} />
     <Route path="/admin/test-data" element={lazyRoute(() => import('../../commonality/pages/TestDataAdminPage'), 'TestDataAdminPage')} />
     <Route path="/admin/test-data/:runId" element={lazyRoute(() => import('../../commonality/pages/TestDataRunPage'), 'TestDataRunPage')} />
