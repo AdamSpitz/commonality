@@ -70,17 +70,25 @@ Note that most people's initial introduction to Commonality will come via a caus
 
 ### User's home page
 
-Locked. Home is personal chrome, not a cause board and not a role launcher. Details and the object boundary live in [personal-dashboard.md](./personal-dashboard.md). The role-card home in [role-centric-ui.md](./role-centric-ui.md) is historical.
+A few previous takes on this page, which turned out not to work so well:
+  - Something like a cause board for the union of every statement the user has signed. Signing is a public claim of "I believe this"; it's not necessarily "I want to see this in my main home page whenever I log in". Plus it gets overwhelming and jumbled as soon as the user cares about more than one thing.
+  - A folder of bookmarked cause boards. Cause boards are how people arrive; they're not necessarily how people stay. Putting bookmarks in the center puts someone else's mix back in charge. Still, that may be what some people want.
+  - A list of "role" cards: "go here if you just want to fire-and-forget a donation; go there if you want to browse the list of fundable projects; etc." Feels awkward because it's an artificial extra decision to make. The user really will probably be more drawn to some roles than others, but the UI itself probably shouldn't promote that into a first-class division.
 
-Rejected:
-  - A silent union of every statement the user has signed. Signing is a public claim, not a subscription. The union also jumbles as soon as they care about more than one thing.
-  - A folder of bookmarked cause boards as the feed. Cause boards are how people arrive. They are not how people stay. Putting bookmarks in the center puts someone else's mix back in charge.
+The right solution will probably have *some* elements of all of those:
+  - Some sort of "cause-board" kind of thing, in the sense of showing a whole ecosystem of fundable-projects at a glance. That's more-or-less the main point of Commonality in general, so it should be front-and-centre.
+    - It shouldn't simply show projects aligned with any statement the user has signed; he should be populating this home-page cause-board-like thing explicitly.
+    - It probably shouldn't be a jumbled union of many causes... although it'd probably be good to *allow* the user to create a combined view *if* he wants to.
+  - A list of links to bookmarked cause boards isn't necessarily a bad idea.
+    - For one thing, a cause board can be a mutable thing, controlled by whoever created it; that may be what the user wants. (i.e. The cause-board's creator can make updates to the statements when that makes sense, and the user may want that.)
+    - Plus that would at least keep the user's different interests nicely separated.
+    - But OTOH we probably *don't* want the user to have to click into each of his bookmarked things in order to find out whether there's anything interesting in there today.
+  - So maybe the solution is to have overview stats/highlights? So that there can be a list of bookmarked cause boards or projects, but each one can show "+3 new projects since yesterday" or "+$1400 pledged" or whatever. (I'm not sure of the details: what info would be useful to convey? if we're showing a delta, when's the baseline? what if the user hasn't looked since a week ago, or if the user already looked an hour ago - do we still show since-yesterday, or do we adjust the baseline, or what? I'm open to suggestions.) The point is to guide the user's attention to new stuff that he may be interested in, without smushing it all together into a mixed board.
+  - And then we also need to make sure this stays feeling simple and streamlined for various roles. I don't think it's a good idea to completely split up the different pieces of functionality into role-specific pages, but I wonder whether we can do something like: (a) identify which pieces of high-level summary stats/highlights/info are relevant for each of various roles; (b) make sure each of those gets surfaced all the way to the home page, in a way that will be salient if the user squints at the page; and (c) make sure all the more-detailed info (which the user might *not* be interested in) is collapsible (and the UI *remembers* which pieces the user has expanded or collapsed), so that he ends up with a customized home page that still basically *has* all the info but it's tailored for his interests.
 
-What home is:
-  - **Watching.** One fundable-projects list, defined explicitly. Empty until the user adds statements. A cause board or statement page offers one-click "watch projects for these"; signing does not add them. Definition stays tiny: included statements, and maybe one geography filter later. No title, no publish, no bridges, no share URL. A named mix other people can open is a cause board, not a second personal object.
-  - **Your activity, collapsed.** Signed statements, notes and pledges, contributions, work offers. Counts and a link, not boards. Same idea as object pages: objective info, plus your relationship to it. Home is the index of those relationships.
-  - **Saved cause boards, small.** A short list of pages they came in through. Saved links, not the feed.
 
-Empty and first visit should say the split in one line: you arrived on a cause board; signing records what you hold; watching is a separate choice about what shows up here.
 
-Do not rank yet. Trust filter plus "needs money" inside the explicit watch set is enough. The relevance formula in [belief-implication-board-inclusion-and-discovery.md](./belief-implication-board-inclusion-and-discovery.md) is a later ranking pass over that same candidate set, not a reason to show every signed statement now.
+See [personal-dashboard.md](./personal-dashboard.md) for old thinking on what we want this to be, although honestly I don't trust it; we're still figuring this out. If anything, we should probably update that file once we figure this out.
+
+
+
