@@ -115,7 +115,13 @@ export function cidToBytes32(cid: string): `0x${string}` {
   const cidBytes = base32Decode(cid.slice(1));
   // CID bytes: [version=1, codec, 0x12 (sha2-256), 0x20 (32 bytes), ...digest]
   if (cidBytes[0] !== 1) throw new Error('Not a CIDv1');
-  if (cidBytes[1] !== RAW_CID_CODEC) throw new Error('Expected raw codec for chain-backed CID');
+  if (cidBytes[1] !== RAW_CID_CODEC) {
+    const codec = cidBytes[1] === DAG_PB_CODE ? 'dag-pb (0x70)' : `0x${(cidBytes[1] ?? 0).toString(16)}`;
+    throw new Error(
+      `Expected a raw CIDv1 (bafkrei\u2026) for a chain-backed id; got ${codec} in ${cid}. ` +
+      'The chain stores only the sha2-256 digest, so a dag-pb or UnixFS CID cannot be submitted as that id.',
+    );
+  }
   if (cidBytes[2] !== 0x12 || cidBytes[3] !== 0x20) throw new Error('Expected sha2-256 multihash');
   if (cidBytes.length !== 36) throw new Error('CID digest must be exactly 32 bytes for bytes32 conversion');
   const digest = cidBytes.slice(4);
@@ -139,6 +145,29 @@ export function bytes32ToCid(bytes32: `0x${string}`): IpfsCidV1 {
   const hex = bytes32.slice(2);
   const digest = new Uint8Array(32);
   for (let i = 0; i < 32; i++) digest[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return buildCidV1FromDigest(RAW_CID_CODEC, digest);
+}
+
+/**
+ * Rewrite a legacy chain-id display CID to the canonical raw CID of the same digest.
+ *
+ * `bytes32ToCid` used to wrap the on-chain digest as dag-pb (`bafybei\u2026`). Those
+ * strings are not UnixFS content addresses; they are the old display of a digest the
+ * chain still stores. Only that exact shape is rewritten. Anything else returns null
+ * so a genuine dag-pb CID is not silently stripped of its codec.
+ */
+export function legacyDagPbChainCidToRaw(cid: string): IpfsCidV1 | null {
+  if (!cid.startsWith('b')) return null;
+  let cidBytes: Uint8Array;
+  try {
+    cidBytes = base32Decode(cid.slice(1));
+  } catch {
+    return null;
+  }
+  if (cidBytes[0] !== 1 || cidBytes[1] !== DAG_PB_CODE) return null;
+  if (cidBytes[2] !== 0x12 || cidBytes[3] !== 0x20 || cidBytes.length !== 36) return null;
+  const digest = cidBytes.slice(4);
+  if (buildCidV1FromDigest(DAG_PB_CODE, digest) !== cid) return null;
   return buildCidV1FromDigest(RAW_CID_CODEC, digest);
 }
 

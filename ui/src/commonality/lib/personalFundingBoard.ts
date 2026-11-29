@@ -1,7 +1,7 @@
 import { MutableRefUpdaterAbi } from '@commonality/sdk/abis'
 import type { SDKMachinery } from '@commonality/sdk/machinery'
 import { getUserRef, updateRef, type MutableRefUpdaterContract } from '@commonality/sdk/mutable-refs'
-import type { WriteClients } from '@commonality/sdk/utils'
+import { legacyDagPbChainCidToRaw, type WriteClients } from '@commonality/sdk/utils'
 import { getRuntimeConfigValue } from '../../shared'
 
 export interface PreferredMoneySource {
@@ -17,7 +17,7 @@ export interface PersonalFundingBoard {
 
 export const PERSONAL_FUNDING_BOARD_REF = 'personal-funding-board'
 export const PERSONAL_FUNDING_BOARD_SCHEMA_VERSION = 1 as const
-// Existing browser state keeps the retired namespace; there is intentionally no migration.
+// Existing browser state keeps this key. CID strings inside it are rewritten on read.
 const KEY_PREFIX = 'causestarter.personal-funding-board.v1'
 
 function key(address: string) {
@@ -41,7 +41,7 @@ export function parsePersonalFundingBoard(value: string | null | undefined): Per
       ? source as unknown as PreferredMoneySource
       : undefined
     return {
-      statementCids: [...new Set(row.statementCids)],
+      statementCids: [...new Set(row.statementCids.map(canonicalChainBackedCid))],
       ...(geographicWithin?.length ? { geographicWithin } : {}),
       ...(preferredMoneySource ? { preferredMoneySource } : {}),
     }
@@ -54,9 +54,19 @@ export function serializePersonalFundingBoard(board: PersonalFundingBoard): stri
   return JSON.stringify({ version: PERSONAL_FUNDING_BOARD_SCHEMA_VERSION, ...board })
 }
 
+/** Old watch lists stored the pre-raw display CID (`bafybei\u2026`) of the same digest. */
+function canonicalChainBackedCid(cid: string): string {
+  return legacyDagPbChainCidToRaw(cid) ?? cid
+}
+
 export function readPersonalFundingBoard(address: string | undefined): PersonalFundingBoard | null {
   if (!address) return null
-  return parsePersonalFundingBoard(window.localStorage.getItem(key(address)))
+  const stored = window.localStorage.getItem(key(address))
+  const board = parsePersonalFundingBoard(stored)
+  if (board && stored && serializePersonalFundingBoard(board) !== stored) {
+    writePersonalFundingBoard(address, board)
+  }
+  return board
 }
 
 export function writePersonalFundingBoard(address: string, board: PersonalFundingBoard) {
