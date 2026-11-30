@@ -13,11 +13,10 @@ import { Link as RouterLink } from 'react-router-dom'
 import { getProjectReimbursementState } from '@commonality/sdk/lazy-giving'
 import { CauseBoard } from '@ui/fundingportals'
 import { formatCurrencyAmount } from '../../shared/funding'
-import { useMachinery } from '../../shared'
+import { followCardSnapshotOptions, loadFollowCardSnapshot, saveFollowCardSnapshot, useMachinery, type FollowCardSnapshot } from '../../shared'
 import type { Currency, CurrencyAmountBigInt } from '@commonality/sdk/utils'
 import { useCauseMonthlyPledges } from '../hooks/useCauseMonthlyPledges'
 import { useCauseProjects, type CauseProject } from '../hooks/useCauseProjects'
-import { useProjectCreationTimes } from '../hooks/useProjectCreationTimes'
 import { useProjectRequestSummary } from '../hooks/useProjectRequestSummary'
 import { useVolunteerSkillSummary } from '../hooks/useVolunteerSkillSummary'
 import { buildHeadline, type Headline } from '../lib/followHeadline'
@@ -177,6 +176,17 @@ function projectSections({
   return rows
 }
 
+function creationMs(value: string | undefined): number {
+  if (!value) return 0
+  if (/^\d+$/.test(value)) {
+    const n = Number(value)
+    if (!Number.isFinite(n)) return 0
+    return n < 1e12 ? n * 1000 : n
+  }
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
 function isFunded(project: { totalReceived: string; threshold: string }): boolean {
   try {
     return BigInt(project.totalReceived) >= BigInt(project.threshold) && BigInt(project.threshold) > 0n
@@ -213,17 +223,35 @@ export function StatementSetFollowCard({
   ownProjectAddresses: ReadonlySet<string>
   onHeadline: ReportHeadline
 }) {
+  const machinery = useMachinery()
   const baseline = useBaseline(wallet, followKey)
   const [nowSec] = useState(() => Math.floor(Date.now() / 1000))
-  const { projects, totals, loading: projectsLoading } = useCauseProjects(statementCids, undefined, trustedAlignmentAttesters, trustReady)
-  const { times: createdAt, loading: timesLoading } = useProjectCreationTimes(useMemo(() => projects.map((p) => p.projectAddress), [projects]))
+  const { projects, totals, loading: projectsLoading, error: projectsError } = useCauseProjects(statementCids, undefined, trustedAlignmentAttesters, trustReady)
   const pledges = useCauseMonthlyPledges(statementCids)
   const work = useVolunteerSkillSummary(statementCids)
   const projectRequests = useProjectRequestSummary(statementCids)
   const cardId = followCardId(followKey)
-  const deltaPending = projectsLoading || timesLoading
+  const alignmentTrustKey = trustedAlignmentAttesters
+    ? [...trustedAlignmentAttesters].map((address) => address.toLowerCase()).sort().join('\0')
+    : ''
+  const statementKey = statementCids.join('\0')
+  const snapshotOptions = useMemo(() => followCardSnapshotOptions(machinery, {
+    followId: cardId,
+    statementCids,
+    alignmentTrustKey,
+  }), [machinery, cardId, statementKey, alignmentTrustKey])
+  const [painted, setPainted] = useState<FollowCardSnapshot | null>(null)
+  useEffect(() => {
+    if (!snapshotOptions) return
+    let cancelled = false
+    void loadFollowCardSnapshot(snapshotOptions).then((snapshot) => {
+      if (!cancelled && snapshot) setPainted(snapshot)
+    })
+    return () => { cancelled = true }
+  }, [snapshotOptions?.eventCacheUrl, snapshotOptions?.followId, snapshotOptions?.alignmentTrustKey, statementCids.join('\0')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const deltaPending = projectsLoading
 
-  const fresh = projects.filter((p) => (createdAt.get(p.projectAddress.toLowerCase()) ?? 0) > baseline)
+  const fresh = projects.filter((p) => creationMs(p.createdAt) > baseline)
   const ownFresh = fresh.filter((p) => ownProjectAddresses.has(p.projectAddress.toLowerCase())).length
   const open = totals?.projectsNeedingFunding ?? projects.filter((p) => isFundable(p, nowSec)).length
   const awaitingReimbursement = totals?.projectsNeedingReimbursement ?? 0
@@ -244,6 +272,28 @@ export function StatementSetFollowCard({
     : `${formatCurrencyAmount(pledges.totalMonthly, pledgeCurrency)}/month`
   const fundingLeft = formatAmountList(totals?.remainingToThreshold, moneyCurrency)
   const repayLeft = formatAmountList(totals?.totalUnreimbursed, moneyCurrency)
+  const liveReady = !projectsLoading && !projectsError && work != null && projectRequests != null && !pledges.loading
+  useEffect(() => {
+    if (!liveReady || !snapshotOptions) return
+    const next: Omit<FollowCardSnapshot, 'snapshotVersion'> = {
+      openCount: open,
+      fundingLeft,
+      unreimbursedCount: awaitingReimbursement,
+      repayLeft,
+      newProjectCount: fresh.length,
+      requestCount: projectRequests.count,
+      skillOffers: work.offers,
+      skillRequests: work.requests,
+      pledgedLabel,
+    }
+    void saveFollowCardSnapshot(snapshotOptions, next)
+  }, [liveReady, snapshotOptions, open, fundingLeft, awaitingReimbursement, repayLeft, fresh.length, projectRequests, work, pledgedLabel])
+  const showPaintedProjects = projectsLoading && painted != null
+  const projectSummary = showPaintedProjects
+    ? [`${painted.openCount}`, painted.fundingLeft, painted.newProjectCount ? `${painted.newProjectCount} new` : ''].filter(Boolean).join(' · ')
+    : projectsLoading
+      ? null
+      : [`${open}`, fundingLeft, fresh.length ? `${fresh.length} new` : ''].filter(Boolean).join(' · ')
   const boardPreview = (openKind: 'funding' | 'reimbursement') => (
     <CauseBoard
       statementCids={statementCids}
@@ -261,23 +311,29 @@ export function StatementSetFollowCard({
     {
       kind: 'unfunded',
       label: 'Not-yet-funded projects',
-      summary: projectsLoading
-        ? <PendingValue label="Loading projects" />
-        : [`${open}`, fundingLeft, !timesLoading && fresh.length ? `${fresh.length} new` : ''].filter(Boolean).join(' · '),
+      summary: projectSummary ?? <PendingValue label="Loading projects" />,
       detail: boardPreview('funding'),
       moreTo: more('funding'),
     },
     {
       kind: 'unreimbursed',
       label: 'Not-yet-reimbursed projects',
-      summary: projectsLoading ? <PendingValue label="Loading projects" /> : `${awaitingReimbursement} · ${repayLeft}`,
+      summary: showPaintedProjects
+        ? `${painted.unreimbursedCount} · ${painted.repayLeft}`
+        : projectsLoading
+          ? <PendingValue label="Loading projects" />
+          : `${awaitingReimbursement} · ${repayLeft}`,
       detail: boardPreview('reimbursement'),
       moreTo: more('reimbursement'),
     },
     {
       kind: 'project-requests',
       label: 'Project requests',
-      summary: !projectRequests ? <PendingValue label="Loading project requests" /> : String(projectRequests.count),
+      summary: projectRequests
+        ? String(projectRequests.count)
+        : painted
+          ? String(painted.requestCount)
+          : <PendingValue label="Loading project requests" />,
       detail: requestPreview.length > 0 ? (
         <Stack data-testid="follow-project-requests">
           {requestPreview.map((request) => (
@@ -297,7 +353,7 @@ export function StatementSetFollowCard({
     {
       kind: 'skill-pledges',
       label: 'Skill pledges',
-      summary: !work ? <PendingValue label="Loading skills" /> : String(work.offers),
+      summary: work ? String(work.offers) : painted ? String(painted.skillOffers) : <PendingValue label="Loading skill pledges" />,
       detail: work && work.offerSkills.length > 0
         ? <Typography variant="body2" color="text.secondary">{work.offerSkills.slice(0, 5).join(', ')}</Typography>
         : undefined,
@@ -306,7 +362,7 @@ export function StatementSetFollowCard({
     {
       kind: 'skill-requests',
       label: 'Skill requests',
-      summary: !work ? <PendingValue label="Loading skills" /> : String(work.requests),
+      summary: work ? String(work.requests) : painted ? String(painted.skillRequests) : <PendingValue label="Loading skill requests" />,
       detail: work && work.requestSkills.length > 0
         ? <Typography variant="body2" color="text.secondary">{work.requestSkills.slice(0, 5).join(', ')}</Typography>
         : undefined,
@@ -315,7 +371,7 @@ export function StatementSetFollowCard({
     {
       kind: 'money-pledges',
       label: 'Money pledges',
-      summary: pledges.loading ? <PendingValue label="Loading money" /> : pledgedLabel,
+      summary: pledges.loading ? (painted?.pledgedLabel ?? <PendingValue label="Loading money" />) : pledgedLabel,
       moreTo: more('pledges'),
     },
   ]

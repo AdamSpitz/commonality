@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   useDonationSummary: vi.fn(),
   useAlignmentTrust: vi.fn(),
   useCauseProjects: vi.fn(),
-  useProjectCreationTimes: vi.fn(),
 }))
 
 vi.mock('wagmi', () => ({ useAccount: mocks.useAccount }))
@@ -25,7 +24,6 @@ vi.mock('../hooks/useUserProjects', () => ({ useUserProjects: mocks.useUserProje
 vi.mock('../hooks/useDonationSummary', () => ({ useDonationSummary: mocks.useDonationSummary }))
 vi.mock('../hooks/useAlignmentTrust', () => ({ useAlignmentTrust: mocks.useAlignmentTrust }))
 vi.mock('../hooks/useCauseProjects', () => ({ useCauseProjects: mocks.useCauseProjects }))
-vi.mock('../hooks/useProjectCreationTimes', () => ({ useProjectCreationTimes: mocks.useProjectCreationTimes }))
 vi.mock('../hooks/useCauseMonthlyPledges', () => ({
   useCauseMonthlyPledges: () => ({ available: false, totalMonthly: 0n, symbol: 'USDC', decimals: 6 }),
 }))
@@ -43,8 +41,8 @@ vi.mock('@ui/fundingportals', () => ({
 
 const ETH = { kind: 'native', symbol: 'ETH', decimals: 18, tokenAddress: null, tokenType: 0 }
 
-function causeProject(address: string) {
-  return { projectAddress: address, fundingCurrency: ETH, totalReceived: '0', threshold: '100', deadline: FUTURE, viaPlankCids: [], alignmentType: 'direct' }
+function causeProject(address: string, createdAt = '1') {
+  return { projectAddress: address, fundingCurrency: ETH, totalReceived: '0', threshold: '100', deadline: FUTURE, viaPlankCids: [], alignmentType: 'direct' as const, createdAt }
 }
 
 function renderHome({
@@ -74,15 +72,12 @@ function renderHome({
     alignmentTrustUnavailable: false,
     trustError: null,
   })
+  const recent = String(Math.floor(Date.now() / 1000))
   mocks.useCauseProjects.mockImplementation((cids: string[]) => ({
-    projects: (cids.includes('board-cid') ? boardProjects : causeProjects).map(causeProject),
-    loading: cardLoading,
-  }))
-  mocks.useProjectCreationTimes.mockImplementation((addresses: string[]) => ({
-    loading: cardLoading,
-    times: new Map(
-      addresses.filter((a) => newAddresses.includes(a)).map((a) => [a.toLowerCase(), Date.now() - 1000]),
+    projects: (cids.includes('board-cid') ? boardProjects : causeProjects).map((address) =>
+      causeProject(address, newAddresses.includes(address) ? recent : '1'),
     ),
+    loading: cardLoading,
   }))
   if (boardCids) {
     window.localStorage.setItem(`causestarter.personal-funding-board.v1:${WALLET}`, JSON.stringify({ statementCids: boardCids }))

@@ -52,6 +52,8 @@ export interface CauseProject {
   deadline: string
   /** CIDs of the planks this project was attested as aligned with. */
   viaPlankCids: string[]
+  /** Block timestamp (unix seconds) or ISO time from the alignment read. */
+  createdAt?: string
   /** 'direct' if it is directly aligned with any plank, else 'indirect'. */
   alignmentType: 'direct' | 'indirect'
   /** Present when this row is (also) a content-funding contract with attested posts. */
@@ -171,6 +173,7 @@ export function useCauseProjects(
               deadline: project.deadline,
               alignmentType: project.alignmentType,
               viaPlankCids: [cid],
+              ...(project.createdAt ? { createdAt: project.createdAt } : {}),
             })
           }
         }

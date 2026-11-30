@@ -829,7 +829,7 @@ export async function fetchRefUpdatedEvents(
 export async function fetchAllRefUpdatedEvents(
   machinery: SDKMachinery,
 ): Promise<RawEventFromCache[]> {
-  return fetchEventsComplete(machinery, { eventName: 'RefUpdated' });
+  return fetchEventNamesResumable(machinery, 'ref-updated-events', ['RefUpdated']);
 }
 
 /**

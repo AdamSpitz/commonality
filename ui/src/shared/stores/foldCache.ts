@@ -8,6 +8,7 @@ const FOLD_CACHE_STORE_NAME = 'fold-accumulators';
 const FOLD_CACHE_VERSION = 'v2';
 const CURRENT_PROJECT_FOLD_VERSION = 1;
 export const BOARD_SNAPSHOT_VERSION = 1;
+export const FOLLOW_CARD_SNAPSHOT_VERSION = 1;
 
 export interface FoldCacheRecord {
   cacheKey: string;
@@ -25,6 +26,27 @@ export interface FoldCacheOptions {
 }
 
 export type BoardSnapshotKind = 'board-metrics' | 'aligned-list';
+
+export interface FollowCardSnapshotKeyOptions {
+  eventCacheUrl: string;
+  contractAddresses: Pick<ContractAddresses, 'assuranceContractFactory'>;
+  followId: string;
+  statementCids: string[];
+  alignmentTrustKey: string;
+}
+
+export interface FollowCardSnapshot {
+  snapshotVersion: number;
+  openCount: number;
+  fundingLeft: string;
+  unreimbursedCount: number;
+  repayLeft: string;
+  newProjectCount: number;
+  requestCount: number;
+  skillOffers: number;
+  skillRequests: number;
+  pledgedLabel: string;
+}
 
 export interface BoardSnapshotKeyOptions {
   eventCacheUrl: string;
@@ -345,4 +367,70 @@ export async function saveAlignedListSnapshot(
     ...snapshot,
     snapshotVersion: BOARD_SNAPSHOT_VERSION,
   });
+}
+
+function getFollowCardSnapshotKey(options: FollowCardSnapshotKeyOptions): string {
+  return [
+    FOLD_CACHE_VERSION,
+    'follow-card-snapshot',
+    String(FOLLOW_CARD_SNAPSHOT_VERSION),
+    options.eventCacheUrl,
+    options.contractAddresses.assuranceContractFactory.toLowerCase(),
+    options.followId,
+    [...options.statementCids].sort().join('\0'),
+    options.alignmentTrustKey,
+  ].join('::');
+}
+
+export function followCardSnapshotOptions(
+  machinery: SDKMachinery,
+  rest: Omit<FollowCardSnapshotKeyOptions, 'eventCacheUrl' | 'contractAddresses'>,
+): FollowCardSnapshotKeyOptions | null {
+  const factory = machinery.contractAddresses?.assuranceContractFactory;
+  if (!machinery.eventCacheUrl || !factory) return null;
+  return {
+    eventCacheUrl: machinery.eventCacheUrl,
+    contractAddresses: { assuranceContractFactory: factory },
+    ...rest,
+  };
+}
+
+export async function loadFollowCardSnapshot(
+  options: FollowCardSnapshotKeyOptions,
+): Promise<FollowCardSnapshot | null> {
+  try {
+    const database = await openFoldCacheDatabase();
+    const transaction = database.transaction(FOLD_CACHE_STORE_NAME, 'readonly');
+    const store = transaction.objectStore(FOLD_CACHE_STORE_NAME);
+    const record = await waitForRequest(
+      store.get(getFollowCardSnapshotKey(options)) as IDBRequest<{ snapshotVersion: number; payload: FollowCardSnapshot } | undefined>,
+    );
+    await waitForTransaction(transaction);
+    if (!record || record.snapshotVersion !== FOLLOW_CARD_SNAPSHOT_VERSION) return null;
+    if (record.payload?.snapshotVersion !== FOLLOW_CARD_SNAPSHOT_VERSION) return null;
+    return record.payload;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveFollowCardSnapshot(
+  options: FollowCardSnapshotKeyOptions,
+  snapshot: Omit<FollowCardSnapshot, 'snapshotVersion'>,
+): Promise<void> {
+  try {
+    const database = await openFoldCacheDatabase();
+    const transaction = database.transaction(FOLD_CACHE_STORE_NAME, 'readwrite');
+    const store = transaction.objectStore(FOLD_CACHE_STORE_NAME);
+    const payload = { ...snapshot, snapshotVersion: FOLLOW_CARD_SNAPSHOT_VERSION };
+    await waitForRequest(store.put({
+      cacheKey: getFollowCardSnapshotKey(options),
+      snapshotVersion: FOLLOW_CARD_SNAPSHOT_VERSION,
+      payload: toJsonValue(payload),
+      updatedAt: Date.now(),
+    }));
+    await waitForTransaction(transaction);
+  } catch {
+    // Best-effort paint cache.
+  }
 }
