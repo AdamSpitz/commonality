@@ -1,49 +1,66 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HomePage } from './HomePage'
+import { followStorageKey } from '../lib/followBaseline'
+
+const WALLET = '0x00000000000000000000000000000000000000ab'
+const NEW_PROJECT = '0x1111111111111111111111111111111111111111'
+const OLD_PROJECT = '0x2222222222222222222222222222222222222222'
+const FUTURE = String(Math.floor(Date.now() / 1000) + 30 * 86400)
 
 const mocks = vi.hoisted(() => ({
   useAccount: vi.fn(),
   useUserCauses: vi.fn(),
   useUserProjects: vi.fn(),
-  useUserStatements: vi.fn(),
   useDonationSummary: vi.fn(),
   useAlignmentTrust: vi.fn(),
+  useCauseProjects: vi.fn(),
+  useProjectCreationTimes: vi.fn(),
 }))
 
 vi.mock('wagmi', () => ({ useAccount: mocks.useAccount }))
 vi.mock('../hooks/useUserCauses', () => ({ useUserCauses: mocks.useUserCauses }))
 vi.mock('../hooks/useUserProjects', () => ({ useUserProjects: mocks.useUserProjects }))
-vi.mock('../hooks/useUserStatements', () => ({ useUserStatements: mocks.useUserStatements }))
 vi.mock('../hooks/useDonationSummary', () => ({ useDonationSummary: mocks.useDonationSummary }))
 vi.mock('../hooks/useAlignmentTrust', () => ({ useAlignmentTrust: mocks.useAlignmentTrust }))
+vi.mock('../hooks/useCauseProjects', () => ({ useCauseProjects: mocks.useCauseProjects }))
+vi.mock('../hooks/useProjectCreationTimes', () => ({ useProjectCreationTimes: mocks.useProjectCreationTimes }))
+vi.mock('../hooks/useCauseMonthlyPledges', () => ({
+  useCauseMonthlyPledges: () => ({ available: false, totalMonthly: 0n, symbol: 'USDC', decimals: 6 }),
+}))
+vi.mock('../hooks/useVolunteerSkillSummary', () => ({
+  useVolunteerSkillSummary: () => ({ offers: 0, requests: 2 }),
+}))
 vi.mock('@ui/fundingportals', () => ({
   CauseBoard: ({ statementCids, preview }: { statementCids: string[]; preview?: { fullPageTo: string } }) => (
     <div data-testid="fundable-projects">{statementCids.join(',')}{preview ? `:${preview.fullPageTo}` : ''}</div>
   ),
 }))
 
+const ETH = { kind: 'native', symbol: 'ETH', decimals: 18, tokenAddress: null, tokenType: 0 }
+
+function causeProject(address: string) {
+  return { projectAddress: address, fundingCurrency: ETH, totalReceived: '0', threshold: '100', deadline: FUTURE, viaPlankCids: [], alignmentType: 'direct' }
+}
+
 function renderHome({
   connected = false,
-  statements = 0,
   boardCids = null as string[] | null,
-  causes = [] as Array<{ id: string; founderAddress?: string; slug?: string; title?: string; planks: [] }>,
+  causes = [] as Array<Record<string, unknown>>,
+  boardProjects = [] as string[],
+  causeProjects = [] as string[],
+  newAddresses = [] as string[],
+  userProjects = [] as Array<Record<string, unknown>>,
+  pledges = 1,
 } = {}) {
-  mocks.useAccount.mockReturnValue({ isConnected: connected, address: connected ? '0xabc' : undefined })
+  mocks.useAccount.mockReturnValue({ isConnected: connected, address: connected ? WALLET : undefined })
   mocks.useUserCauses.mockReturnValue({ causes, loading: false })
-  mocks.useUserProjects.mockReturnValue({
-    projects: [{ relations: ['created'] }, { relations: ['contributed'] }],
-    loading: false,
-  })
-  mocks.useUserStatements.mockReturnValue({
-    statements: Array.from({ length: statements }, (_, index) => ({ cid: `cid-${index}` })),
-    loading: false,
-  })
+  mocks.useUserProjects.mockReturnValue({ projects: userProjects, loading: false })
   mocks.useDonationSummary.mockReturnValue({
-    activePledgeCount: 1,
-    activeNoteCount: 2,
-    monthlyPledgedLabel: '50 USDC/month',
+    activePledgeCount: pledges,
+    activeNoteCount: 0,
+    monthlyPledgedLabel: pledges ? '50 USDC/month' : null,
     loading: false,
   })
   mocks.useAlignmentTrust.mockReturnValue({
@@ -52,47 +69,90 @@ function renderHome({
     alignmentTrustUnavailable: false,
     trustError: null,
   })
+  mocks.useCauseProjects.mockImplementation((cids: string[]) => ({
+    projects: (cids.includes('board-cid') ? boardProjects : causeProjects).map(causeProject),
+  }))
+  mocks.useProjectCreationTimes.mockImplementation((addresses: string[]) => new Map(
+    addresses.filter((a) => newAddresses.includes(a)).map((a) => [a.toLowerCase(), Date.now() - 1000]),
+  ))
   if (boardCids) {
-    window.localStorage.setItem('causestarter.personal-funding-board.v1:0xabc', JSON.stringify({ statementCids: boardCids }))
+    window.localStorage.setItem(`causestarter.personal-funding-board.v1:${WALLET}`, JSON.stringify({ statementCids: boardCids }))
   }
   render(<MemoryRouter><HomePage /></MemoryRouter>)
 }
 
-describe('HomePage landing', () => {
+const foodCause = {
+  id: 'food', founderAddress: '0x00000000000000000000000000000000000000de', slug: 'food', title: 'Local food',
+  planks: [{ id: 'p', text: 't', origin: 'user', cid: 'food-cid' }],
+}
+
+describe('HomePage', () => {
   afterEach(() => {
     cleanup()
     window.localStorage.clear()
   })
 
-  it('explains arrival to a signed-out visitor without role cards', () => {
+  it('explains arrival to a signed-out visitor', () => {
     renderHome()
     expect(screen.getByRole('heading', { name: 'There are enough of us. We just couldn’t work together.' })).toBeInTheDocument()
-    expect(screen.getByText(/Watching is a separate choice/)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'What would you like to do?' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Following is a separate choice/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Read the short version' })).toHaveAttribute('href', '/docs')
   })
 
-  it('does not list projects from signed statements until the user watches them', () => {
-    renderHome({ connected: true, statements: 3 })
-    expect(screen.queryByTestId('fundable-projects')).not.toBeInTheDocument()
-    expect(screen.getByTestId('home-watch-setup')).toHaveAttribute('href', '/dashboard')
-    expect(screen.getByRole('link', { name: /Signed statements/ })).toHaveTextContent('3 statements')
+  it('shows only how-to-follow help when nothing is followed', () => {
+    renderHome({ connected: true, pledges: 0 })
+    expect(screen.getByRole('heading', { name: 'Following' })).toBeInTheDocument()
+    expect(screen.queryByTestId('home-follows')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('home-you')).not.toBeInTheDocument()
+    expect(screen.getByTestId('home-how-to-follow')).toHaveTextContent(/Follow button/)
+    expect(screen.getByTestId('home-follow-setup')).toHaveAttribute('href', '/dashboard')
   })
 
-  it('shows the explicit watch list, activity, and saved boards', () => {
+  it('shows the You strip with pledges and owned projects', () => {
     renderHome({
       connected: true,
-      statements: 3,
-      boardCids: ['watched'],
-      causes: [
-        { id: 'saved', founderAddress: '0xdef', slug: 'food', title: 'Local food', planks: [] },
-        { id: 'mine', founderAddress: '0xabc', slug: 'mine', title: 'My board', planks: [] },
-      ],
+      userProjects: [{ project: { id: OLD_PROJECT, totalReceived: '0', threshold: '1', deadline: FUTURE, fundingCurrency: ETH }, title: 'Mine', relations: ['created'] }],
     })
-    expect(screen.getByTestId('fundable-projects')).toHaveTextContent('watched:/dashboard')
-    expect(screen.getByRole('link', { name: 'Local food' })).toHaveAttribute('href', '/cause/0xdef/food')
-    expect(screen.queryByRole('link', { name: 'My board' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Notes and pledges/ })).toHaveTextContent('50 USDC/month')
-    expect(screen.getByRole('link', { name: /Projects/ })).toHaveAttribute('href', '/work')
+    const strip = screen.getByTestId('home-you')
+    expect(within(strip).getByRole('link', { name: /50 USDC\/month/ })).toHaveAttribute('href', '/donate')
+    expect(within(strip).getByRole('link', { name: '1 project you run' })).toHaveAttribute('href', '/work')
+  })
+
+  it('puts changed cards first with a headline and quiet cards as rows', () => {
+    renderHome({
+      connected: true,
+      boardCids: ['board-cid'],
+      boardProjects: [OLD_PROJECT],
+      causes: [foodCause],
+      causeProjects: [NEW_PROJECT, OLD_PROJECT],
+      newAddresses: [NEW_PROJECT],
+    })
+    const card = screen.getByTestId('follow-card')
+    expect(within(card).getByRole('link', { name: 'Local food' })).toHaveAttribute('href', '/cause/0x00000000000000000000000000000000000000de/food')
+    expect(within(card).getByTestId('follow-headline')).toHaveTextContent(/^1 new project · since/)
+    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('2 fundable, 1 new')
+    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('2 skills requested')
+
+    const quiet = screen.getByTestId('follow-card-quiet')
+    expect(quiet).toHaveTextContent('Your personal board')
+    expect(quiet).toHaveTextContent(/No changes since/)
+    expect(quiet).toHaveAttribute('href', '/dashboard')
+    // Changed card sorts ahead of the quiet row.
+    expect(card.parentElement).toHaveStyle({ order: '-10' })
+  })
+
+  it('expanding a section shows the project preview, remembers it, and marks the card seen', () => {
+    renderHome({ connected: true, causes: [foodCause], causeProjects: [NEW_PROJECT], newAddresses: [NEW_PROJECT] })
+    const seenKey = followStorageKey(WALLET, { kind: 'cause', id: `${foodCause.founderAddress}/food` })
+    expect(window.localStorage.getItem(seenKey)).toBeNull()
+    expect(screen.queryByTestId('fundable-projects')).not.toBeInTheDocument()
+
+    fireEvent.click(within(screen.getByTestId('follow-section-projects')).getByRole('button'))
+    expect(screen.getByTestId('fundable-projects')).toHaveTextContent('food-cid:/cause/')
+    expect(window.localStorage.getItem(seenKey)).not.toBeNull()
+
+    cleanup()
+    renderHome({ connected: true, causes: [foodCause], causeProjects: [NEW_PROJECT], newAddresses: [NEW_PROJECT] })
+    expect(screen.getByTestId('fundable-projects')).toBeInTheDocument()
   })
 })

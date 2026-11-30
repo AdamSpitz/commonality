@@ -70,6 +70,8 @@ Note that most people's initial introduction to Commonality will come via a caus
 
 ### User's home page
 
+**Current spec: [home-page.md](./home-page.md).** Notes below are the reasoning that led to it.
+
 A few previous takes on this page, which turned out not to work so well:
   - Something like a cause board for the union of every statement the user has signed. Signing is a public claim of "I believe this"; it's not necessarily "I want to see this in my main home page whenever I log in". Plus it gets overwhelming and jumbled as soon as the user cares about more than one thing.
   - A folder of bookmarked cause boards. Cause boards are how people arrive; they're not necessarily how people stay. Putting bookmarks in the center puts someone else's mix back in charge. Still, that may be what some people want.

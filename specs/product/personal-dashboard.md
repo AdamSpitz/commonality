@@ -1,5 +1,7 @@
 # Personal funding board
 
+> **Home page:** see [home-page.md](./home-page.md) — it supersedes the "Home" section below. This file still describes the personal board object itself.
+
 **Status: explicit personal board is the current object.** The arbitrary-statement editor and wallet synchronization were implemented 2026-09-04. Home is that board plus collapsed activity and a short saved-pages list, not role cards. Locked in [ui.md](./ui.md#users-home-page). Role-card home in [role-centric-ui.md](./role-centric-ui.md) is historical. The signed-statement union and home teaser below are earlier history: why this board is not an organizer's cause board, and why signing is not a subscription.
 This is the surface reserved by [cause-page-not-a-club.md](./cause-page-not-a-club.md)
 under the names **dashboard** / **my board**. It does **not** reverse
