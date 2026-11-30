@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { WorkRequestDetailPage } from './WorkRequestDetailPage'
+import { ProjectRequestDetailPage } from './ProjectRequestDetailPage'
 
 const mocks = vi.hoisted(() => {
   const address = `0x${'aa'.repeat(20)}`
@@ -14,18 +14,18 @@ vi.mock('../../shared', () => ({
   useMachinery: () => ({ contractAddresses: { publishedData: mocks.address, mutableRefUpdater: mocks.address } }),
   useWriteClients: () => ({ walletClient: { chain: { id: 1 } } }),
 }))
-vi.mock('@commonality/sdk/work-requests', () => ({
+vi.mock('@commonality/sdk/project-requests', () => ({
   decisionFor: () => null,
   totalsForRequest: mocks.totals,
   requestVersionCids: () => new Set(['request']),
-  publishWorkDecision: mocks.decision,
-  publishWorkAcceptance: mocks.acceptance,
-  publishWorkOffer: vi.fn(),
-  publishWorkResponse: vi.fn(),
+  publishFundingDecision: mocks.decision,
+  publishProviderAcceptance: mocks.acceptance,
+  publishFundingOffer: vi.fn(),
+  publishProjectResponse: vi.fn(),
   publishContributionLink: vi.fn(),
 }))
-vi.mock('../hooks/useWorkRequests', () => ({
-  useWorkRequests: () => ({
+vi.mock('../hooks/useProjectRequests', () => ({
+  useProjectRequests: () => ({
     loading: false, error: null, reload: mocks.reload,
     board: {
       requests: [{ actor: mocks.other, slug: 'park', current: { cid: 'request', body: { outcome: 'A park', requirements: [], participationLimits: [] } }, versions: [] }],
@@ -40,12 +40,12 @@ vi.mock('../hooks/useWorkRequests', () => ({
 }))
 
 function showPage() {
-  render(<MemoryRouter initialEntries={[`/work/requests/${mocks.other}/park`]}>
-    <Routes><Route path="/work/requests/:author/:slug" element={<WorkRequestDetailPage />} /></Routes>
+  render(<MemoryRouter initialEntries={[`/project-requests/${mocks.other}/park`]}>
+    <Routes><Route path="/project-requests/:author/:slug" element={<ProjectRequestDetailPage />} /></Routes>
   </MemoryRouter>)
 }
 
-describe('WorkRequestDetailPage', () => {
+describe('ProjectRequestDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.totals.mockReturnValue([])

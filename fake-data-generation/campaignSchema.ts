@@ -27,7 +27,8 @@ export type CampaignActionType =
   | 'revoke-delegation'
   | 'spend-delegated-note'
   | 'pledge-work-skill'
-  | 'request-work-skill';
+  | 'request-work-skill'
+  | 'publish-project-request';
 
 export interface CampaignStatementRef {
   collectionId: string;

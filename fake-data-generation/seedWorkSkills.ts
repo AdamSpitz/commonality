@@ -1,5 +1,5 @@
 /**
- * Tiny-seed work-pledges and work-requests.
+ * Tiny-seed skill pledges and skill requests.
  *
  * These are volunteer-discovery documents (a skill toward one statement), not
  * money pledges and not requests-for-work. See specs/product/volunteer-discovery.md.
@@ -14,8 +14,8 @@ import {
   publishedDataCidForDocument,
 } from '@commonality/sdk/displayable-documents';
 import {
-  buildWorkPledgeDocument,
-  buildWorkSkillRequestDocument,
+  buildSkillPledgeDocument,
+  buildSkillRequestDocument,
   type VolunteerDiscoveryBody,
 } from '@commonality/sdk/volunteer-discovery';
 import type { DisplayableDocument } from '@commonality/sdk/displayable-documents';
@@ -160,8 +160,8 @@ export function documentForWorkSkillPost(
     note: post.note,
   };
   return post.kind === 'pledge'
-    ? buildWorkPledgeDocument(input)
-    : buildWorkSkillRequestDocument(input);
+    ? buildSkillPledgeDocument(input)
+    : buildSkillRequestDocument(input);
 }
 
 export async function publishTinyWorkSkills(
@@ -169,12 +169,12 @@ export async function publishTinyWorkSkills(
 ): Promise<number> {
   const publishedData = CONTRACT_ADDRESSES.publishedData as `0x${string}` | undefined;
   if (!publishedData) {
-    console.warn('PublishedData missing — skipping work-pledges and work-requests.');
+    console.warn('PublishedData missing — skipping skill pledges and skill requests.');
     return 0;
   }
   const contract = { address: publishedData, abi: PublishedDataAbi };
   let published = 0;
-  console.log('\n=== Publishing tiny work-pledges and work-requests ===\n');
+  console.log('\n=== Publishing tiny skill pledges and skill requests ===\n');
   for (const post of TINY_WORK_SKILL_POSTS) {
     const key = FUNDED_HARDHAT_DEV_KEYS[post.accountIndex];
     const statementCid = cids.get(post.statementId);

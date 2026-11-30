@@ -22,7 +22,7 @@ function dataIdOf(event: RawEventFromCache): PublishedDataId {
 }
 
 /**
- * Every live work-pledge and work-request that names one of the statements.
+ * Every live skill pledge and skill request that names one of the statements.
  *
  * PublishedData logs carry no content and no statement topic, so this reads
  * publication pointers and resolves bytes one at a time, keeping only documents

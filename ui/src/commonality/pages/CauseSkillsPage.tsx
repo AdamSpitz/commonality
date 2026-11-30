@@ -113,11 +113,11 @@ export function CauseSkillsPage() {
       </Button>
       <Box>
         <Typography variant="overline" sx={{ letterSpacing: '0.14em', fontWeight: 700, color: 'primary.main' }}>
-          Work skills
+          Skills
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 560 }}>
-          Skills people have offered toward this cause’s statements, and skills someone has asked for.
-          These are not money pledges and not projects.
+          Skill pledges toward this cause’s statements, and skill requests.
+          These are not money pledges and not project requests.
         </Typography>
       </Box>
       <VolunteerDiscoverySection

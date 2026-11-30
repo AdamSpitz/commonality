@@ -19,6 +19,7 @@ import { CONTRACT_ADDRESSES, loadEnv, RPC_URL } from './loadEnv.js';
 import { createSeedClients } from './seedRpc.js';
 import { parsePaymentTokenUnits } from './paymentTokenUnits.js';
 import { generateChristianContentScenario } from './contentFundingActions.js';
+import { publishTinyProjectRequests } from './seedProjectRequests.js';
 import { publishTinyWorkSkills } from './seedWorkSkills.js';
 import {
   CAUSE_BOOKMARKS_REF,
@@ -262,6 +263,7 @@ export async function publishSeedChristianityCause(): Promise<{
   await publishAllTinyClusters(plankMap, { publishStatements: true, activity: true });
   await seedChristianPledges(plankMap);
   await publishTinyWorkSkills(plankMap);
+  await publishTinyProjectRequests(plankMap);
   await seedChristianContent(plankMap);
   await mergeBookmarks();
   const christianPlankCids = CHRISTIANITY_PLANKS.map((plank) => plankMap.get(plank.id)).filter(

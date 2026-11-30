@@ -2,7 +2,7 @@
  * Shared skill vocabulary for fake users and fake projects.
  *
  * A user has skills they can offer. A project names skills it needs.
- * Generators turn those into work-pledges and work-requests
+ * Generators turn those into skill pledges and skill requests
  * (specs/product/volunteer-discovery.md), not into money pledges.
  */
 

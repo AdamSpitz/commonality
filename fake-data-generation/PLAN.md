@@ -27,7 +27,8 @@ Job C is statements only. Jobs A/B/D create on-chain activity. Tiny (A) **does n
 - Optional leftover: align `bridge-creator` example anchors with these texts.
 - **Second cluster (2026-08-31):** accepted abortion compromise is also published by tiny (`data/tiny-clusters/compromise-abortion.json`). Left parent `#3` `abortion-left`, right parent `#6` `abortion-right`, mediator `#8`. Christianity/secular boards unchanged.
 - **Generic cluster driver (2026-08-31):** tiny bridge clusters are JSON in `data/tiny-clusters/` plus `seedTinyCluster.ts`. Do not add `compromiseAbortion.ts`-style modules for new topics.
-- **Work skills (2026-11-30):** `seedWorkSkills.ts` publishes work-pledges and work-requests from Hardhat personas onto statements they already sign (including Hardhat #0). Wired into `publishSeedChristianityCause`. Campaign plans and `generateUsers` also assign catalog skills (`skillCatalog.ts`): each user has skills, each project has `requiredSkills`, and a plan appends `pledge-work-skill` / `request-work-skill` writes. Old mined campaign directories are unchanged until someone re-plans them.
+- **Work skills (2026-11-30):** `seedWorkSkills.ts` publishes skill pledges and skill requests from Hardhat personas onto statements they already sign (including Hardhat #0). Wired into `publishSeedChristianityCause`. Campaign plans and `generateUsers` also assign catalog skills (`skillCatalog.ts`): each user has skills, each project has `requiredSkills`, and a plan appends `pledge-work-skill` / `request-work-skill` writes. Old mined campaign directories are unchanged until someone re-plans them.
+- **Project requests:** `seedProjectRequests.ts` publishes a few project requests onto statements those personas already sign, wired into `publishSeedChristianityCause`. Campaign plans also append one `publish-project-request` per cause (a believer, before any provider). Old mined campaign directories stay unchanged until re-planned.
 
 ### B — Demo
 

@@ -1,14 +1,14 @@
 import {
   decisionFor,
   publishContributionLink,
-  publishWorkAcceptance,
-  publishWorkDecision,
-  publishWorkOffer,
-  publishWorkResponse,
+  publishProviderAcceptance,
+  publishFundingDecision,
+  publishFundingOffer,
+  publishProjectResponse,
   requestVersionCids,
   totalsForRequest,
-  type WorkRequestBoard,
-} from '@commonality/sdk/work-requests'
+  type ProjectRequestBoard,
+} from '@commonality/sdk/project-requests'
 import { MutableRefUpdaterAbi, PublishedDataAbi } from '@commonality/sdk/abis'
 import { Button, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
@@ -16,18 +16,18 @@ import { Link as RouterLink, useParams } from 'react-router-dom'
 import type { Abi } from 'viem'
 import { useAccount } from 'wagmi'
 import { useMachinery, useWriteClients } from '../../shared'
-import { useWorkRequests } from '../hooks/useWorkRequests'
+import { useProjectRequests } from '../hooks/useProjectRequests'
 
-function formatTotals(board: WorkRequestBoard, request: WorkRequestBoard['requests'][number]): Array<{ reported: string; verified: string }> {
+function formatTotals(board: ProjectRequestBoard, request: ProjectRequestBoard['requests'][number]): Array<{ reported: string; verified: string }> {
   return totalsForRequest(board, request, Date.now()).map((totals) => ({
     reported: `${totals.verifiedBacking} base units backed on chain ${totals.chainId}, ${totals.unfundedIntention} unfunded intention, ${totals.approved} recorded as approved, ${totals.contributed} reported as contributed, ${totals.refunded} reported as refunded (transactions unverified). Token ${totals.token}.`,
     verified: `Verified contributed ${totals.verifiedContributed}. Verified refunded ${totals.verifiedRefunded}. Token ${totals.token}.`,
   }))
 }
 
-export function WorkRequestDetailPage() {
+export function ProjectRequestDetailPage() {
   const { author = '', slug = '' } = useParams()
-  const { board, loading, error, reload } = useWorkRequests()
+  const { board, loading, error, reload } = useProjectRequests()
   const machinery = useMachinery()
   const clients = useWriteClients()
   const { address } = useAccount()
@@ -85,7 +85,7 @@ export function WorkRequestDetailPage() {
     && linkedOffer.current.body.chainId === linkedResponse.current.body.chainId
 
   return (
-    <Stack spacing={2} data-testid="work-request-detail" sx={{ maxWidth: 760 }}>
+    <Stack spacing={2} data-testid="project-request-detail" sx={{ maxWidth: 760 }}>
       <Typography variant="h6">{current.body.outcome}</Typography>
       <Typography variant="body2" color="text.secondary">
         Offers name an exact version. Revising this request does not change them. Approval is not payment.
@@ -124,7 +124,7 @@ export function WorkRequestDetailPage() {
           <TextField label="Settlement token" value={offerToken} onChange={(event) => setOfferToken(event.target.value)} />
           <TextField label="Expiry ISO time" value={offerExpiry} onChange={(event) => setOfferExpiry(event.target.value)} />
           <TextField label="Backing note id (optional)" value={offerNote} onChange={(event) => setOfferNote(event.target.value)} />
-          <Button variant="outlined" disabled={pending} onClick={() => void run(() => publishWorkOffer(clients, contracts, {
+          <Button variant="outlined" disabled={pending} onClick={() => void run(() => publishFundingOffer(clients, contracts, {
             slug: `offer-${Date.now()}`,
             requestVersionCid: current.cid,
             amount: offerAmount,
@@ -168,7 +168,7 @@ export function WorkRequestDetailPage() {
               && offer.current?.body.requestVersionCid === response.current?.body.requestVersionCid).map((offer) => (
               <Stack key={`${offer.actor}:${offer.slug}`} direction="row" spacing={1}>
                 {(['approve', 'decline'] as const).map((outcome) => (
-                  <Button key={outcome} size="small" disabled={pending} onClick={() => void run(() => publishWorkDecision(clients, contracts, {
+                  <Button key={outcome} size="small" disabled={pending} onClick={() => void run(() => publishFundingDecision(clients, contracts, {
                     offerOwner: offer.actor,
                     offerSlug: offer.slug,
                     responseOwner: response.actor,
@@ -183,7 +183,7 @@ export function WorkRequestDetailPage() {
               </Stack>
             ))}
             {clients && contracts && response.current?.body.providerAddress.toLowerCase() === address?.toLowerCase() && (
-              <Button disabled={pending} onClick={() => void run(() => publishWorkAcceptance(clients, contracts, {
+              <Button disabled={pending} onClick={() => void run(() => publishProviderAcceptance(clients, contracts, {
                 responseOwner: response.actor,
                 responseSlug: response.slug,
                 responseVersionCid: response.current!.cid,
@@ -205,7 +205,7 @@ export function WorkRequestDetailPage() {
           <TextField label="Exceptions" value={exceptions} onChange={(event) => setExceptions(event.target.value)} />
           <Button variant="outlined" disabled={pending} onClick={() => void run(async () => {
             const responseSlug = `response-${Date.now()}`
-            await publishWorkResponse(clients, contracts, {
+            await publishProjectResponse(clients, contracts, {
               slug: responseSlug,
               requestVersionCid: current.cid,
               chainId: clients.walletClient.chain?.id ?? 0,
@@ -244,7 +244,7 @@ export function WorkRequestDetailPage() {
         </Stack>
       )}
       {message && <Typography variant="body2">{message}</Typography>}
-      <Button component={RouterLink} to="/work/requests" sx={{ px: 0, alignSelf: 'flex-start' }}>All requests</Button>
+      <Button component={RouterLink} to="/project-requests" sx={{ px: 0, alignSelf: 'flex-start' }}>All requests</Button>
     </Stack>
   )
 }

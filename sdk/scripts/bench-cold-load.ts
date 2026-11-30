@@ -24,7 +24,7 @@ import { getStandingPledges } from '../src/subsystems/delegation/recurring-pledg
 import { getKnownProofTiers } from '../src/subsystems/identity/queries.js';
 import { getAllProjectAddresses, getAllProjects, getUserContributions } from '../src/subsystems/lazy-giving/queries.js';
 import { getRefsByName } from '../src/subsystems/mutable-refs/queries.js';
-import { loadWorkRequestBoard } from '../src/subsystems/work-requests/queries.js';
+import { loadProjectRequestBoard } from '../src/subsystems/project-requests/queries.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -181,8 +181,8 @@ async function main(): Promise<void> {
       () => getRefsByName(machinery, 'bench-unused-name'),
       value => `${(value as unknown[]).length} refs`,
     )],
-    ['loadWorkRequestBoard', () => time(
-      () => loadWorkRequestBoard(machinery),
+    ['loadProjectRequestBoard', () => time(
+      () => loadProjectRequestBoard(machinery),
       () => 'folded',
     )],
     ['getKnownProofTiers', () => time(

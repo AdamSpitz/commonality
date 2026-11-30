@@ -17,8 +17,10 @@ import { waitForIndexerToSyncToTxHash } from '@commonality/sdk/indexer-sync'
 import { publishDocumentToPublishedData } from '@commonality/sdk/displayable-documents'
 import { publishedDataCidToId } from '@commonality/sdk/published-data'
 import {
-  buildWorkPledgeDocument,
-  buildWorkSkillRequestDocument,
+  buildSkillPledgeDocument,
+  buildSkillRequestDocument,
+  SKILL_PLEDGE_KIND,
+  SKILL_REQUEST_KIND,
   loadVolunteerDiscovery,
   skillMatches,
   splitByTrust,
@@ -107,7 +109,7 @@ function Tier({
 }
 
 /**
- * Work-pledges and work-requests for these statements, split by the trust graph.
+ * Skill pledges and skill requests for these statements, split by the trust graph.
  * Headline numbers count the first tier only. Contact and notifications are out of scope.
  */
 export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Props) {
@@ -117,7 +119,7 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
   const cidsKey = statementCids.join('\0')
   const [tiers, setTiers] = useState<VolunteerDiscoveryTiers>(EMPTY)
   const [error, setError] = useState<string | null>(null)
-  const [kind, setKind] = useState<VolunteerDiscoveryKind>('commonality.work-pledge')
+  const [kind, setKind] = useState<VolunteerDiscoveryKind>(SKILL_PLEDGE_KIND)
   const [skills, setSkills] = useState('')
   const [note, setNote] = useState('')
   const [publishing, setPublishing] = useState(false)
@@ -139,7 +141,7 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load work-pledges.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load skill pledges.')
       })
     return () => { cancelled = true }
   }, [machinery, cidsKey, trustedAuthors, address, reloadKey])
@@ -160,9 +162,9 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
     setPublishing(true)
     setError(null)
     try {
-      const document = kind === 'commonality.work-pledge'
-        ? buildWorkPledgeDocument(input)
-        : buildWorkSkillRequestDocument(input)
+      const document = kind === SKILL_PLEDGE_KIND
+        ? buildSkillPledgeDocument(input)
+        : buildSkillRequestDocument(input)
       const { txHash } = await publishDocumentToPublishedData(writeClients, { address: publishedData, abi: PublishedDataAbi }, document)
       await waitForIndexerToSyncToTxHash(machinery, writeClients.publicClient, txHash)
       setSkills('')
@@ -256,8 +258,8 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
             value={kind}
             onChange={(_, value: VolunteerDiscoveryKind | null) => { if (value) setKind(value) }}
           >
-            <ToggleButton value="commonality.work-pledge">I can help</ToggleButton>
-            <ToggleButton value="commonality.work-request-for-skill">I need someone</ToggleButton>
+            <ToggleButton value={SKILL_PLEDGE_KIND}>I can help</ToggleButton>
+            <ToggleButton value={SKILL_REQUEST_KIND}>I need someone</ToggleButton>
           </ToggleButtonGroup>
           <TextField
             size="small"

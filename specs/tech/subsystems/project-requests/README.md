@@ -1,6 +1,6 @@
-# Requests for work
+# Project requests
 
-Status: **first slice implemented** in `@commonality/sdk/work-requests` and the Commonality Work pages (`/work/requests`).
+Status: **first slice implemented** in `@commonality/sdk/project-requests` and the Commonality Work pages (`/project-requests`).
 
 Product direction: [fundable work requests](/specs/product/fundable-work-requests.md). Decision: [ADR 0020](/specs/decisions/0020-work-requests-are-published-versions.md).
 
@@ -10,12 +10,12 @@ Product direction: [fundable work requests](/specs/product/fundable-work-request
 
 | Pointer | Record |
 |---|---|
-| `wr:req:<slug>` | Request for work |
-| `wr:offer:<slug>` | Funding offer |
-| `wr:resp:<slug>` | Response |
-| `wr:accept:<response-author>:<slug>` | Provider acceptance |
-| `wr:decide:<offer-author>:<offer-slug>:<response-author>:<response-slug>` | Approve or decline |
-| `wr:link:<slug>` | Link from an offer and response to a contribution transaction |
+| `pr:req:<slug>` | Project request |
+| `pr:offer:<slug>` | Funding offer |
+| `pr:resp:<slug>` | Response |
+| `pr:accept:<response-author>:<slug>` | Provider acceptance |
+| `pr:decide:<offer-author>:<offer-slug>:<response-author>:<response-slug>` | Approve or decline |
+| `pr:link:<slug>` | Link from an offer and response to a contribution transaction |
 
 The document bytes are calldata, not indexer rows. Emptying a pointer withdraws the current tip; older CIDs remain in the ref history.
 

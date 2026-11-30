@@ -74,9 +74,13 @@ export interface PlannedAction {
   implication?: { fromStatementId: string; toStatementId: string; evidence: CampaignImplicationEvidence };
   /** Binding key when one cause publishes more than one board. Defaults to causeId. */
   boardId?: string;
-  /** Skill tags for a work-pledge or work-request. */
+  /** Skill tags for a skill pledge or skill request. */
   skills?: string[];
   note?: string;
+  /** Project-request slug, unique per author. */
+  slug?: string;
+  outcome?: string;
+  requirements?: string[];
   board?: PlannedCauseBoard;
   bridge?: PlannedBridge;
   dependsOn: string[];
@@ -131,7 +135,7 @@ const GAS_UNITS: Record<CampaignActionType, number> = {
   'attest-implication': 130_000, 'create-project': 4_500_000, 'attest-alignment': 130_000,
   'fund-project': 400_000, 'deposit-note': 350_000, 'delegate-note': 100_000, 'revoke-delegation': 90_000,
   'spend-delegated-note': 400_000,
-  'pledge-work-skill': 1_500_000, 'request-work-skill': 1_500_000,
+  'pledge-work-skill': 1_500_000, 'request-work-skill': 1_500_000, 'publish-project-request': 2_000_000,
 };
 
 function stableJson(value: unknown): string {
@@ -762,14 +766,39 @@ export async function buildCampaignPlan(manifest: CampaignManifestV1): Promise<C
       dependsOn: [publish.id, created.id],
     });
   }
+  const requestedCauses = new Set<string>();
+  for (const user of users) {
+    if (user.inactive) continue;
+    const believed = actions.find((action) => action.type === 'set-belief' && action.belief === 'believe' && action.actorUserId === user.id && user.causeIds.includes(action.causeId ?? ''));
+    const statement = believed?.statementId
+      ? statements.find((item) => item.id === believed.statementId)
+      : statementsOn(user.causeIds[0] ?? '')[0];
+    if (!statement || requestedCauses.has(statement.causeId)) continue;
+    const publish = publishes.get(statement.id);
+    if (!publish) continue;
+    requestedCauses.add(statement.causeId);
+    const slug = `want-${statement.causeId}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+    add({
+      type: 'publish-project-request',
+      actorUserId: user.id,
+      causeId: statement.causeId,
+      statementId: statement.id,
+      slug,
+      outcome: `A project that would make this true: ${statement.text.slice(0, 160)}`,
+      requirements: ['A named provider', 'A public result', 'No party branding'],
+      dependsOn: believed ? [publish.id, believed.id] : [publish.id],
+    });
+  }
 
   validatePlannedActions(manifest, statements, users, projects, actions);
   const writesByType = Object.fromEntries(manifest.actionRules.map((rule) => [rule.type, actions.filter((action) => action.type === rule.type).length])) as Record<CampaignActionType, number>;
   writesByType['pledge-work-skill'] = actions.filter((action) => action.type === 'pledge-work-skill').length;
   writesByType['request-work-skill'] = actions.filter((action) => action.type === 'request-work-skill').length;
+  writesByType['publish-project-request'] = actions.filter((action) => action.type === 'publish-project-request').length;
   const estimatedGasByType = Object.fromEntries(manifest.actionRules.map((rule) => [rule.type, 0])) as Record<CampaignActionType, number>;
   estimatedGasByType['pledge-work-skill'] ??= 0;
   estimatedGasByType['request-work-skill'] ??= 0;
+  estimatedGasByType['publish-project-request'] ??= 0;
   for (const group of groupCampaignWrites(actions)) estimatedGasByType[group[0].type] += Number(estimateGroupGas(group));
   const estimatedPaymentTokenUnits = actions.filter((action) => action.type === 'fund-project').reduce((sum, action) => sum + (action.amount ?? 0), 0);
   return { version: CAMPAIGN_PLAN_VERSION, campaignId: manifest.campaign.id, deterministicSeed: manifest.campaign.deterministicSeed, manifestFingerprint: sha256(stableJson(manifest)), statements, users, projects, actions, estimate: { writesByType, totalWrites: actions.length, estimatedGasByType, estimatedTotalGas: Object.values(estimatedGasByType).reduce((sum, value) => sum + value, 0), assumptions: { gasUnitsPerWrite: GAS_UNITS, paymentTokenBaseUnit: 100 }, estimatedPaymentTokenUnits } };
@@ -786,7 +815,10 @@ export function validatePlannedActions(manifest: CampaignManifestV1, statements:
     if (action.projectId && !projectIds.has(action.projectId)) throw new Error(`${action.id} has missing project ${action.projectId}`);
     for (const dependencyId of action.dependsOn) { const dependency = actionById.get(dependencyId); if (!dependency || dependency.sequence >= action.sequence) throw new Error(`${action.id} has impossible dependency ${dependencyId}`); }
     const workSkill = action.type === 'pledge-work-skill' || action.type === 'request-work-skill';
-    if (workSkill) {
+    const projectRequest = action.type === 'publish-project-request';
+    if (projectRequest) {
+      if (!action.statementId || !action.slug || !action.outcome || !action.requirements?.length) throw new Error(`${action.id} is missing a statement, slug, outcome, or requirements`);
+    } else if (workSkill) {
       if (!action.statementId || !action.skills?.length || !action.note) throw new Error(`${action.id} is missing a statement, skills, or note`);
       if (action.skills.some((skill) => !isFakeSkill(skill))) throw new Error(`${action.id} has a skill outside the catalog`);
       if (action.type === 'request-work-skill' && !action.projectId) throw new Error(`${action.id} is missing a project`);

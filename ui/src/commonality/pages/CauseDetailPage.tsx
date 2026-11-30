@@ -1233,7 +1233,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
         >
           <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Work skills</Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Skills</Typography>
               <Typography variant="body2" color="text.secondary">{skillSummaryLabel(skillSummary)}</Typography>
             </Box>
             <Stack direction="row" spacing={1}>

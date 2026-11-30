@@ -30,7 +30,7 @@ export const SOLO_GAS_UNITS: Record<CampaignActionType, bigint> = {
   'fund-project': 400_000n, 'deposit-note': 350_000n, 'delegate-note': 100_000n, 'revoke-delegation': 90_000n,
   // ERC-20 deposit approves then deposits. A delegated-note purchase is larger than a wallet buy.
   'spend-delegated-note': 400_000n,
-  'pledge-work-skill': 1_500_000n, 'request-work-skill': 1_500_000n,
+  'pledge-work-skill': 1_500_000n, 'request-work-skill': 1_500_000n, 'publish-project-request': 2_000_000n,
 };
 
 /**

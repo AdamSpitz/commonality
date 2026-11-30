@@ -31,7 +31,7 @@ Inventory of global fetches/folds as of this writing (re-grep before starting; i
 | other `delegation/queries.ts` users of `fetchAllDelegationEvents` / `fetchAllNoteIntentEvents` | as named | |
 | `delegation/recurring-pledges.ts`: `getStandingPledges` | the whole RecurringPledges contract | cause board, leaderboard |
 | `lazy-giving/queries.ts`: `getAllProjectAddresses`, `getAllProjects`, `getUserContributions` (`fetchAllBoughtEvents`) | all factory events, then N project folds | |
-| `mutable-refs/queries.ts`: `getRefsByName`; `work-requests/queries.ts`: `loadWorkRequestBoard` | every `RefUpdated` | |
+| `mutable-refs/queries.ts`: `getRefsByName`; `project-requests/queries.ts`: `loadProjectRequestBoard` | every `RefUpdated` | |
 | `suggested-names/queries.ts` | see file | |
 | UI `ui/src/shared/trust/subjectivTrust*` | trust-graph walk | already runs in a Web Worker; use it as the precedent for step 5 |
 
@@ -74,7 +74,7 @@ First recorded bench, 2026-10-28, indexer `http://localhost:42069`, chain 31337,
 | getAllProjects | 223 | 83140 | 401 | 55 projects |
 | getUserContributions | 1 | 12 | 2 | 0 contributions |
 | getRefsByName | 1 | 50219 | 7 | 0 refs |
-| loadWorkRequestBoard | 1 | 50219 | 6 | folded |
+| loadProjectRequestBoard | 1 | 50219 | 6 | folded |
 | getKnownProofTiers | 1 | 12 | 4 | 0 tiers |
 
 Landed in that branch:

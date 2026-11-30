@@ -33,7 +33,7 @@ card. There is no separate union mode.
 ```
 ┌─ Open Science Funding ─────────────── Organizer ─┐
 │ 3 new projects · +$1,400 pledged · since Tue      │  headline (always visible)
-│ ▸ Projects   24 fundable, 3 new                   │
+│ ▸ Projects   demand: 2 project requests            │
 │ ▸ Money      $18k pledged                          │
 │ ▸ Work       5 skills requested                    │
 └────────────────────────────────────────────────────┘
@@ -48,7 +48,7 @@ card. There is no separate union mode.
   They correspond to roles but are never labelled as roles. Each collapsed
   section line carries the level that role cares about (fundable count, pledged
   total, skills requested), plus a delta only when that section has one.
-  Expanding it shows the detail: a project preview list, pledge detail, or work detail.
+  Expanding it shows the detail: a project preview list, project requests, pledge detail, or skill detail.
 - **Collapse state is remembered** per section kind (it applies to every card),
   and per card where the user has overridden it. It is stored on the device, so a user who never opens
   "Money" never sees it open. This is how home becomes tailored to a role without the user ever
@@ -58,24 +58,25 @@ Signals per section (v1 where the data is cheap; the others come later):
 
 | Section | Collapsed-line signal |
 |---|---|
-| Projects | open contracts (not yet succeeded or failed), successful contracts still awaiting reimbursement, new since baseline |
+| Projects | supply: open contracts (not yet succeeded or failed), plus new since baseline. demand: project requests whose statements overlap this card. A separate line, neither supply nor demand: successful contracts still awaiting reimbursement. |
 | Money | supply: aggregate pledged. demand: initial funding requested, reimbursement requested (forgone amounts excluded). Supply and demand are separate lines. |
-| Work | skills offered and skills requested (later: requests matching your offers) |
+| Work | supply: skill pledges. demand: skill requests (later: requests matching your pledges). |
 | Signatures (later) | signature delta on defining statements |
 
 
 NOTE FROM ADAM: I want to make sure both the demand side and the supply side are shown, for all the various kinds of activities.
 
   - Projects:
-    - number of open assurance contracts that haven't succeeded or failed yet
-    - number of successful assurance contracts that still need some reimbursement
+    - supply: number of open assurance contracts that haven't succeeded or failed yet
+    - demand: project requests (someone wants a project for an outcome; no provider yet)
+    - its own line: number of successful assurance contracts that still need some reimbursement
   - Money:
     - aggregate pledged
     - aggregate initial-funding requested (i.e. all the still-open assurance contracts; it may also make sense to give the user a button to say "no, I'm not going to fund that" for a particular project, which doesn't do anything onchain but does mute it in his local settings so that he doesn't see it and it doesn't get included in these totals for him)
     - aggregate reimbursement requested (i.e. all the successful receipts that haven't been reimbursed but also the owner hasn't forgone reimbursement)
   - Work:
-    - skills offered
-    - skills requested
+    - skill pledges (skills offered)
+    - skill requests
 
 Show the demand and supply sides as different lines; it's worth keeping them visually distinct, since each potential contributor is more likely to offer one than the other.
 

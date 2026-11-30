@@ -25,9 +25,9 @@ const routes: ReactNode = (
     <Route path="/causes" element={lazyRoute(() => import('../../commonality/pages/CausesPage'), 'CausesPage')} />
     <Route path="/mediator/:address" element={lazyRoute(() => import('../../commonality/pages/MediatorPage'), 'MediatorPage')} />
     <Route path="/work" element={lazyRoute(() => import('../../commonality/pages/WorkPage'), 'WorkPage')} />
-    <Route path="/work/requests" element={lazyRoute(() => import('../../commonality/pages/WorkRequestsPage'), 'WorkRequestsPage')} />
-    <Route path="/work/requests/new" element={lazyRoute(() => import('../../commonality/pages/NewWorkRequestPage'), 'NewWorkRequestPage')} />
-    <Route path="/work/requests/:author/:slug" element={lazyRoute(() => import('../../commonality/pages/WorkRequestDetailPage'), 'WorkRequestDetailPage')} />
+    <Route path="/project-requests" element={lazyRoute(() => import('../../commonality/pages/ProjectRequestsPage'), 'ProjectRequestsPage')} />
+    <Route path="/project-requests/new" element={lazyRoute(() => import('../../commonality/pages/NewProjectRequestPage'), 'NewProjectRequestPage')} />
+    <Route path="/project-requests/:author/:slug" element={lazyRoute(() => import('../../commonality/pages/ProjectRequestDetailPage'), 'ProjectRequestDetailPage')} />
     <Route path="/statements" element={lazyRoute(() => import('../../commonality/pages/StatementsPage'), 'StatementsPage')} />
     <Route path="/delegation" element={<Navigate to="/delegation/notes" replace />} />
     <Route path="/delegation/notes" element={lazyRoute(() => import('../../delegation/pages/MyNotesPage'), 'MyNotesPage')} />

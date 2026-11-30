@@ -32,6 +32,9 @@ vi.mock('../hooks/useCauseMonthlyPledges', () => ({
 vi.mock('../hooks/useVolunteerSkillSummary', () => ({
   useVolunteerSkillSummary: () => ({ offers: 0, requests: 2 }),
 }))
+vi.mock('../hooks/useProjectRequestSummary', () => ({
+  useProjectRequestSummary: () => ({ count: 1, items: [{ actor: '0xabc', slug: 'slide', outcome: 'A slide in the park' }] }),
+}))
 vi.mock('@ui/fundingportals', () => ({
   CauseBoard: ({ statementCids, preview }: { statementCids: string[]; preview?: { fullPageTo: string } }) => (
     <div data-testid="fundable-projects">{statementCids.join(',')}{preview ? `:${preview.fullPageTo}` : ''}</div>
@@ -138,9 +141,10 @@ describe('HomePage', () => {
     expect(within(card).getByRole('link', { name: 'Local food' })).toHaveAttribute('href', '/cause/0x00000000000000000000000000000000000000de/food')
     expect(within(card).getByTestId('follow-headline')).toHaveTextContent(/^1 new project · since/)
     expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Supply2 open, 1 new')
-    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Demand0 awaiting reimbursement')
-    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('Supply0 offered')
-    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('Demand2 requested')
+    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Demand1 project request')
+    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Repay0 awaiting reimbursement')
+    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('Supply0 skill pledges')
+    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('Demand2 skill requests')
     expect(within(card).getByTestId('follow-section-money')).toHaveTextContent('initial funding requested')
     expect(within(card).getByTestId('follow-section-money')).toHaveTextContent('reimbursement requested')
 
@@ -148,7 +152,8 @@ describe('HomePage', () => {
     expect(within(quiet).getByRole('link', { name: 'Your personal board' })).toHaveAttribute('href', '/dashboard')
     expect(within(quiet).getByTestId('follow-headline')).toHaveTextContent(/No new projects since/)
     expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Supply1 open')
-    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Demand0 awaiting reimbursement')
+    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Demand1 project request')
+    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Repay0 awaiting reimbursement')
     // Changed card sorts ahead of the quiet card.
     expect(card.parentElement).toHaveStyle({ order: '-10' })
   })

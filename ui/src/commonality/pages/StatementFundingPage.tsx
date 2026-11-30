@@ -101,7 +101,7 @@ export function StatementFundingPage() {
         }
       />
 
-      <ClosedSection testId="statement-skills-section" title="Work skills" summary="Offers and requests">
+      <ClosedSection testId="statement-skills-section" title="Skills" summary="Skill pledges and skill requests">
         <VolunteerDiscoverySection
           statementCids={[statementCid]}
           trustedAuthors={trustedAlignmentAttesters}

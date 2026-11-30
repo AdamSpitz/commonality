@@ -17,7 +17,7 @@ import { publishSeedChristianityCause } from './seedChristianityCause.js';
 import { publishSeedLeaderboardActivity } from './seedLeaderboardActivity.js';
 import { BeliefsAbi, ImplicationsAbi, AlignmentAttestationsAbi, ProjectFactoryAbi, AssuranceContractAbi, DelegatableNotesAbi, NudgePublicationsAbi, PublishedDataAbi } from '@commonality/sdk/abis';
 import { publishDocumentToPublishedData } from '@commonality/sdk/displayable-documents';
-import { buildWorkPledgeDocument, buildWorkSkillRequestDocument } from '@commonality/sdk/volunteer-discovery';
+import { buildSkillPledgeDocument, buildSkillRequestDocument } from '@commonality/sdk/volunteer-discovery';
 import { toSubjectId, PROJECT_ALIGNMENT_TOPIC } from '@commonality/sdk/fundingportals';
 import { cidToBytes32, type IpfsCidV1, type IPFSConfig, uploadToIPFS } from '@commonality/sdk/utils';
 import type { User, Statement, SimulationContracts } from './types.js';
@@ -758,7 +758,7 @@ class SimulationRunner {
               ? `This work needs someone who can do ${skills.join(' and ')}.`
               : `I can help with ${user.skills.join(' and ')} toward this statement.`,
           };
-          const document = requesting ? buildWorkSkillRequestDocument(input) : buildWorkPledgeDocument(input);
+          const document = requesting ? buildSkillRequestDocument(input) : buildSkillPledgeDocument(input);
           const published = await publishDocumentToPublishedData(
             clients,
             { address: publishedData, abi: PublishedDataAbi },

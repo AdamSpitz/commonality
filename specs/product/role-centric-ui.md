@@ -264,7 +264,7 @@ that work to exist before a provider does:
    `ProjectCreated`.
 3. **Bookmarked projects** — the same wallet/device list as Fund
    (`bookmarked-projects`). Do not keep separate per-role bookmark lists.
-4. **Requests for work** (`/work/requests`) — publish an outcome and requirements,
+4. **Requests for work** (`/project-requests`) — publish an outcome and requirements,
    attach a time-bounded funding offer, and answer with a project plus work items.
    See [fundable work requests](fundable-work-requests.md). An offer is not a
    contribution. Note backing is not a reservation.

@@ -18,6 +18,7 @@ import type { Currency, CurrencyAmountBigInt } from '@commonality/sdk/utils'
 import { useCauseMonthlyPledges } from '../hooks/useCauseMonthlyPledges'
 import { useCauseProjects, type CauseProject } from '../hooks/useCauseProjects'
 import { useProjectCreationTimes } from '../hooks/useProjectCreationTimes'
+import { useProjectRequestSummary } from '../hooks/useProjectRequestSummary'
 import { useVolunteerSkillSummary } from '../hooks/useVolunteerSkillSummary'
 import { buildHeadline, type Headline } from '../lib/followHeadline'
 import { formatSince, getBaseline, markSeen, type FollowKey } from '../lib/followBaseline'
@@ -30,6 +31,8 @@ export interface FollowSection {
   label: string
   supply: ReactNode
   demand: ReactNode
+  /** Neither supply nor demand. Used for reimbursement, which is not a project request. */
+  aside?: ReactNode
   detail?: ReactNode
 }
 
@@ -66,6 +69,7 @@ function FollowSectionRow({ section, cardId, onExpand }: { section: FollowSectio
       <Stack spacing={0.25} sx={{ pl: 3.5, pb: 0.5 }}>
         <SideLine side="supply">{section.supply}</SideLine>
         <SideLine side="demand">{section.demand}</SideLine>
+        {section.aside != null && <SideLine side="aside">{section.aside}</SideLine>}
       </Stack>
       {section.detail && (
         <Collapse in={open} unmountOnExit>
@@ -134,21 +138,22 @@ function useBaseline(wallet: string, key: FollowKey): number {
   return baseline
 }
 
-function SideLine({ side, children }: { side: 'supply' | 'demand'; children: ReactNode }) {
+function SideLine({ side, children }: { side: 'supply' | 'demand' | 'aside'; children: ReactNode }) {
   const supply = side === 'supply'
+  const aside = side === 'aside'
   return (
     <Stack
       direction="row"
       spacing={1}
       data-testid={`follow-side-${side}`}
-      sx={{ alignItems: 'baseline', borderLeft: '3px solid', borderColor: supply ? 'success.main' : 'warning.main', pl: 1 }}
+      sx={{ alignItems: 'baseline', borderLeft: '3px solid', borderColor: aside ? 'info.main' : supply ? 'success.main' : 'warning.main', pl: 1 }}
     >
       <Typography
         component="span"
         variant="caption"
-        sx={{ fontWeight: 800, minWidth: 58, letterSpacing: '0.08em', textTransform: 'uppercase', color: supply ? 'success.dark' : 'warning.dark' }}
+        sx={{ fontWeight: 800, minWidth: 58, letterSpacing: '0.08em', textTransform: 'uppercase', color: aside ? 'info.dark' : supply ? 'success.dark' : 'warning.dark' }}
       >
-        {supply ? 'Supply' : 'Demand'}
+        {aside ? 'Repay' : supply ? 'Supply' : 'Demand'}
       </Typography>
       <Typography component="span" variant="body2" color="text.secondary">{children}</Typography>
     </Stack>
@@ -197,6 +202,7 @@ export function StatementSetFollowCard({
   const { times: createdAt, loading: timesLoading } = useProjectCreationTimes(useMemo(() => projects.map((p) => p.projectAddress), [projects]))
   const pledges = useCauseMonthlyPledges(statementCids)
   const work = useVolunteerSkillSummary(statementCids)
+  const projectRequests = useProjectRequestSummary(statementCids)
   const cardId = followCardId(followKey)
   const deltaPending = projectsLoading || timesLoading
 
@@ -220,10 +226,28 @@ export function StatementSetFollowCard({
     supply: projectsLoading
       ? <PendingValue label="Loading projects" />
       : [`${open} open`, !timesLoading && fresh.length ? `${fresh.length} new` : ''].filter(Boolean).join(', '),
-    demand: projectsLoading
+    demand: !projectRequests
+      ? <PendingValue label="Loading project requests" />
+      : `${projectRequests.count} project ${projectRequests.count === 1 ? 'request' : 'requests'}`,
+    aside: projectsLoading
       ? <PendingValue label="Loading projects" />
       : `${awaitingReimbursement} awaiting reimbursement`,
     detail: (
+      <Stack spacing={1}>
+        {projectRequests && projectRequests.items.length > 0 && (
+          <Stack data-testid="follow-project-requests">
+            {projectRequests.items.map((request) => (
+              <Button
+                key={`${request.actor}:${request.slug}`}
+                component={RouterLink}
+                to={`/project-requests/${request.actor}/${request.slug}`}
+                sx={{ px: 0, justifyContent: 'flex-start', textTransform: 'none' }}
+              >
+                {request.outcome}
+              </Button>
+            ))}
+          </Stack>
+        )}
       <CauseBoard
         statementCids={statementCids}
         trustedAlignmentAttesters={trustedAlignmentAttesters ? [...trustedAlignmentAttesters] : undefined}
@@ -233,6 +257,7 @@ export function StatementSetFollowCard({
         projectLinks="local"
         preview={{ limit: 3, fullPageTo: to }}
       />
+      </Stack>
     ),
   }]
   const pledgeCurrency = { kind: 'erc20' as const, symbol: pledges.symbol, decimals: pledges.decimals, tokenAddress: null, tokenType: 0 }
@@ -253,8 +278,8 @@ export function StatementSetFollowCard({
   sections.push({
     kind: 'work',
     label: SECTION_LABEL.work,
-    supply: !work ? <PendingValue label="Loading skills" /> : `${work.offers} offered`,
-    demand: !work ? <PendingValue label="Loading skills" /> : `${work.requests} requested`,
+    supply: !work ? <PendingValue label="Loading skills" /> : `${work.offers} skill ${work.offers === 1 ? 'pledge' : 'pledges'}`,
+    demand: !work ? <PendingValue label="Loading skills" /> : `${work.requests} skill ${work.requests === 1 ? 'request' : 'requests'}`,
   })
 
   return (
