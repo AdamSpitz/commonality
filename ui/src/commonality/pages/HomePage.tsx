@@ -85,7 +85,7 @@ export function HomePage() {
   )
   const followCount = (boardCids.length > 0 ? 1 : 0) + followedCauses.length + followedProjects.length
 
-  // Changed cards first by salience (stable by render order), quiet rows after.
+  // Changed cards first by salience (stable by render order), quiet cards after.
   const orderFor = (cardId: string) => {
     const headline = headlines[cardId]
     if (!headline || headline.quiet) return 1_000_000

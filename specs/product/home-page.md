@@ -1,6 +1,6 @@
 # User's home page: Following
 
-**Status: current spec (2026-11-29).** Supersedes the "Home" section of
+**Status: current spec (2026-11-30).** Supersedes the "Home" section of
 [personal-dashboard.md](./personal-dashboard.md) and the role-card home in
 [role-centric-ui.md](./role-centric-ui.md). Background and rejected options
 are in [ui.md](./ui.md#users-home-page).
@@ -39,11 +39,15 @@ card. There is no separate union mode.
 └────────────────────────────────────────────────────┘
 ```
 
-- **Headline:** built from deltas since the baseline, ranked by salience. If nothing
-  changed, it says "No changes since Tue" in muted text, and the card renders as a
-  single quiet row.
-- **Sections** correspond to roles but are never labelled as roles. Each
-  collapsed section line carries the one number that role cares about.
+- **Headline:** the delta badge, built from signals actually measured since the
+  baseline, ranked by salience. A zero delta does not remove the card. The line
+  stays, in muted text, and names only what was checked ("No new projects since
+  Tue"), never a blanket "No changes." Money and work totals are levels, not
+  proof that nothing moved, until those deltas are loaded.
+- **Sections** are always on the card, including when the headline is quiet.
+  They correspond to roles but are never labelled as roles. Each collapsed
+  section line carries the level that role cares about (fundable count, pledged
+  total, skills requested), plus a delta only when that section has one.
   Expanding it shows the detail: a project preview list, pledge detail, or work detail.
 - **Collapse state is remembered** per section kind (it applies to every card),
   and per card where the user has overridden it. It is stored on the device, so a user who never opens
@@ -66,8 +70,11 @@ baseline, and its deadline.
 
 - Each followed item stores `lastSeenAt` on the device (localStorage, keyed by
   wallet and item).
-- `lastSeenAt` advances when the user **expands that card or opens its page**,
-  not on merely loading home. Glancing at the page doesn't throw news away.
+- `lastSeenAt` advances when the user **expands a section on that card**.
+  Loading home does not. Following the title to the item's page does not:
+  opening the page is not the same as acknowledging the digest, and a
+  click-through must not retire the card. Glancing at the page doesn't throw
+  news away.
 - **Floor:** if the item was seen less than 12h ago, keep measuring from the
   *previous* baseline, so a reload an hour later doesn't zero the news.
 - **Cap:** a baseline older than 30 days is clamped to 30 days and shown as a date.
@@ -84,7 +91,7 @@ time and funding events, and pledge totals), filtered to timestamps after the ba
    offers, owned projects. These are compact links (they replace the "Your activity" box).
 2. Followed cards **with changes**, ordered by salience. Changes involving the user's
    own items come first.
-3. **Quiet** followed cards as one-line rows.
+3. **Quiet** followed cards after those, still full cards (levels visible, muted headline).
 4. **How to follow:** short help text about the Follow buttons on cause board, project, and
    personal-board pages. There is no discovery feed (neutrality: the site never
    promotes causes).

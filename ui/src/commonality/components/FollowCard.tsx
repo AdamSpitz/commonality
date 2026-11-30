@@ -1,8 +1,8 @@
 /**
  * Home-page follow cards (specs/product/home-page.md).
  *
- * `FollowCard` is presentational: headline + collapsible sections, or a single
- * quiet row when nothing changed. The data cards (`StatementSetFollowCard`,
+ * `FollowCard` is presentational: level lines always, a delta headline when
+ * something measured changed. The data cards (`StatementSetFollowCard`,
  * `ProjectFollowCard`) load what is cheap, build the headline, and report
  * salience up so the page can order changed cards first.
  */
@@ -73,38 +73,29 @@ export function FollowCard({
 }) {
   const cardId = followCardId(followKey)
   const seen = () => markSeen(wallet, followKey)
-
-  if (headline.quiet) {
-    return (
-      <Button
-        component={RouterLink}
-        to={to}
-        onClick={seen}
-        data-testid="follow-card-quiet"
-        sx={{ justifyContent: 'space-between', textTransform: 'none', px: 0, gap: 2 }}
-      >
-        <Typography component="span" sx={{ fontWeight: 750 }}>{title}</Typography>
-        <Typography component="span" variant="body2" color="text.secondary">
-          No changes {sinceLabel}
-        </Typography>
-      </Button>
-    )
-  }
+  const headlineText = headline.quiet
+    ? `No new projects ${sinceLabel}`
+    : [...headline.parts, sinceLabel].join(' · ')
 
   return (
     <Paper
       elevation={0}
       data-testid="follow-card"
+      data-quiet={headline.quiet ? 'true' : 'false'}
       sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}
     >
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-        <Button component={RouterLink} to={to} onClick={seen} sx={{ px: 0, textTransform: 'none', fontWeight: 800, fontSize: '1.05rem' }}>
+        <Button component={RouterLink} to={to} sx={{ px: 0, textTransform: 'none', fontWeight: 800, fontSize: '1.05rem' }}>
           {title}
         </Button>
         {badge && <Chip size="small" label={badge} />}
       </Stack>
-      <Typography sx={{ fontWeight: 650 }} data-testid="follow-headline">
-        {[...headline.parts, sinceLabel].join(' · ')}
+      <Typography
+        sx={{ fontWeight: headline.quiet ? 500 : 650 }}
+        color={headline.quiet ? 'text.secondary' : 'text.primary'}
+        data-testid="follow-headline"
+      >
+        {headlineText}
       </Typography>
       {sections.length > 0 && (
         <Stack sx={{ mt: 1 }}>

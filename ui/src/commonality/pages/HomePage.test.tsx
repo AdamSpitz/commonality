@@ -118,7 +118,7 @@ describe('HomePage', () => {
     expect(within(strip).getByRole('link', { name: '1 project you run' })).toHaveAttribute('href', '/work')
   })
 
-  it('puts changed cards first with a headline and quiet cards as rows', () => {
+  it('puts changed cards first and keeps levels on quiet cards', () => {
     renderHome({
       connected: true,
       boardCids: ['board-cid'],
@@ -127,18 +127,27 @@ describe('HomePage', () => {
       causeProjects: [NEW_PROJECT, OLD_PROJECT],
       newAddresses: [NEW_PROJECT],
     })
-    const card = screen.getByTestId('follow-card')
+    const cards = screen.getAllByTestId('follow-card')
+    const card = cards.find((el) => within(el).queryByRole('link', { name: 'Local food' }))!
     expect(within(card).getByRole('link', { name: 'Local food' })).toHaveAttribute('href', '/cause/0x00000000000000000000000000000000000000de/food')
     expect(within(card).getByTestId('follow-headline')).toHaveTextContent(/^1 new project · since/)
     expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('2 fundable, 1 new')
     expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('2 skills requested')
 
-    const quiet = screen.getByTestId('follow-card-quiet')
-    expect(quiet).toHaveTextContent('Your personal board')
-    expect(quiet).toHaveTextContent(/No changes since/)
-    expect(quiet).toHaveAttribute('href', '/dashboard')
-    // Changed card sorts ahead of the quiet row.
+    const quiet = cards.find((el) => el.getAttribute('data-quiet') === 'true')!
+    expect(within(quiet).getByRole('link', { name: 'Your personal board' })).toHaveAttribute('href', '/dashboard')
+    expect(within(quiet).getByTestId('follow-headline')).toHaveTextContent(/No new projects since/)
+    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('1 fundable')
+    expect(within(quiet).getByTestId('follow-section-work')).toHaveTextContent('2 skills requested')
+    // Changed card sorts ahead of the quiet card.
     expect(card.parentElement).toHaveStyle({ order: '-10' })
+  })
+
+  it('does not mark a card seen when the title is followed', () => {
+    renderHome({ connected: true, causes: [foodCause], causeProjects: [NEW_PROJECT], newAddresses: [NEW_PROJECT] })
+    const seenKey = followStorageKey(WALLET, { kind: 'cause', id: `${foodCause.founderAddress}/food` })
+    fireEvent.click(screen.getByRole('link', { name: 'Local food' }))
+    expect(window.localStorage.getItem(seenKey)).toBeNull()
   })
 
   it('expanding a section shows the project preview, remembers it, and marks the card seen', () => {
