@@ -1,9 +1,12 @@
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { getStatementWithContent } from '@commonality/sdk/conceptspace'
 import type { IpfsCidV1 } from '@commonality/sdk/utils'
 import { CauseBoard } from '@ui/fundingportals'
+import { BoardActivitySections } from './BoardActivitySections'
+import { CauseFundingSummary } from './CauseFundingSummary'
 import { TrustNetworkRefreshIndicator, useMachinery, useWriteClients } from '@ui/shared'
 import { AlignmentTrustGate } from './AlignmentTrustGate'
 import { ConnectWalletHint } from './ConnectWalletHint'
@@ -11,6 +14,7 @@ import { HeaderInfoTip } from '../../shared'
 import { StarterNetworkFilterCopy } from './StarterNetworkFilterNotice'
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import { useUserStatements } from '../hooks/useUserStatements'
+import { openMoneyFilter } from '../lib/boardFocus'
 import {
   persistPersonalFundingBoard,
   readPersonalFundingBoard,
@@ -30,7 +34,16 @@ export function YourDashboard({
 }: {
   layout?: 'preview' | 'page'
 }) {
+  const [searchParams] = useSearchParams()
+  const focus = searchParams.get('focus')
   const { statements, loading, connected, error, refresh } = useUserStatements()
+  useEffect(() => {
+    if (layout === 'preview') return
+    if (focus !== 'pledges' && focus !== 'funding' && focus !== 'reimbursement') return
+    const id = focus === 'pledges' ? 'pledged-money' : 'fundable-projects'
+    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50)
+    return () => window.clearTimeout(timer)
+  }, [focus, layout])
   const { address } = useAccount()
   const writeClients = useWriteClients(address)
   const machinery = useMachinery()
@@ -313,6 +326,7 @@ export function YourDashboard({
           )}
           <CauseBoard
             statementCids={statementCids}
+            openFilter={openMoneyFilter(focus)}
             trustedAlignmentAttesters={trustedAlignmentAttesters}
             inclusionRules={board?.geographicWithin?.length ? { geographic: { within: board.geographicWithin } } : undefined}
             embedded
@@ -335,6 +349,15 @@ export function YourDashboard({
               )
             }
           />
+          {layout === 'page' && (
+            <>
+              <CauseFundingSummary statementCids={statementCids} />
+              <BoardActivitySections
+                statementCids={statementCids}
+                trustedAuthors={trustedAlignmentAttesters}
+              />
+            </>
+          )}
         </>
       )}
     </Stack>

@@ -25,18 +25,15 @@ import { formatSince, getBaseline, markSeen, type FollowKey } from '../lib/follo
 import { isSectionExpanded, setSectionExpanded, type SectionKind } from '../lib/homeCollapse'
 import type { UserProject } from '../lib/userProjects'
 import { followCardId } from './followCardId'
+import { withBoardFocus, type BoardFocus } from '../lib/boardFocus'
 
 export interface FollowSection {
   kind: SectionKind
   label: string
-  supply: ReactNode
-  demand: ReactNode
-  /** Neither supply nor demand. Used for reimbursement, which is not a project request. */
-  aside?: ReactNode
+  summary: ReactNode
   detail?: ReactNode
+  moreTo?: string
 }
-
-const SECTION_LABEL: Record<SectionKind, string> = { projects: 'Projects', money: 'Money', work: 'Work' }
 
 /** Inline stand-in for a level or delta that is still being fetched. */
 export function PendingValue({ label }: { label: string }) {
@@ -64,18 +61,19 @@ function FollowSectionRow({ section, cardId, onExpand }: { section: FollowSectio
         sx={{ width: '100%', justifyContent: 'flex-start', gap: 1, py: 0.5, borderRadius: 1, textAlign: 'left' }}
       >
         <Typography component="span" sx={{ width: '1em' }} aria-hidden>{open ? '▾' : '▸'}</Typography>
-        <Typography component="span" sx={{ fontWeight: 700, minWidth: 72 }}>{section.label}</Typography>
+        <Typography component="span" sx={{ fontWeight: 700 }}>{section.label}</Typography>
+        <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 'auto' }}>{section.summary}</Typography>
       </ButtonBase>
-      <Stack spacing={0.25} sx={{ pl: 3.5, pb: 0.5 }}>
-        <SideLine side="supply">{section.supply}</SideLine>
-        <SideLine side="demand">{section.demand}</SideLine>
-        {section.aside != null && <SideLine side="aside">{section.aside}</SideLine>}
-      </Stack>
-      {section.detail && (
-        <Collapse in={open} unmountOnExit>
-          <Box sx={{ pl: 3, pt: 0.5, pb: 1 }}>{section.detail}</Box>
-        </Collapse>
-      )}
+      <Collapse in={open} unmountOnExit>
+        <Stack spacing={0.5} sx={{ pl: 3, pt: 0.5, pb: 1 }}>
+          {section.detail}
+          {section.moreTo && (
+            <Button component={RouterLink} to={section.moreTo} size="small" sx={{ textTransform: 'none', alignSelf: 'flex-start', px: 0 }}>
+              More
+            </Button>
+          )}
+        </Stack>
+      </Collapse>
     </Box>
   )
 }
@@ -138,26 +136,45 @@ function useBaseline(wallet: string, key: FollowKey): number {
   return baseline
 }
 
-function SideLine({ side, children }: { side: 'supply' | 'demand' | 'aside'; children: ReactNode }) {
-  const supply = side === 'supply'
-  const aside = side === 'aside'
-  return (
-    <Stack
-      direction="row"
-      spacing={1}
-      data-testid={`follow-side-${side}`}
-      sx={{ alignItems: 'baseline', borderLeft: '3px solid', borderColor: aside ? 'info.main' : supply ? 'success.main' : 'warning.main', pl: 1 }}
-    >
-      <Typography
-        component="span"
-        variant="caption"
-        sx={{ fontWeight: 800, minWidth: 58, letterSpacing: '0.08em', textTransform: 'uppercase', color: aside ? 'info.dark' : supply ? 'success.dark' : 'warning.dark' }}
-      >
-        {aside ? 'Repay' : supply ? 'Supply' : 'Demand'}
-      </Typography>
-      <Typography component="span" variant="body2" color="text.secondary">{children}</Typography>
-    </Stack>
-  )
+function projectSections({
+  open, succeeded, contributed, remainingLabel, deadlineDate, owedLabel, projectPath,
+}: {
+  open: boolean
+  succeeded: boolean
+  contributed: string
+  remainingLabel: string
+  deadlineDate: string | null
+  owedLabel: string | null
+  projectPath: string
+}): FollowSection[] {
+  const rows: FollowSection[] = []
+  if (open) {
+    rows.push({
+      kind: 'unfunded',
+      label: 'Not-yet-funded projects',
+      summary: [remainingLabel, deadlineDate ? `ends ${deadlineDate}` : ''].filter(Boolean).join(' · '),
+      detail: <Typography variant="body2" color="text.secondary">{contributed}</Typography>,
+      moreTo: projectPath,
+    })
+  }
+  if (succeeded) {
+    rows.push({
+      kind: 'unreimbursed',
+      label: 'Not-yet-reimbursed projects',
+      summary: owedLabel === null ? <PendingValue label="Loading reimbursement" /> : owedLabel,
+      moreTo: `${projectPath}?closeTheLoop=1`,
+    })
+  }
+  if (rows.length === 0) {
+    rows.push({
+      kind: 'unfunded',
+      label: 'Not-yet-funded projects',
+      summary: 'closed',
+      detail: <Typography variant="body2" color="text.secondary">{contributed}</Typography>,
+      moreTo: projectPath,
+    })
+  }
+  return rows
 }
 
 function isFunded(project: { totalReceived: string; threshold: string }): boolean {
@@ -220,67 +237,88 @@ export function StatementSetFollowCard({
     onHeadline(cardId, headline)
   }, [onHeadline, cardId, headline.salience, headline.quiet, deltaPending]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sections: FollowSection[] = [{
-    kind: 'projects',
-    label: SECTION_LABEL.projects,
-    supply: projectsLoading
-      ? <PendingValue label="Loading projects" />
-      : [`${open} open`, !timesLoading && fresh.length ? `${fresh.length} new` : ''].filter(Boolean).join(', '),
-    demand: !projectRequests
-      ? <PendingValue label="Loading project requests" />
-      : `${projectRequests.count} project ${projectRequests.count === 1 ? 'request' : 'requests'}`,
-    aside: projectsLoading
-      ? <PendingValue label="Loading projects" />
-      : `${awaitingReimbursement} awaiting reimbursement`,
-    detail: (
-      <Stack spacing={1}>
-        {projectRequests && projectRequests.items.length > 0 && (
-          <Stack data-testid="follow-project-requests">
-            {projectRequests.items.map((request) => (
-              <Button
-                key={`${request.actor}:${request.slug}`}
-                component={RouterLink}
-                to={`/project-requests/${request.actor}/${request.slug}`}
-                sx={{ px: 0, justifyContent: 'flex-start', textTransform: 'none' }}
-              >
-                {request.outcome}
-              </Button>
-            ))}
-          </Stack>
-        )}
-      <CauseBoard
-        statementCids={statementCids}
-        trustedAlignmentAttesters={trustedAlignmentAttesters ? [...trustedAlignmentAttesters] : undefined}
-        inclusionRules={inclusionRules}
-        embedded
-        surfaceTitle="Fundable projects"
-        projectLinks="local"
-        preview={{ limit: 3, fullPageTo: to }}
-      />
-      </Stack>
-    ),
-  }]
   const pledgeCurrency = { kind: 'erc20' as const, symbol: pledges.symbol, decimals: pledges.decimals, tokenAddress: null, tokenType: 0 }
+  const moneyCurrency = zeroCurrency ?? pledgeCurrency
   const pledgedLabel = !pledges.available
-    ? 'pledges unavailable'
-    : `${formatCurrencyAmount(pledges.totalMonthly, pledgeCurrency)}/month pledged`
-  sections.push({
-    kind: 'money',
-    label: SECTION_LABEL.money,
-    supply: pledges.loading || projectsLoading ? <PendingValue label="Loading money" /> : pledgedLabel,
-    demand: pledges.loading || projectsLoading
-      ? <PendingValue label="Loading money" />
-      : [
-          `${formatAmountList(totals?.remainingToThreshold, zeroCurrency ?? pledgeCurrency)} initial funding requested`,
-          `${formatAmountList(totals?.totalUnreimbursed, zeroCurrency ?? pledgeCurrency)} reimbursement requested`,
-        ].join(' · '),
-  })
-  sections.push({
-    kind: 'work',
-    label: SECTION_LABEL.work,
-    supply: !work ? <PendingValue label="Loading skills" /> : `${work.offers} skill ${work.offers === 1 ? 'pledge' : 'pledges'}`,
-    demand: !work ? <PendingValue label="Loading skills" /> : `${work.requests} skill ${work.requests === 1 ? 'request' : 'requests'}`,
-  })
+    ? 'unavailable'
+    : `${formatCurrencyAmount(pledges.totalMonthly, pledgeCurrency)}/month`
+  const fundingLeft = formatAmountList(totals?.remainingToThreshold, moneyCurrency)
+  const repayLeft = formatAmountList(totals?.totalUnreimbursed, moneyCurrency)
+  const boardPreview = (openKind: 'funding' | 'reimbursement') => (
+    <CauseBoard
+      statementCids={statementCids}
+      trustedAlignmentAttesters={trustedAlignmentAttesters ? [...trustedAlignmentAttesters] : undefined}
+      inclusionRules={inclusionRules}
+      embedded
+      surfaceTitle="Fundable projects"
+      projectLinks="local"
+      preview={{ limit: 3, fullPageTo: withBoardFocus(to, openKind), open: openKind }}
+    />
+  )
+  const more = (focus: BoardFocus) => withBoardFocus(to, focus)
+  const requestPreview = projectRequests?.items.slice(0, 3) ?? []
+  const sections: FollowSection[] = [
+    {
+      kind: 'unfunded',
+      label: 'Not-yet-funded projects',
+      summary: projectsLoading
+        ? <PendingValue label="Loading projects" />
+        : [`${open}`, fundingLeft, !timesLoading && fresh.length ? `${fresh.length} new` : ''].filter(Boolean).join(' · '),
+      detail: boardPreview('funding'),
+      moreTo: more('funding'),
+    },
+    {
+      kind: 'unreimbursed',
+      label: 'Not-yet-reimbursed projects',
+      summary: projectsLoading ? <PendingValue label="Loading projects" /> : `${awaitingReimbursement} · ${repayLeft}`,
+      detail: boardPreview('reimbursement'),
+      moreTo: more('reimbursement'),
+    },
+    {
+      kind: 'project-requests',
+      label: 'Project requests',
+      summary: !projectRequests ? <PendingValue label="Loading project requests" /> : String(projectRequests.count),
+      detail: requestPreview.length > 0 ? (
+        <Stack data-testid="follow-project-requests">
+          {requestPreview.map((request) => (
+            <Button
+              key={`${request.actor}:${request.slug}`}
+              component={RouterLink}
+              to={`/project-requests/${request.actor}/${request.slug}`}
+              sx={{ px: 0, justifyContent: 'flex-start', textTransform: 'none' }}
+            >
+              {request.outcome}
+            </Button>
+          ))}
+        </Stack>
+      ) : undefined,
+      moreTo: more('project-requests'),
+    },
+    {
+      kind: 'skill-pledges',
+      label: 'Skill pledges',
+      summary: !work ? <PendingValue label="Loading skills" /> : String(work.offers),
+      detail: work && work.offerSkills.length > 0
+        ? <Typography variant="body2" color="text.secondary">{work.offerSkills.slice(0, 5).join(', ')}</Typography>
+        : undefined,
+      moreTo: more('skill-pledges'),
+    },
+    {
+      kind: 'skill-requests',
+      label: 'Skill requests',
+      summary: !work ? <PendingValue label="Loading skills" /> : String(work.requests),
+      detail: work && work.requestSkills.length > 0
+        ? <Typography variant="body2" color="text.secondary">{work.requestSkills.slice(0, 5).join(', ')}</Typography>
+        : undefined,
+      moreTo: more('skill-requests'),
+    },
+    {
+      kind: 'money-pledges',
+      label: 'Money pledges',
+      summary: pledges.loading ? <PendingValue label="Loading money" /> : pledgedLabel,
+      moreTo: more('pledges'),
+    },
+  ]
 
   return (
     <FollowCard
@@ -339,13 +377,6 @@ export function ProjectFollowCard({
   }, [succeeded, machinery, project.project.id])
   const deadlineDate = Number(deadline) > 0 ? new Date(Number(deadline) * 1000).toLocaleDateString() : null
   const contributed = `${formatCurrencyAmount(totalReceived, fundingCurrency)} contributed`
-  const demand = succeeded
-    ? owed === null
-      ? null
-      : `${formatCurrencyAmount(owed, fundingCurrency)} reimbursement requested`
-    : open
-      ? `${formatCurrencyAmount(remaining > 0n ? remaining : 0n, fundingCurrency)} still needed`
-      : 'failed'
 
   return (
     <FollowCard
@@ -356,14 +387,15 @@ export function ProjectFollowCard({
       badge={own ? 'Yours' : undefined}
       headline={headline}
       sinceLabel={formatSince(baseline)}
-      sections={[{
-        kind: 'money',
-        label: SECTION_LABEL.money,
-        supply: contributed,
-        demand: demand === null
-          ? <PendingValue label="Loading reimbursement" />
-          : [demand, deadlineDate && open ? `ends ${deadlineDate}` : ''].filter(Boolean).join(' · '),
-      }]}
+      sections={projectSections({
+        open,
+        succeeded,
+        contributed,
+        remainingLabel: formatCurrencyAmount(remaining > 0n ? remaining : 0n, fundingCurrency),
+        deadlineDate,
+        owedLabel: owed === null ? null : formatCurrencyAmount(owed, fundingCurrency),
+        projectPath: `/projects/${project.project.id}`,
+      })}
     />
   )
 }

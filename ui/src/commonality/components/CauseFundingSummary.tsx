@@ -38,7 +38,8 @@ export function CauseFundingSummary({
         {...(href
           ? { component: RouterLink, to: href }
           : { component: 'div' })}
-        data-testid="cause-funding-summary"
+        id="pledged-money"
+      data-testid="cause-funding-summary"
         sx={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
       >
         <Typography variant="h6" sx={{ fontWeight: 700 }}>

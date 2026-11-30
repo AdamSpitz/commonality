@@ -35,6 +35,8 @@ interface Props {
   statementCids: string[]
   /** Viewer network, or the operator seed when the viewer has none. Includes the viewer. */
   trustedAuthors?: ReadonlySet<string>
+  /** When set, only this kind is listed. Publishing still offers both. */
+  viewKind?: VolunteerDiscoveryKind
 }
 
 const EMPTY: VolunteerDiscoveryTiers = { inNetwork: [], others: [] }
@@ -112,7 +114,7 @@ function Tier({
  * Skill pledges and skill requests for these statements, split by the trust graph.
  * Headline numbers count the first tier only. Contact and notifications are out of scope.
  */
-export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Props) {
+export function VolunteerDiscoverySection({ statementCids, trustedAuthors, viewKind }: Props) {
   const machinery = useMachinery()
   const { address } = useAccount()
   const writeClients = useWriteClients(address)
@@ -146,7 +148,12 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
     return () => { cancelled = true }
   }, [machinery, cidsKey, trustedAuthors, address, reloadKey])
 
-  const matches = useMemo(() => skillMatches(tiers.inNetwork), [tiers])
+  const shown = useMemo(() => {
+    if (!viewKind) return tiers
+    const keep = (rows: VolunteerDiscoveryRecord[]) => rows.filter((row) => row.kind === viewKind)
+    return { inNetwork: keep(tiers.inNetwork), others: keep(tiers.others) }
+  }, [tiers, viewKind])
+  const matches = useMemo(() => skillMatches(shown.inNetwork), [shown])
   const headline = `${tiers.inNetwork.length} in your network, ${tiers.others.length} others`
 
   const publish = useCallback(async () => {
@@ -218,7 +225,13 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
       <Stack spacing={2}>
         <Box>
           <Typography variant="h6">People and skills</Typography>
-          <Typography variant="body2" color="text.secondary">{headline}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {viewKind === SKILL_PLEDGE_KIND
+              ? 'Skill pledges'
+              : viewKind === SKILL_REQUEST_KIND
+                ? 'Skill requests'
+                : headline}
+          </Typography>
         </Box>
 
         {matches.length > 0 && (
@@ -236,16 +249,16 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
 
         <Tier
           title="In your network"
-          countLabel={`${tiers.inNetwork.length} in your network`}
-          records={tiers.inNetwork}
+          countLabel={`${shown.inNetwork.length} in your network`}
+          records={shown.inNetwork}
           viewer={address}
           retractingCid={retractingCid}
           onRetract={(record) => void retract(record)}
         />
         <Tier
           title="Others"
-          countLabel={`${tiers.others.length} others`}
-          records={tiers.others}
+          countLabel={`${shown.others.length} others`}
+          records={shown.others}
           viewer={address}
           retractingCid={retractingCid}
           onRetract={(record) => void retract(record)}

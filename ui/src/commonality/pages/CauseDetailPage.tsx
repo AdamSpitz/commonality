@@ -7,7 +7,7 @@ import AddIcon from '@mui/icons-material/Add'
 import BookmarkIcon from '@mui/icons-material/Bookmark'
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder'
 import IosShareIcon from '@mui/icons-material/IosShare'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import type { RefUpdate } from '@commonality/sdk/mutable-refs'
 import {
@@ -17,6 +17,7 @@ import {
   useTrustedAttesters,
 } from '@ui/shared'
 import { CauseBoard } from '@ui/fundingportals'
+import { openMoneyFilter } from '../lib/boardFocus'
 import { AlignmentTrustGate } from '../components/AlignmentTrustGate'
 import { BridgeContributions } from '../components/BridgeContributions'
 import { CauseViewStrip } from '../components/CauseViewStrip'
@@ -24,6 +25,7 @@ import { CauseMediatorCard } from '../components/CauseMediatorCard'
 import { CauseBridgesSection, causeClusterRows } from '../components/CauseBridgesSection'
 import { ClosedSection } from '../components/ClosedSection'
 import { OrganizerIdentity } from '../components/OrganizerIdentity'
+import { BoardActivitySections } from '../components/BoardActivitySections'
 import { CauseFundingSummary } from '../components/CauseFundingSummary'
 import { WatchProjectsButton } from '../components/WatchProjectsButton'
 import { ConnectWalletHint } from '../components/ConnectWalletHint'
@@ -35,7 +37,7 @@ import { RosterHistory } from '../components/RosterHistory'
 import { RosterPublishPanel } from '../components/RosterPublishPanel'
 import { SafetyRejectionDialog } from '../components/SafetyRejectionDialog'
 import {
-  bookmarkCause, causeContentBoardPath, causeEditPath, causeFundingPath, causeLeaderboardPath, causeMediatorPath, causeSkillsPath,
+  bookmarkCause, causeContentBoardPath, causeEditPath, causeFundingPath, causeLeaderboardPath, causeMediatorPath,
   causePath, causeTitle,
   findCauseByStable, getCause, isCauseBookmarked, isLive, markPlankPublished,
   markRosterPublished, newPlank, publishedPlanks, realPlanks,
@@ -66,7 +68,6 @@ import { publishPlank } from '../lib/publishPlank'
 import { useMachinery, useWriteClients } from '../../shared'
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import { useCauseProjects } from '../hooks/useCauseProjects'
-import { skillSummaryLabel, useVolunteerSkillSummary } from '../hooks/useVolunteerSkillSummary'
 import { useViewCounts } from '../hooks/useViewCounts'
 import { CauseBoardLayout } from '../shell/CauseBoardLayout'
 
@@ -92,6 +93,14 @@ export function CauseDetailEditPage() {
 
 export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
   const params = useParams<{ causeId?: string; owner?: string; slugPart?: string }>()
+  const [searchParams] = useSearchParams()
+  const focus = searchParams.get('focus')
+  useEffect(() => {
+    if (focus !== 'pledges' && focus !== 'funding' && focus !== 'reimbursement') return
+    const id = focus === 'pledges' ? 'pledged-money' : 'fundable-projects'
+    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50)
+    return () => window.clearTimeout(timer)
+  }, [focus])
   const navigate = useNavigate()
   const machinery = useMachinery()
   const { address, isConnected } = useAccount()
@@ -380,7 +389,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
     setCause(saved)
     void persistWalletBookmarks()
     setBookmarkUndoOpen(false)
-  }, [cause, isOrganizer, persistWalletBookmarks])
+  }, [cause, isOrganizer, persistWalletBookmarks, setBookmarkUndoOpen])
 
   const handleRemoveFromDevice = () => {
     if (!cause || isOrganizer) return
@@ -435,7 +444,6 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
     () => published.map((plank) => plank.cid!).filter(Boolean),
     [published],
   )
-  const skillSummary = useVolunteerSkillSummary(publishedCids)
   const selectedCids = useMemo(
     () => publishedCids.filter((cid) => !deselectedCids.has(cid)),
     [publishedCids, deselectedCids],
@@ -1045,6 +1053,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
       ) : (
         <CauseBoard
           statementCids={publishedCids}
+          openFilter={openMoneyFilter(focus)}
           inclusionRules={isEditing
             ? rosterPreviewFields?.inclusionRules
             : (cause.projectAreaWithin?.length
@@ -1226,23 +1235,10 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
       rest={(
         <Stack spacing={2.5}>
       {publishedCids.length > 0 && (
-        <Paper
-          elevation={0}
-          sx={{ px: 2, py: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}
-          data-testid="cause-work-summary"
-        >
-          <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Skills</Typography>
-              <Typography variant="body2" color="text.secondary">{skillSummaryLabel(skillSummary)}</Typography>
-            </Box>
-            <Stack direction="row" spacing={1}>
-              <Button component={RouterLink} to={causeSkillsPath(cause)} size="small" sx={{ textTransform: 'none' }}>
-                Show
-              </Button>
-            </Stack>
-          </Stack>
-        </Paper>
+        <BoardActivitySections
+          statementCids={publishedCids}
+          trustedAuthors={trustedAlignmentAttesters}
+        />
       )}
 
       {publishedCids.length > 0 && (

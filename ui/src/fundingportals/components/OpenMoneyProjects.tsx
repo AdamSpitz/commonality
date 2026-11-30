@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Accordion, AccordionDetails, AccordionSummary, Box, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { AlignedProjectsList } from './AlignedProjectsList'
@@ -23,6 +23,7 @@ export function OpenMoneyProjects({
   trustedAlignmentAttesters,
   projectLinks,
   inclusionRules,
+  initialFilter = 'all',
 }: {
   statementCid: string
   statementCids?: string[]
@@ -30,8 +31,11 @@ export function OpenMoneyProjects({
   trustedAlignmentAttesters?: Iterable<string>
   projectLinks?: ProjectLinkMode
   inclusionRules?: BoardInclusionRules
+  /** Cause-board `?focus=` so a home More link opens the matching list. */
+  initialFilter?: OpenFilter
 }) {
-  const [filter, setFilter] = useState<OpenFilter>('all')
+  const [filter, setFilter] = useState<OpenFilter>(initialFilter)
+  useEffect(() => { setFilter(initialFilter) }, [initialFilter])
   const [fundingCount, setFundingCount] = useState<number | null>(null)
   const [reimbursementCount, setReimbursementCount] = useState<number | null>(null)
   const onFundingCount = useCallback((count: number) => setFundingCount(count), [])

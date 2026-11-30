@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
-import { Link as RouterLink, useParams } from 'react-router-dom'
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom'
+import { SKILL_PLEDGE_KIND, SKILL_REQUEST_KIND } from '@commonality/sdk/volunteer-discovery'
 import { VolunteerDiscoverySection } from '@ui/fundingportals'
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import {
@@ -27,6 +28,7 @@ function findLocalByStable(owner: string, slug: string): CauseDraft | undefined 
 
 export function CauseSkillsPage() {
   const params = useParams<{ causeId?: string; owner?: string; slugPart?: string }>()
+  const [searchParams] = useSearchParams()
   const machinery = useMachinery()
   const { trustedAlignmentAttesters } = useAlignmentTrust()
   const routeRef = useMemo(
@@ -105,6 +107,12 @@ export function CauseSkillsPage() {
   }
 
   const statementCids = publishedPlanks(cause).map((plank) => plank.cid!).filter(Boolean)
+  const focus = searchParams.get('focus')
+  const viewKind = focus === 'skill-requests'
+    ? SKILL_REQUEST_KIND
+    : focus === 'skill-pledges'
+      ? SKILL_PLEDGE_KIND
+      : undefined
 
   return (
     <Stack spacing={2.5} data-testid="cause-skills-page">
@@ -120,10 +128,13 @@ export function CauseSkillsPage() {
           These are not money pledges and not project requests.
         </Typography>
       </Box>
-      <VolunteerDiscoverySection
-        statementCids={statementCids}
-        trustedAuthors={trustedAlignmentAttesters}
-      />
+      <Box id={viewKind === SKILL_REQUEST_KIND ? 'skill-requests' : 'skill-pledges'}>
+        <VolunteerDiscoverySection
+          statementCids={statementCids}
+          trustedAuthors={trustedAlignmentAttesters}
+          viewKind={viewKind}
+        />
+      </Box>
     </Stack>
   )
 }

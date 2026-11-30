@@ -1,6 +1,12 @@
 /** Remembered collapse state for home-page card sections (specs/product/home-page.md). */
 
-export type SectionKind = 'projects' | 'money' | 'work'
+export type SectionKind =
+  | 'unfunded'
+  | 'unreimbursed'
+  | 'project-requests'
+  | 'skill-pledges'
+  | 'skill-requests'
+  | 'money-pledges'
 
 const PREFIX = 'causestarter.home-collapse.v1'
 const kindKey = (s: SectionKind) => `${PREFIX}:kind:${s}`

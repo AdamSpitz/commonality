@@ -33,9 +33,12 @@ card. There is no separate union mode.
 ```
 ┌─ Open Science Funding ─────────────── Organizer ─┐
 │ 3 new projects · +$1,400 pledged · since Tue      │  headline (always visible)
-│ ▸ Projects   demand: 2 project requests            │
-│ ▸ Money      $18k pledged                          │
-│ ▸ Work       5 skills requested                    │
+│ ▸ Not-yet-funded projects          4 · $12k left   │
+│ ▸ Not-yet-reimbursed projects      1 · $800 left   │
+│ ▸ Project requests                              2  │
+│ ▸ Skill pledges                                 5  │
+│ ▸ Skill requests                                3  │
+│ ▸ Money pledges                         $18k/month  │
 └────────────────────────────────────────────────────┘
 ```
 
@@ -44,27 +47,27 @@ card. There is no separate union mode.
   stays, in muted text, and names only what was checked ("No new projects since
   Tue"), never a blanket "No changes." Money and work totals are levels, not
   proof that nothing moved, until those deltas are loaded.
-- **Sections** are always on the card, including when the headline is quiet.
-  They correspond to roles but are never labelled as roles. Each collapsed
-  section line carries the level that role cares about (fundable count, pledged
-  total, skills requested), plus a delta only when that section has one.
-  Expanding it shows the detail: a project preview list, project requests, pledge detail, or skill detail.
-- **Collapse state is remembered** per section kind (it applies to every card),
-  and per card where the user has overridden it. It is stored on the device, so a user who never opens
-  "Money" never sees it open. This is how home becomes tailored to a role without the user ever
-  choosing a role.
+- **Rows** are always on the card, including when the headline is quiet.
+  They are the nouns being supplied, not role buckets and not supply vs demand.
+  The collapsed line is the count, plus money still requested when that is the
+  point of the row. Expanding shows a few items and a More link to that board
+  with `?focus=` set. Money pledges expand to the same total plus the link.
+- **Collapse state is remembered** per row kind (it applies to every card),
+  and per card where the user has overridden it. It is stored on the device.
+  This is how home becomes tailored without the user choosing a role.
 
-Signals per section (v1 where the data is cheap; the others come later):
+| Row | Collapsed line | More link |
+|---|---|---|
+| Not-yet-funded projects | open count and funding still requested | `focus=funding` |
+| Not-yet-reimbursed projects | count and reimbursement still requested | `focus=reimbursement` |
+| Project requests | count | `focus=project-requests` (the board has this section) |
+| Skill pledges | count | `focus=skill-pledges` |
+| Skill requests | count | `focus=skill-requests` |
+| Money pledges | monthly total | `focus=pledges` |
+| Signatures (later) | signature delta on defining statements | |
 
-| Section | Collapsed-line signal |
-|---|---|
-| Projects | supply: open contracts (not yet succeeded or failed), plus new since baseline. demand: project requests whose statements overlap this card. A separate line, neither supply nor demand: successful contracts still awaiting reimbursement. |
-| Money | supply: aggregate pledged. demand: initial funding requested, reimbursement requested (forgone amounts excluded). Supply and demand are separate lines. |
-| Work | supply: skill pledges. demand: skill requests (later: requests matching your pledges). |
-| Signatures (later) | signature delta on defining statements |
 
-
-NOTE FROM ADAM: I want to make sure both the demand side and the supply side are shown, for all the various kinds of activities.
+Superseded by the row table above. Earlier note, kept so the rejection is visible: show both the demand side and the supply side, labelled as such.
 
   - Projects:
     - supply: number of open assurance contracts that haven't succeeded or failed yet
@@ -79,6 +82,17 @@ NOTE FROM ADAM: I want to make sure both the demand side and the supply side are
     - skill requests
 
 Show the demand and supply sides as different lines; it's worth keeping them visually distinct, since each potential contributor is more likely to offer one than the other.
+
+
+ANOTHER LATER NOTE FROM ADAM:
+
+Actually, I want to slightly reorganize the different kinds of activities/objects. Don't categorize them into "Projects"/"Money"/"Work" sections; instead I want each of the sub-things to be its own expandable thing. Don't bother labelling them as "supply" or "demand" (or "repay"); it's kinda just a matter of POV anyway (i.e. does a project count as "demand for money" or "supply of a project proposal"?). Let's just write up the noun as being the thing being supplied:
+  - Not-yet-funded projects (along with a total amount of requested funding-money remaining for those projects); if expanded, show a few, with a "more" link that takes you to the relevant area of that cause board (i.e. the "more" link should specifically take you to the cause board but with the appropriate filter enabled).
+  - Not-yet-reimbursed projects (along with a total amount of requested reimbursement money remaining for those projects); if expanded, show a few, with a "more" link (taking you to the cause board with a filter for just reimbursable projects).
+  - Project requests; if expanded, show a few, plus a "more" link (and if the cause board doesn't yet have a section for project requests, make sure it has one).
+  - Skill pledges (ditto)
+  - Skill requests (ditto)
+  - Money pledges: here there probably isn't too much detail worth showing when the section on the home page is expanded (the simple number is probably enough), but still there can be link to the pledged-money section of the cause board.
 
 
 

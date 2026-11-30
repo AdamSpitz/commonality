@@ -30,7 +30,7 @@ vi.mock('../hooks/useCauseMonthlyPledges', () => ({
   useCauseMonthlyPledges: () => ({ available: false, totalMonthly: 0n, symbol: 'USDC', decimals: 6 }),
 }))
 vi.mock('../hooks/useVolunteerSkillSummary', () => ({
-  useVolunteerSkillSummary: () => ({ offers: 0, requests: 2 }),
+  useVolunteerSkillSummary: () => ({ offers: 0, requests: 2, offerSkills: [], requestSkills: ['design', 'writing'] }),
 }))
 vi.mock('../hooks/useProjectRequestSummary', () => ({
   useProjectRequestSummary: () => ({ count: 1, items: [{ actor: '0xabc', slug: 'slide', outcome: 'A slide in the park' }] }),
@@ -140,20 +140,21 @@ describe('HomePage', () => {
     const card = cards.find((el) => within(el).queryByRole('link', { name: 'Local food' }))!
     expect(within(card).getByRole('link', { name: 'Local food' })).toHaveAttribute('href', '/cause/0x00000000000000000000000000000000000000de/food')
     expect(within(card).getByTestId('follow-headline')).toHaveTextContent(/^1 new project · since/)
-    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Supply2 open, 1 new')
-    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Demand1 project request')
-    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Repay0 awaiting reimbursement')
-    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('Supply0 skill pledges')
-    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('Demand2 skill requests')
-    expect(within(card).getByTestId('follow-section-money')).toHaveTextContent('initial funding requested')
-    expect(within(card).getByTestId('follow-section-money')).toHaveTextContent('reimbursement requested')
+    expect(within(card).getByTestId('follow-section-unfunded')).toHaveTextContent('Not-yet-funded projects')
+    expect(within(card).getByTestId('follow-section-unfunded')).toHaveTextContent('2')
+    expect(within(card).getByTestId('follow-section-unfunded')).toHaveTextContent('1 new')
+    expect(within(card).getByTestId('follow-section-project-requests')).toHaveTextContent('1')
+    expect(within(card).getByTestId('follow-section-unreimbursed')).toHaveTextContent('0')
+    expect(within(card).getByTestId('follow-section-skill-pledges')).toHaveTextContent('0')
+    expect(within(card).getByTestId('follow-section-skill-requests')).toHaveTextContent('2')
+    expect(within(card).queryByText('Supply')).not.toBeInTheDocument()
+    expect(within(card).queryByText('Demand')).not.toBeInTheDocument()
 
     const quiet = cards.find((el) => el.getAttribute('data-quiet') === 'true')!
     expect(within(quiet).getByRole('link', { name: 'Your personal board' })).toHaveAttribute('href', '/dashboard')
     expect(within(quiet).getByTestId('follow-headline')).toHaveTextContent(/No new projects since/)
-    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Supply1 open')
-    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Demand1 project request')
-    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Repay0 awaiting reimbursement')
+    expect(within(quiet).getByTestId('follow-section-unfunded')).toHaveTextContent('1')
+    expect(within(quiet).getByTestId('follow-section-project-requests')).toHaveTextContent('1')
     // Changed card sorts ahead of the quiet card.
     expect(card.parentElement).toHaveStyle({ order: '-10' })
   })
@@ -162,7 +163,7 @@ describe('HomePage', () => {
     renderHome({ connected: true, causes: [foodCause], pledges: 0, projectsLoading: true, cardLoading: true })
     expect(screen.getByTestId('home-you')).toHaveTextContent('Loading your activity')
     expect(screen.getByTestId('follow-headline')).toHaveTextContent('Checking what changed')
-    expect(screen.getByTestId('follow-section-projects')).toHaveTextContent('Loading projects')
+    expect(screen.getByTestId('follow-section-unfunded')).toHaveTextContent('Loading projects')
     expect(screen.queryByText(/No new projects/)).not.toBeInTheDocument()
     expect(screen.queryByText('0 fundable')).not.toBeInTheDocument()
   })
@@ -180,8 +181,9 @@ describe('HomePage', () => {
     expect(window.localStorage.getItem(seenKey)).toBeNull()
     expect(screen.queryByTestId('fundable-projects')).not.toBeInTheDocument()
 
-    fireEvent.click(within(screen.getByTestId('follow-section-projects')).getByRole('button'))
-    expect(screen.getByTestId('fundable-projects')).toHaveTextContent('food-cid:/cause/')
+    fireEvent.click(within(screen.getByTestId('follow-section-unfunded')).getByRole('button'))
+    expect(screen.getByTestId('fundable-projects')).toHaveTextContent('food-cid')
+    expect(within(screen.getByTestId('follow-section-unfunded')).getByRole('link', { name: 'More' })).toHaveAttribute('href', expect.stringContaining('focus=funding'))
     expect(window.localStorage.getItem(seenKey)).not.toBeNull()
 
     cleanup()

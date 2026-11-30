@@ -28,6 +28,7 @@ import {
 } from '../../shared'
 import { AlignedProjectsList } from './AlignedProjectsList'
 import { OpenMoneyProjects } from './OpenMoneyProjects'
+import { SuccessfulProjectsList } from './SuccessfulProjectsList'
 import { AttestAlignmentForm } from './AttestAlignmentForm'
 import type { ProjectLinkMode } from './AlignedProjectCard'
 import { useKeepPaintedWhileRefreshing } from '../hooks/useKeepPaintedWhileRefreshing'
@@ -80,7 +81,9 @@ export interface CauseBoardProps {
    * Home teaser: cap the aligned list and use compact cards.
    * Full board lives at {@link preview.fullPageTo}.
    */
-  preview?: { limit: number; fullPageTo: string }
+  preview?: { limit: number; fullPageTo: string; open?: 'funding' | 'reimbursement' }
+  /** Home More link: `?focus=funding|reimbursement`. */
+  openFilter?: 'all' | 'funding' | 'reimbursement'
   /** Factual filters published by the host cause board. */
   inclusionRules?: BoardInclusionRules
 }
@@ -135,6 +138,7 @@ export function CauseBoard({
   trustedAlignmentAttesters,
   preview,
   inclusionRules,
+  openFilter = 'all',
 }: CauseBoardProps) {
   const cids = useMemo(
     () => resolveStatementCids(statementCid, statementCids),
@@ -235,20 +239,35 @@ export function CauseBoard({
   }, [machinery, cidsKey, embedded, preview])
 
   if (preview) {
+    const listProps = {
+      statementCid: primaryCid ?? '',
+      statementCids: cids,
+      trustedImplicationAttesters: activeTrustedImplicationAttesters,
+      projectLinks,
+      inclusionRules,
+    }
     return (
-      <Box id="fundable-projects" data-testid="fundable-projects">
-        <AlignedProjectsList
-          statementCid={primaryCid ?? ''}
-          statementCids={cids}
-          trustedImplicationAttesters={activeTrustedImplicationAttesters}
-          trustedAlignmentAttesters={trustedAlignmentAttesters}
-          projectLinks={projectLinks}
-          embedded
-          compact
-          limit={preview.limit}
-          fullPageTo={preview.fullPageTo}
-          inclusionRules={inclusionRules}
-        />
+      <Box id="fundable-projects" data-testid="fundable-projects" data-open={preview.open ?? 'funding'}>
+        {preview.open === 'reimbursement' ? (
+          <SuccessfulProjectsList
+            {...listProps}
+            reimbursement="outstanding"
+            hideHeading
+            compactCards
+            limit={preview.limit}
+          />
+        ) : (
+          <AlignedProjectsList
+            {...listProps}
+            trustedAlignmentAttesters={trustedAlignmentAttesters}
+            statusFilterLock="active"
+            embedded
+            compact
+            limit={preview.limit}
+            fullPageTo={preview.fullPageTo}
+            needLabel="Needs funding"
+          />
+        )}
       </Box>
     )
   }
@@ -355,6 +374,7 @@ export function CauseBoard({
             trustedAlignmentAttesters={trustedAlignmentAttesters}
             projectLinks={projectLinks}
             inclusionRules={inclusionRules}
+            initialFilter={openFilter}
           />
           {primaryCid && (
             <Box sx={{ mt: 1.5 }}>

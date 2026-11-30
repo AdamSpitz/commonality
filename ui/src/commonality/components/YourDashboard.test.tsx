@@ -19,6 +19,14 @@ vi.mock('../hooks/useUserStatements', () => ({
 vi.mock('../hooks/useAlignmentTrust', () => ({
   useAlignmentTrust,
 }))
+vi.mock('../hooks/useProjectRequestSummary', () => ({
+  useProjectRequestSummary: () => ({ count: 0, items: [] }),
+}))
+vi.mock('../hooks/useCauseMonthlyPledges', () => ({
+  useCauseMonthlyPledges: () => ({
+    loading: false, available: false, symbol: 'USDC', decimals: 6, connected: false, totalMonthly: 0n, personalMonthly: 0n,
+  }),
+}))
 
 vi.mock('@commonality/sdk/conceptspace', () => ({ getStatementWithContent }))
 vi.mock('@commonality/sdk/mutable-refs', () => ({
@@ -39,6 +47,7 @@ vi.mock('@ui/fundingportals', () => ({
       {statementCids.join(',')}
     </div>
   ),
+  VolunteerDiscoverySection: () => <div data-testid="volunteer-discovery" />,
 }))
 
 vi.mock('@ui/shared', () => ({
@@ -47,6 +56,7 @@ vi.mock('@ui/shared', () => ({
   useMachinery: () => ({}),
   useWriteClients: () => null,
   getRuntimeConfigValue: () => undefined,
+  getRuntimeConfig: () => ({}),
 }))
 
 vi.mock('./AlignmentTrustGate', () => ({

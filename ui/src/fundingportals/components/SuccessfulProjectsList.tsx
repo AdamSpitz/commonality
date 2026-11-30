@@ -41,6 +41,7 @@ export function SuccessfulProjectsList({
   suppressEmpty = false,
   compactCards = false,
   onCount,
+  limit,
 }: {
   statementCid: string
   statementCids?: string[]
@@ -57,6 +58,8 @@ export function SuccessfulProjectsList({
   /** Cause board: tag and a short card, not the scout ledger. */
   compactCards?: boolean
   onCount?: (count: number) => void
+  /** Home teaser. Omit to show the full queue. */
+  limit?: number
 }) {
   const cids = resolveStatementCids(statementCid, statementCids)
   const cidsKey = cids.join('\0')
@@ -129,15 +132,17 @@ export function SuccessfulProjectsList({
     return () => { cancelled = true }
   }, [machinery, cidsKey, trustedImplicationAttesters, trustedSuccessAttesters, trustWeights, reimbursement])
 
-  const visibleProjects = projects.filter((project) => projectMatchesBoardRules(
+  const matchedProjects = projects.filter((project) => projectMatchesBoardRules(
     metadata[project.projectAddress]?.relevantAreas,
     inclusionRules,
     Boolean(metadata[project.projectAddress]),
   ))
 
   useEffect(() => {
-    if (!loading && !error) onCount?.(visibleProjects.length)
-  }, [loading, error, visibleProjects.length, onCount])
+    if (!loading && !error) onCount?.(matchedProjects.length)
+  }, [loading, error, matchedProjects.length, onCount])
+
+  const visibleProjects = limit == null ? matchedProjects : matchedProjects.slice(0, limit)
 
   if (loading) {
     return <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>
