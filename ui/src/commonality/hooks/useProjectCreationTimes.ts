@@ -8,15 +8,19 @@ import { useMachinery } from '../../shared'
  * Creation time (ms) per lowercased project address, for "new since" deltas on
  * home follow cards. Addresses whose project has no `createdAt` are omitted.
  */
-export function useProjectCreationTimes(addresses: readonly string[]): Map<string, number> {
+export function useProjectCreationTimes(addresses: readonly string[]): { times: Map<string, number>; loading: boolean } {
   const machinery = useMachinery()
   const key = [...new Set(addresses.map((a) => a.toLowerCase()))].sort().join('\0')
   const [times, setTimes] = useState<Map<string, number>>(() => new Map())
+  const [resolvedKey, setResolvedKey] = useState<string | null>(null)
+  // Pending on the render that first sees addresses, not only after the effect.
+  const loading = key !== '' && resolvedKey !== key
 
   useEffect(() => {
     const ids = key ? key.split('\0') : []
     if (ids.length === 0) {
       setTimes(new Map())
+      setResolvedKey(key)
       return
     }
     let cancelled = false
@@ -30,9 +34,11 @@ export function useProjectCreationTimes(addresses: readonly string[]): Map<strin
     }).then((rows) => {
       if (cancelled) return
       setTimes(new Map(rows.filter(([, ms]) => Number.isFinite(ms))))
-    }).catch(() => undefined)
+    }).catch(() => undefined).finally(() => {
+      if (!cancelled) setResolvedKey(key)
+    })
     return () => { cancelled = true }
   }, [machinery, key])
 
-  return times
+  return { times, loading }
 }

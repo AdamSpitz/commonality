@@ -53,10 +53,12 @@ function renderHome({
   newAddresses = [] as string[],
   userProjects = [] as Array<Record<string, unknown>>,
   pledges = 1,
+  projectsLoading = false,
+  cardLoading = false,
 } = {}) {
   mocks.useAccount.mockReturnValue({ isConnected: connected, address: connected ? WALLET : undefined })
   mocks.useUserCauses.mockReturnValue({ causes, loading: false })
-  mocks.useUserProjects.mockReturnValue({ projects: userProjects, loading: false })
+  mocks.useUserProjects.mockReturnValue({ projects: userProjects, loading: projectsLoading })
   mocks.useDonationSummary.mockReturnValue({
     activePledgeCount: pledges,
     activeNoteCount: 0,
@@ -71,10 +73,14 @@ function renderHome({
   })
   mocks.useCauseProjects.mockImplementation((cids: string[]) => ({
     projects: (cids.includes('board-cid') ? boardProjects : causeProjects).map(causeProject),
+    loading: cardLoading,
   }))
-  mocks.useProjectCreationTimes.mockImplementation((addresses: string[]) => new Map(
-    addresses.filter((a) => newAddresses.includes(a)).map((a) => [a.toLowerCase(), Date.now() - 1000]),
-  ))
+  mocks.useProjectCreationTimes.mockImplementation((addresses: string[]) => ({
+    loading: cardLoading,
+    times: new Map(
+      addresses.filter((a) => newAddresses.includes(a)).map((a) => [a.toLowerCase(), Date.now() - 1000]),
+    ),
+  }))
   if (boardCids) {
     window.localStorage.setItem(`causestarter.personal-funding-board.v1:${WALLET}`, JSON.stringify({ statementCids: boardCids }))
   }
@@ -131,16 +137,29 @@ describe('HomePage', () => {
     const card = cards.find((el) => within(el).queryByRole('link', { name: 'Local food' }))!
     expect(within(card).getByRole('link', { name: 'Local food' })).toHaveAttribute('href', '/cause/0x00000000000000000000000000000000000000de/food')
     expect(within(card).getByTestId('follow-headline')).toHaveTextContent(/^1 new project · since/)
-    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('2 fundable, 1 new')
-    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('2 skills requested')
+    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Supply2 open, 1 new')
+    expect(within(card).getByTestId('follow-section-projects')).toHaveTextContent('Demand0 awaiting reimbursement')
+    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('Supply0 offered')
+    expect(within(card).getByTestId('follow-section-work')).toHaveTextContent('Demand2 requested')
+    expect(within(card).getByTestId('follow-section-money')).toHaveTextContent('initial funding requested')
+    expect(within(card).getByTestId('follow-section-money')).toHaveTextContent('reimbursement requested')
 
     const quiet = cards.find((el) => el.getAttribute('data-quiet') === 'true')!
     expect(within(quiet).getByRole('link', { name: 'Your personal board' })).toHaveAttribute('href', '/dashboard')
     expect(within(quiet).getByTestId('follow-headline')).toHaveTextContent(/No new projects since/)
-    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('1 fundable')
-    expect(within(quiet).getByTestId('follow-section-work')).toHaveTextContent('2 skills requested')
+    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Supply1 open')
+    expect(within(quiet).getByTestId('follow-section-projects')).toHaveTextContent('Demand0 awaiting reimbursement')
     // Changed card sorts ahead of the quiet card.
     expect(card.parentElement).toHaveStyle({ order: '-10' })
+  })
+
+  it('shows spinners instead of empty levels while follow data is still loading', () => {
+    renderHome({ connected: true, causes: [foodCause], pledges: 0, projectsLoading: true, cardLoading: true })
+    expect(screen.getByTestId('home-you')).toHaveTextContent('Loading your activity')
+    expect(screen.getByTestId('follow-headline')).toHaveTextContent('Checking what changed')
+    expect(screen.getByTestId('follow-section-projects')).toHaveTextContent('Loading projects')
+    expect(screen.queryByText(/No new projects/)).not.toBeInTheDocument()
+    expect(screen.queryByText('0 fundable')).not.toBeInTheDocument()
   })
 
   it('does not mark a card seen when the title is followed', () => {

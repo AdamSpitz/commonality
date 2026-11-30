@@ -7,6 +7,7 @@ import { type CampaignActionType, type CampaignImplicationEvidence, type Campaig
 import { FAKE_DATA_NOTE, bridgeMediatorNote, causeBoardSummary, projectOutcome } from './campaignCopy.js';
 import { CAMPAIGN_PROJECT_STORIES, SPOTLIGHT_PROJECTS } from './campaignProjectStories.js';
 import { flattenSeedStatements, loadSeedCollections, validateSeedCollection, type SeedCollection } from './seed-content-format.js';
+import { isFakeSkill, pickFakeSkills, pickRequiredSkills, workSkillNote } from './skillCatalog.js';
 
 export const CAMPAIGN_PLAN_VERSION = 'commonality-campaign-plan-v1' as const;
 
@@ -37,6 +38,8 @@ export interface PlannedUser {
   favoriteCauseId?: string;
   delegatesTo?: string;
   spotlightOrder?: number;
+  /** Catalog skills this person can offer toward a statement they follow. */
+  skills: string[];
 }
 
 export interface PlannedProject {
@@ -47,6 +50,8 @@ export interface PlannedProject {
   founderUserId: string;
   statementIds: string[];
   blocker?: string;
+  /** Catalog skills this project needs. A request is published from these, not from a funding offer. */
+  requiredSkills: string[];
 }
 
 export interface PlannedAction {
@@ -69,6 +74,9 @@ export interface PlannedAction {
   implication?: { fromStatementId: string; toStatementId: string; evidence: CampaignImplicationEvidence };
   /** Binding key when one cause publishes more than one board. Defaults to causeId. */
   boardId?: string;
+  /** Skill tags for a work-pledge or work-request. */
+  skills?: string[];
+  note?: string;
   board?: PlannedCauseBoard;
   bridge?: PlannedBridge;
   dependsOn: string[];
@@ -123,6 +131,7 @@ const GAS_UNITS: Record<CampaignActionType, number> = {
   'attest-implication': 130_000, 'create-project': 4_500_000, 'attest-alignment': 130_000,
   'fund-project': 400_000, 'deposit-note': 350_000, 'delegate-note': 100_000, 'revoke-delegation': 90_000,
   'spend-delegated-note': 400_000,
+  'pledge-work-skill': 1_500_000, 'request-work-skill': 1_500_000,
 };
 
 function stableJson(value: unknown): string {
@@ -253,7 +262,7 @@ function projectCopy(causeTitle: string, selected: PlannedStatement[]): { title:
   };
 }
 
-async function loadCampaignStories(manifest: CampaignManifestV1): Promise<Record<string, { title: string; outcome: string; statementRefs: string[]; blocker: string }[]> | null> {
+async function loadCampaignStories(manifest: CampaignManifestV1): Promise<Record<string, { title: string; outcome: string; statementRefs: string[]; blocker: string; requiredSkills?: string[] }[]> | null> {
   if (!manifest.projectStories) return null;
   const sourcePath = path.join(path.dirname(fileURLToPath(import.meta.url)), 'campaigns', manifest.projectStories);
   return JSON.parse(await readFile(sourcePath, 'utf8')) as Record<string, { title: string; outcome: string; statementRefs: string[]; blocker: string }[]>;
@@ -340,7 +349,8 @@ export async function buildCampaignPlan(manifest: CampaignManifestV1): Promise<C
     const causeCount = random.integer(persona.causesPerUser.min, persona.causesPerUser.max);
     const rolledInactive = random.next() < persona.inactivityRate;
     const pinnedCauses = profile?.causeIds;
-    users.push({ id, walletSlot: `wallet-${id}`, personaId: persona.id, roles: persona.roles, causeIds: pinnedCauses ?? chooseDistinctCauses(manifest, causeCount, random, profile?.favoriteCauseId), inactive: profile?.spotlightOrder || profile?.delegatesTo ? false : rolledInactive, activityWeight: persona.activityWeight, fundingWeight: persona.fundingWeight, ...(profile ? { displayName: profile.displayName, bio: profile.bio, interests: profile.interests, favoriteCauseId: profile.favoriteCauseId, ...(profile.delegatesTo ? { delegatesTo: profile.delegatesTo } : {}), ...(profile.spotlightOrder ? { spotlightOrder: profile.spotlightOrder } : {}) } : {}) });
+    const pinnedSkills = profile?.skills?.filter(isFakeSkill);
+    users.push({ id, walletSlot: `wallet-${id}`, personaId: persona.id, roles: persona.roles, causeIds: pinnedCauses ?? chooseDistinctCauses(manifest, causeCount, random, profile?.favoriteCauseId), inactive: profile?.spotlightOrder || profile?.delegatesTo ? false : rolledInactive, activityWeight: persona.activityWeight, fundingWeight: persona.fundingWeight, skills: pinnedSkills?.length ? pinnedSkills : pickFakeSkills(manifest.campaign.deterministicSeed, id), ...(profile ? { displayName: profile.displayName, bio: profile.bio, interests: profile.interests, favoriteCauseId: profile.favoriteCauseId, ...(profile.delegatesTo ? { delegatesTo: profile.delegatesTo } : {}), ...(profile.spotlightOrder ? { spotlightOrder: profile.spotlightOrder } : {}) } : {}) });
   }
   const activeUsers = users.filter((user) => !user.inactive && user.activityWeight > 0);
   if (activeUsers.length === 0) throw new Error('campaign has no active users');
@@ -384,8 +394,14 @@ export async function buildCampaignPlan(manifest: CampaignManifestV1): Promise<C
       : random.shuffle(candidates).slice(0, random.integer(1, Math.min(3, candidates.length)));
     const cause = manifest.causes.find((item) => item.id === causeId)!;
     const copy = story ? { title: story.title, outcome: `${story.outcome} Funding gap: ${story.blocker}. ${FAKE_DATA_NOTE}` } : projectCopy(cause.title, selected);
-    return { id: `project-${String(index + 1).padStart(3, '0')}`, title: copy.title, outcome: copy.outcome, causeId, founderUserId: founder.id, statementIds: selected.map((statement) => statement.id), ...(story ? { blocker: story.blocker } : {}) };
+    const pinnedSkills = story?.requiredSkills?.filter(isFakeSkill);
+    return { id: `project-${String(index + 1).padStart(3, '0')}`, title: copy.title, outcome: copy.outcome, causeId, founderUserId: founder.id, statementIds: selected.map((statement) => statement.id), requiredSkills: pinnedSkills?.length ? pinnedSkills : [], ...(story ? { blocker: story.blocker } : {}) };
   });
+  for (const project of projects) {
+    if (project.requiredSkills.length > 0) continue;
+    const offered = users.filter((user) => user.causeIds.includes(project.causeId)).flatMap((user) => user.skills);
+    project.requiredSkills = pickRequiredSkills(manifest.campaign.deterministicSeed, project.id, offered);
+  }
 
   const actions: PlannedAction[] = [];
   const add = (action: Omit<PlannedAction, 'id' | 'sequence'>): PlannedAction => { const value = { ...action, id: `action-${String(actions.length + 1).padStart(5, '0')}`, sequence: actions.length + 1 }; actions.push(value); return value; };
@@ -710,9 +726,50 @@ export async function buildCampaignPlan(manifest: CampaignManifestV1): Promise<C
     add({ type: 'revoke-delegation', actorUserId: delegation.actorUserId, noteId: delegation.noteId, dependsOn: [delegation.id] });
   }
 
+  const statementsOn = (causeId: string) => statements.filter((statement) => statement.causeId === causeId || statement.alsoOnCauseIds?.includes(causeId));
+  for (const user of users) {
+    if (user.inactive || user.skills.length === 0) continue;
+    const believed = actions.find((action) => action.type === 'set-belief' && action.belief === 'believe' && action.actorUserId === user.id && user.causeIds.includes(action.causeId ?? ''));
+    const statement = believed?.statementId
+      ? statements.find((item) => item.id === believed.statementId)
+      : statementsOn(user.causeIds[0] ?? '')[0];
+    if (!statement) continue;
+    const publish = publishes.get(statement.id);
+    if (!publish) continue;
+    add({
+      type: 'pledge-work-skill',
+      actorUserId: user.id,
+      causeId: statement.causeId,
+      statementId: statement.id,
+      skills: user.skills,
+      note: workSkillNote('pledge', user.skills),
+      dependsOn: believed ? [publish.id, believed.id] : [publish.id],
+    });
+  }
+  for (const project of projects) {
+    const statementId = project.statementIds[0];
+    const publish = statementId ? publishes.get(statementId) : undefined;
+    const created = createProjects.get(project.id);
+    if (!statementId || !publish || !created || project.requiredSkills.length === 0) continue;
+    add({
+      type: 'request-work-skill',
+      actorUserId: project.founderUserId,
+      causeId: project.causeId,
+      statementId,
+      projectId: project.id,
+      skills: project.requiredSkills,
+      note: workSkillNote('request', project.requiredSkills),
+      dependsOn: [publish.id, created.id],
+    });
+  }
+
   validatePlannedActions(manifest, statements, users, projects, actions);
   const writesByType = Object.fromEntries(manifest.actionRules.map((rule) => [rule.type, actions.filter((action) => action.type === rule.type).length])) as Record<CampaignActionType, number>;
+  writesByType['pledge-work-skill'] = actions.filter((action) => action.type === 'pledge-work-skill').length;
+  writesByType['request-work-skill'] = actions.filter((action) => action.type === 'request-work-skill').length;
   const estimatedGasByType = Object.fromEntries(manifest.actionRules.map((rule) => [rule.type, 0])) as Record<CampaignActionType, number>;
+  estimatedGasByType['pledge-work-skill'] ??= 0;
+  estimatedGasByType['request-work-skill'] ??= 0;
   for (const group of groupCampaignWrites(actions)) estimatedGasByType[group[0].type] += Number(estimateGroupGas(group));
   const estimatedPaymentTokenUnits = actions.filter((action) => action.type === 'fund-project').reduce((sum, action) => sum + (action.amount ?? 0), 0);
   return { version: CAMPAIGN_PLAN_VERSION, campaignId: manifest.campaign.id, deterministicSeed: manifest.campaign.deterministicSeed, manifestFingerprint: sha256(stableJson(manifest)), statements, users, projects, actions, estimate: { writesByType, totalWrites: actions.length, estimatedGasByType, estimatedTotalGas: Object.values(estimatedGasByType).reduce((sum, value) => sum + value, 0), assumptions: { gasUnitsPerWrite: GAS_UNITS, paymentTokenBaseUnit: 100 }, estimatedPaymentTokenUnits } };
@@ -728,8 +785,15 @@ export function validatePlannedActions(manifest: CampaignManifestV1, statements:
     if (action.statementId && !statementIds.has(action.statementId)) throw new Error(`${action.id} has missing statement ${action.statementId}`);
     if (action.projectId && !projectIds.has(action.projectId)) throw new Error(`${action.id} has missing project ${action.projectId}`);
     for (const dependencyId of action.dependsOn) { const dependency = actionById.get(dependencyId); if (!dependency || dependency.sequence >= action.sequence) throw new Error(`${action.id} has impossible dependency ${dependencyId}`); }
-    const rule = manifest.actionRules.find((item) => item.type === action.type)!;
-    for (const prerequisite of rule.prerequisites) if (!action.dependsOn.some((id) => actionById.get(id)?.type === prerequisite)) throw new Error(`${action.id} is missing ${prerequisite} prerequisite`);
+    const workSkill = action.type === 'pledge-work-skill' || action.type === 'request-work-skill';
+    if (workSkill) {
+      if (!action.statementId || !action.skills?.length || !action.note) throw new Error(`${action.id} is missing a statement, skills, or note`);
+      if (action.skills.some((skill) => !isFakeSkill(skill))) throw new Error(`${action.id} has a skill outside the catalog`);
+      if (action.type === 'request-work-skill' && !action.projectId) throw new Error(`${action.id} is missing a project`);
+    } else {
+      const rule = manifest.actionRules.find((item) => item.type === action.type)!;
+      for (const prerequisite of rule.prerequisites) if (!action.dependsOn.some((id) => actionById.get(id)?.type === prerequisite)) throw new Error(`${action.id} is missing ${prerequisite} prerequisite`);
+    }
     const actor = action.actorUserId ? users.find((user) => user.id === action.actorUserId) : undefined;
     if (action.causeId && actor && ['set-belief', 'fund-project'].includes(action.type) && !actor.causeIds.includes(action.causeId)) throw new Error(`${action.id} actor is outside cause ${action.causeId}`);
     if (action.type === 'set-belief' && !action.belief) throw new Error(`${action.id} is missing belief value`);

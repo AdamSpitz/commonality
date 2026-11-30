@@ -13,6 +13,7 @@ import {
 import { attestImplication, attestImplicationsBatch } from '@commonality/sdk/conceptspace';
 import { depositERC20, depositETH, delegateNote, purchaseFromPrimaryMarketWithNotes, revokeNote } from '@commonality/sdk/delegation';
 import { createDefaultDocumentStore, createDisplayableDocument, createStatement, publishDocumentsToPublishedData } from '@commonality/sdk/displayable-documents';
+import { buildWorkPledgeDocument, buildWorkSkillRequestDocument } from '@commonality/sdk/volunteer-discovery';
 import { attestAlignment, attestAlignmentsBatch, PROJECT_ALIGNMENT_TOPIC, toSubjectId } from '@commonality/sdk/fundingportals';
 import { buyProjectTokens, createProject, donateRetroactive, getProject } from '@commonality/sdk/lazy-giving';
 import { createSDKMachinery } from '@commonality/sdk/machinery';
@@ -359,6 +360,22 @@ export function createLiveCampaignActionWriter(input: {
         owners: [requireBound(input.bindings.users[delegated?.delegateUserId ?? ''], `delegate for ${action.noteId}`), clients.account],
       });
       return { hash, note: binding };
+    },
+    async 'pledge-work-skill'(action, clients) {
+      const publication = await storeFor(clients).publish(buildWorkPledgeDocument({
+        statementCid: statementCid(action.statementId),
+        skills: action.skills ?? [],
+        note: action.note ?? '',
+      }));
+      return { hash: publication.txHash };
+    },
+    async 'request-work-skill'(action, clients) {
+      const publication = await storeFor(clients).publish(buildWorkSkillRequestDocument({
+        statementCid: statementCid(action.statementId),
+        skills: action.skills ?? [],
+        note: action.note ?? '',
+      }));
+      return { hash: publication.txHash };
     },
     async 'spend-delegated-note'(action, clients) {
       const binding = requireBound(input.bindings.notes[action.noteId!], `note ${action.noteId}`);

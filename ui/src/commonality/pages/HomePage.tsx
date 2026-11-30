@@ -4,7 +4,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { TrustNetworkRefreshIndicator } from '@ui/shared'
 import { AlignmentTrustGate } from '../components/AlignmentTrustGate'
-import { ProjectFollowCard, StatementSetFollowCard, type ReportHeadline } from '../components/FollowCard'
+import { PendingValue, ProjectFollowCard, StatementSetFollowCard, type ReportHeadline } from '../components/FollowCard'
 import { followCardId } from '../components/followCardId'
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import { useDonationSummary, type DonationSummary } from '../hooks/useDonationSummary'
@@ -47,7 +47,7 @@ function buildYouLinks(donation: DonationSummary, ownProjectCount: number): YouL
 export function HomePage() {
   const { isConnected, address } = useAccount()
   const { projects, loading: projectsLoading } = useUserProjects()
-  const { causes } = useUserCauses()
+  const { causes, loading: causesLoading } = useUserCauses()
   const donation = useDonationSummary()
   const { trustedAlignmentAttesters, alignmentTrustUnavailable, showInitialTrustLoad, trustError } = useAlignmentTrust()
   const [board, setBoard] = useState<PersonalFundingBoard | null>(() => readPersonalFundingBoard(address))
@@ -93,6 +93,8 @@ export function HomePage() {
   }
 
   const youLinks = buildYouLinks(donation, projectsLoading ? 0 : ownProjects.length)
+  const youPending = donation.loading || projectsLoading
+  const followsPending = (causesLoading || projectsLoading) && followCount === 0
 
   return (
     <Stack spacing={{ xs: 3, sm: 4 }} data-testid="home-landing">
@@ -135,9 +137,10 @@ export function HomePage() {
             </Typography>
           </Box>
 
-          {youLinks.length > 0 && (
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }} data-testid="home-you">
+          {(youLinks.length > 0 || youPending) && (
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }} data-testid="home-you">
               <Typography component="span" sx={{ fontWeight: 800, alignSelf: 'center', mr: 0.5 }}>You</Typography>
+              {youPending && <PendingValue label="Loading your activity" />}
               {youLinks.map((link) => (
                 <Chip key={link.to} component={RouterLink} to={link.to} clickable variant="outlined" label={link.label} />
               ))}
@@ -148,6 +151,12 @@ export function HomePage() {
             <TrustNetworkRefreshIndicator title="Refreshing your trust network before listing projects." />
           )}
           {(trustError || alignmentTrustUnavailable) && followCount > 0 && <AlignmentTrustGate error={trustError} />}
+
+          {followsPending && (
+            <Box data-testid="home-follows-pending">
+              <PendingValue label="Loading what you follow" />
+            </Box>
+          )}
 
           {followCount > 0 && (
             <Stack spacing={1.5} data-testid="home-follows">

@@ -92,12 +92,12 @@ export function useCauseProjects(
     .sort()
     .join('\0')
   const contentAttestationsKey = contentAttestationsFingerprint(contentAttestations)
+  const publishedKey = publishedCids.join('\0')
   const [projects, setProjects] = useState<CauseProject[]>([])
   const [totals, setTotals] = useState<AlignedProjectFundingTotals>()
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(() => publishedCids.length > 0 && enabled)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
-  const publishedKey = publishedCids.join('\0')
   const implicationTrustKey = trustedImplicationAttesters
     ? [...trustedImplicationAttesters].map((address) => address.toLowerCase()).sort().join('\0')
     : ''

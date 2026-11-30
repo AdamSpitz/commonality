@@ -188,6 +188,7 @@ async function main(): Promise<void> {
         interests: Object.fromEntries((user.interests ?? []).map((interest) => [interest, true])),
         trustNetworkSize: 0,
         trustNetwork: [],
+        skills: user.skills ?? [],
         label,
         personaId: user.personaId,
         roles: user.roles,

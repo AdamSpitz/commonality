@@ -15,10 +15,13 @@ import { attestSeedMixedContentToPlank, generateContentFundingScenarios, SEED_CO
 import { publishSeedLocalFoodCause } from './seedCauseRoster.js';
 import { publishSeedChristianityCause } from './seedChristianityCause.js';
 import { publishSeedLeaderboardActivity } from './seedLeaderboardActivity.js';
-import { BeliefsAbi, ImplicationsAbi, AlignmentAttestationsAbi, ProjectFactoryAbi, AssuranceContractAbi, DelegatableNotesAbi, NudgePublicationsAbi } from '@commonality/sdk/abis';
+import { BeliefsAbi, ImplicationsAbi, AlignmentAttestationsAbi, ProjectFactoryAbi, AssuranceContractAbi, DelegatableNotesAbi, NudgePublicationsAbi, PublishedDataAbi } from '@commonality/sdk/abis';
+import { publishDocumentToPublishedData } from '@commonality/sdk/displayable-documents';
+import { buildWorkPledgeDocument, buildWorkSkillRequestDocument } from '@commonality/sdk/volunteer-discovery';
 import { toSubjectId, PROJECT_ALIGNMENT_TOPIC } from '@commonality/sdk/fundingportals';
 import { cidToBytes32, type IpfsCidV1, type IPFSConfig, uploadToIPFS } from '@commonality/sdk/utils';
 import type { User, Statement, SimulationContracts } from './types.js';
+import { pickFakeSkills } from './skillCatalog.js';
 import type { Attestation } from './generateAttestations.js';
 import { createIPFSConfigInNodeJSFromTheUsualEnvVars } from '@commonality/sdk/node';
 import {
@@ -232,7 +235,10 @@ class SimulationRunner {
       if (this.options.testnetRun) throw new Error('Testnet runs always use fresh disposable users');
       const usersPath = join(__dirname, 'data', 'users.json');
       const data = await fs.readFile(usersPath, 'utf-8');
-      this.users = JSON.parse(data) as User[];
+      this.users = (JSON.parse(data) as User[]).map((user) => ({
+        ...user,
+        skills: user.skills?.length ? user.skills : pickFakeSkills(user.address, 'user'),
+      }));
       console.log(`Loaded ${this.users.length} existing users`);
       if (this.users.length > numUsers) {
         this.users = this.users.slice(0, numUsers);
@@ -736,6 +742,34 @@ class SimulationRunner {
           break;
         }
 
+        case 'pledgeWorkSkill':
+        case 'requestWorkSkill': {
+          const publishedData = CONTRACT_ADDRESSES.publishedData as `0x${string}` | undefined;
+          const withCid = this.statements.filter((stmt) => stmt.cid);
+          if (!publishedData || withCid.length === 0 || user.skills.length === 0) break;
+          const stmt = withCid[Math.floor(Math.random() * withCid.length)]!;
+          const needed = this.fundingDelegation?.createdProjects.find((project) => project.requiredSkills.length > 0);
+          const requesting = actionType === 'requestWorkSkill';
+          const skills = requesting && needed ? needed.requiredSkills : user.skills;
+          const input = {
+            statementCid: stmt.cid!,
+            skills,
+            note: requesting
+              ? `This work needs someone who can do ${skills.join(' and ')}.`
+              : `I can help with ${user.skills.join(' and ')} toward this statement.`,
+          };
+          const document = requesting ? buildWorkSkillRequestDocument(input) : buildWorkPledgeDocument(input);
+          const published = await publishDocumentToPublishedData(
+            clients,
+            { address: publishedData, abi: PublishedDataAbi },
+            document,
+          );
+          hash = published.txHash;
+          receipt = await publicClient.getTransactionReceipt({ hash });
+          this.recordAction(actionType, user, { statementId: stmt.cid, skills }, receipt);
+          break;
+        }
+
         case 'revokeDelegation': {
           const userNotes = this.fundingDelegation!.getRevocableNotes(user);
           if (userNotes.length > 0) {
@@ -805,7 +839,9 @@ class SimulationRunner {
       { type: 'purchaseFromPrimaryMarket', weight: 0.08 },
       { type: 'depositToNote', weight: 0.06 },
       { type: 'delegateNote', weight: 0.04 },
-      { type: 'revokeDelegation', weight: 0.02 }
+      { type: 'revokeDelegation', weight: 0.02 },
+      { type: 'pledgeWorkSkill', weight: 0.03 },
+      { type: 'requestWorkSkill', weight: 0.02 },
     ];
 
     for (let round = 0; round < rounds; round++) {

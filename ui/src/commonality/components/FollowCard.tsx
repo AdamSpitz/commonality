@@ -8,10 +8,13 @@
  */
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Box, Button, ButtonBase, Chip, Collapse, Paper, Stack, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, Chip, CircularProgress, Collapse, Paper, Stack, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
+import { getProjectReimbursementState } from '@commonality/sdk/lazy-giving'
 import { CauseBoard } from '@ui/fundingportals'
 import { formatCurrencyAmount } from '../../shared/funding'
+import { useMachinery } from '../../shared'
+import type { Currency, CurrencyAmountBigInt } from '@commonality/sdk/utils'
 import { useCauseMonthlyPledges } from '../hooks/useCauseMonthlyPledges'
 import { useCauseProjects, type CauseProject } from '../hooks/useCauseProjects'
 import { useProjectCreationTimes } from '../hooks/useProjectCreationTimes'
@@ -25,11 +28,22 @@ import { followCardId } from './followCardId'
 export interface FollowSection {
   kind: SectionKind
   label: string
-  line: string
+  supply: ReactNode
+  demand: ReactNode
   detail?: ReactNode
 }
 
 const SECTION_LABEL: Record<SectionKind, string> = { projects: 'Projects', money: 'Money', work: 'Work' }
+
+/** Inline stand-in for a level or delta that is still being fetched. */
+export function PendingValue({ label }: { label: string }) {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
+      <CircularProgress size={14} aria-label={label} />
+      <Typography component="span" variant="body2" color="text.secondary">{label}</Typography>
+    </Box>
+  )
+}
 
 function FollowSectionRow({ section, cardId, onExpand }: { section: FollowSection; cardId: string; onExpand: () => void }) {
   const [open, setOpen] = useState(() => isSectionExpanded(section.kind, cardId))
@@ -48,8 +62,11 @@ function FollowSectionRow({ section, cardId, onExpand }: { section: FollowSectio
       >
         <Typography component="span" sx={{ width: '1em' }} aria-hidden>{open ? '▾' : '▸'}</Typography>
         <Typography component="span" sx={{ fontWeight: 700, minWidth: 72 }}>{section.label}</Typography>
-        <Typography component="span" color="text.secondary" variant="body2">{section.line}</Typography>
       </ButtonBase>
+      <Stack spacing={0.25} sx={{ pl: 3.5, pb: 0.5 }}>
+        <SideLine side="supply">{section.supply}</SideLine>
+        <SideLine side="demand">{section.demand}</SideLine>
+      </Stack>
       {section.detail && (
         <Collapse in={open} unmountOnExit>
           <Box sx={{ pl: 3, pt: 0.5, pb: 1 }}>{section.detail}</Box>
@@ -60,7 +77,7 @@ function FollowSectionRow({ section, cardId, onExpand }: { section: FollowSectio
 }
 
 export function FollowCard({
-  wallet, followKey, title, to, badge, headline, sinceLabel, sections,
+  wallet, followKey, title, to, badge, headline, sinceLabel, sections, headlinePending,
 }: {
   wallet: string
   followKey: FollowKey
@@ -70,6 +87,8 @@ export function FollowCard({
   headline: Headline
   sinceLabel: string
   sections: FollowSection[]
+  /** Set while the delta is still being calculated, so we don't claim "no changes". */
+  headlinePending?: string
 }) {
   const cardId = followCardId(followKey)
   const seen = () => markSeen(wallet, followKey)
@@ -91,11 +110,11 @@ export function FollowCard({
         {badge && <Chip size="small" label={badge} />}
       </Stack>
       <Typography
-        sx={{ fontWeight: headline.quiet ? 500 : 650 }}
-        color={headline.quiet ? 'text.secondary' : 'text.primary'}
+        sx={{ fontWeight: headlinePending || headline.quiet ? 500 : 650 }}
+        color={headlinePending || headline.quiet ? 'text.secondary' : 'text.primary'}
         data-testid="follow-headline"
       >
-        {headlineText}
+        {headlinePending ? <PendingValue label={headlinePending} /> : headlineText}
       </Typography>
       {sections.length > 0 && (
         <Stack sx={{ mt: 1 }}>
@@ -115,6 +134,27 @@ function useBaseline(wallet: string, key: FollowKey): number {
   return baseline
 }
 
+function SideLine({ side, children }: { side: 'supply' | 'demand'; children: ReactNode }) {
+  const supply = side === 'supply'
+  return (
+    <Stack
+      direction="row"
+      spacing={1}
+      data-testid={`follow-side-${side}`}
+      sx={{ alignItems: 'baseline', borderLeft: '3px solid', borderColor: supply ? 'success.main' : 'warning.main', pl: 1 }}
+    >
+      <Typography
+        component="span"
+        variant="caption"
+        sx={{ fontWeight: 800, minWidth: 58, letterSpacing: '0.08em', textTransform: 'uppercase', color: supply ? 'success.dark' : 'warning.dark' }}
+      >
+        {supply ? 'Supply' : 'Demand'}
+      </Typography>
+      <Typography component="span" variant="body2" color="text.secondary">{children}</Typography>
+    </Stack>
+  )
+}
+
 function isFunded(project: { totalReceived: string; threshold: string }): boolean {
   try {
     return BigInt(project.totalReceived) >= BigInt(project.threshold) && BigInt(project.threshold) > 0n
@@ -125,6 +165,11 @@ function isFunded(project: { totalReceived: string; threshold: string }): boolea
 
 function isFundable(project: CauseProject, nowSec: number): boolean {
   return !isFunded(project) && Number(project.deadline) > nowSec
+}
+
+function formatAmountList(amounts: CurrencyAmountBigInt[] | undefined, zeroCurrency?: Currency): string {
+  if (!amounts || amounts.length === 0) return formatCurrencyAmount(0n, zeroCurrency)
+  return amounts.map((row) => formatCurrencyAmount(row.amount, row.currency)).join(' + ')
 }
 
 export type ReportHeadline = (cardId: string, headline: Headline) => void
@@ -148,29 +193,36 @@ export function StatementSetFollowCard({
 }) {
   const baseline = useBaseline(wallet, followKey)
   const [nowSec] = useState(() => Math.floor(Date.now() / 1000))
-  const { projects } = useCauseProjects(statementCids, undefined, trustedAlignmentAttesters, trustReady)
-  const createdAt = useProjectCreationTimes(useMemo(() => projects.map((p) => p.projectAddress), [projects]))
+  const { projects, totals, loading: projectsLoading } = useCauseProjects(statementCids, undefined, trustedAlignmentAttesters, trustReady)
+  const { times: createdAt, loading: timesLoading } = useProjectCreationTimes(useMemo(() => projects.map((p) => p.projectAddress), [projects]))
   const pledges = useCauseMonthlyPledges(statementCids)
   const work = useVolunteerSkillSummary(statementCids)
   const cardId = followCardId(followKey)
+  const deltaPending = projectsLoading || timesLoading
 
   const fresh = projects.filter((p) => (createdAt.get(p.projectAddress.toLowerCase()) ?? 0) > baseline)
   const ownFresh = fresh.filter((p) => ownProjectAddresses.has(p.projectAddress.toLowerCase())).length
-  const fundable = projects.filter((p) => isFundable(p, nowSec)).length
-  const funded = projects.filter(isFunded).length
+  const open = totals?.projectsNeedingFunding ?? projects.filter((p) => isFundable(p, nowSec)).length
+  const awaitingReimbursement = totals?.projectsNeedingReimbursement ?? 0
+  const zeroCurrency = projects[0]?.fundingCurrency
   // Funding events and pledge history are not loaded here, so "funded since"
   // and the pledged delta are left out of the headline for now.
   const headline = buildHeadline({ newProjects: fresh.length, fundedProjects: 0, ownItemChanges: ownFresh })
 
   useEffect(() => {
+    if (deltaPending) return
     onHeadline(cardId, headline)
-  }, [onHeadline, cardId, headline.salience, headline.quiet]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [onHeadline, cardId, headline.salience, headline.quiet, deltaPending]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const sections: FollowSection[] = [{
     kind: 'projects',
     label: SECTION_LABEL.projects,
-    line: [`${fundable} fundable`, fresh.length ? `${fresh.length} new` : '', funded ? `${funded} reached goal` : '']
-      .filter(Boolean).join(', '),
+    supply: projectsLoading
+      ? <PendingValue label="Loading projects" />
+      : [`${open} open`, !timesLoading && fresh.length ? `${fresh.length} new` : ''].filter(Boolean).join(', '),
+    demand: projectsLoading
+      ? <PendingValue label="Loading projects" />
+      : `${awaitingReimbursement} awaiting reimbursement`,
     detail: (
       <CauseBoard
         statementCids={statementCids}
@@ -183,20 +235,27 @@ export function StatementSetFollowCard({
       />
     ),
   }]
-  if (pledges.available && pledges.totalMonthly > 0n) {
-    sections.push({
-      kind: 'money',
-      label: SECTION_LABEL.money,
-      line: `${formatCurrencyAmount(pledges.totalMonthly, { kind: 'erc20', symbol: pledges.symbol, decimals: pledges.decimals, tokenAddress: null, tokenType: 0 })}/month pledged`,
-    })
-  }
-  if (work && (work.offers > 0 || work.requests > 0)) {
-    sections.push({
-      kind: 'work',
-      label: SECTION_LABEL.work,
-      line: `${work.requests} skills requested, ${work.offers} offered`,
-    })
-  }
+  const pledgeCurrency = { kind: 'erc20' as const, symbol: pledges.symbol, decimals: pledges.decimals, tokenAddress: null, tokenType: 0 }
+  const pledgedLabel = !pledges.available
+    ? 'pledges unavailable'
+    : `${formatCurrencyAmount(pledges.totalMonthly, pledgeCurrency)}/month pledged`
+  sections.push({
+    kind: 'money',
+    label: SECTION_LABEL.money,
+    supply: pledges.loading || projectsLoading ? <PendingValue label="Loading money" /> : pledgedLabel,
+    demand: pledges.loading || projectsLoading
+      ? <PendingValue label="Loading money" />
+      : [
+          `${formatAmountList(totals?.remainingToThreshold, zeroCurrency ?? pledgeCurrency)} initial funding requested`,
+          `${formatAmountList(totals?.totalUnreimbursed, zeroCurrency ?? pledgeCurrency)} reimbursement requested`,
+        ].join(' · '),
+  })
+  sections.push({
+    kind: 'work',
+    label: SECTION_LABEL.work,
+    supply: !work ? <PendingValue label="Loading skills" /> : `${work.offers} offered`,
+    demand: !work ? <PendingValue label="Loading skills" /> : `${work.requests} requested`,
+  })
 
   return (
     <FollowCard
@@ -208,6 +267,7 @@ export function StatementSetFollowCard({
       headline={headline}
       sinceLabel={formatSince(baseline)}
       sections={sections}
+      headlinePending={deltaPending ? 'Checking what changed' : undefined}
     />
   )
 }
@@ -235,9 +295,32 @@ export function ProjectFollowCard({
     onHeadline(cardId, headline)
   }, [onHeadline, cardId, headline.salience, headline.quiet]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const machinery = useMachinery()
+  const [nowSec] = useState(() => Math.floor(Date.now() / 1000))
   const { totalReceived, threshold, deadline, fundingCurrency } = project.project
+  const succeeded = isFunded(project.project)
+  const open = !succeeded && Number(deadline) > nowSec
+  const remaining = open ? BigInt(threshold) - BigInt(totalReceived) : 0n
+  const [owed, setOwed] = useState<bigint | null>(succeeded ? null : 0n)
+  useEffect(() => {
+    if (!succeeded) return
+    let cancelled = false
+    void getProjectReimbursementState(machinery, project.project.id).then((state) => {
+      if (!cancelled) setOwed(BigInt(state.outstandingReimbursement || '0'))
+    }).catch(() => {
+      if (!cancelled) setOwed(0n)
+    })
+    return () => { cancelled = true }
+  }, [succeeded, machinery, project.project.id])
   const deadlineDate = Number(deadline) > 0 ? new Date(Number(deadline) * 1000).toLocaleDateString() : null
-  const progress = `${formatCurrencyAmount(totalReceived, fundingCurrency)} of ${formatCurrencyAmount(threshold, fundingCurrency)}`
+  const contributed = `${formatCurrencyAmount(totalReceived, fundingCurrency)} contributed`
+  const demand = succeeded
+    ? owed === null
+      ? null
+      : `${formatCurrencyAmount(owed, fundingCurrency)} reimbursement requested`
+    : open
+      ? `${formatCurrencyAmount(remaining > 0n ? remaining : 0n, fundingCurrency)} still needed`
+      : 'failed'
 
   return (
     <FollowCard
@@ -251,8 +334,10 @@ export function ProjectFollowCard({
       sections={[{
         kind: 'money',
         label: SECTION_LABEL.money,
-        line: [progress, isFunded(project.project) ? 'goal reached' : '', deadlineDate ? `ends ${deadlineDate}` : '']
-          .filter(Boolean).join(' · '),
+        supply: contributed,
+        demand: demand === null
+          ? <PendingValue label="Loading reimbursement" />
+          : [demand, deadlineDate && open ? `ends ${deadlineDate}` : ''].filter(Boolean).join(' · '),
       }]}
     />
   )

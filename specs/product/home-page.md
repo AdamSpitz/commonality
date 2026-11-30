@@ -58,10 +58,28 @@ Signals per section (v1 where the data is cheap; the others come later):
 
 | Section | Collapsed-line signal |
 |---|---|
-| Projects | fundable count, new since baseline, projects that hit their goal |
-| Money | total pledged/contributed, delta since baseline |
-| Work | skills requested/offered (later: requests matching your offers) |
+| Projects | open contracts (not yet succeeded or failed), successful contracts still awaiting reimbursement, new since baseline |
+| Money | supply: aggregate pledged. demand: initial funding requested, reimbursement requested (forgone amounts excluded). Supply and demand are separate lines. |
+| Work | skills offered and skills requested (later: requests matching your offers) |
 | Signatures (later) | signature delta on defining statements |
+
+
+NOTE FROM ADAM: I want to make sure both the demand side and the supply side are shown, for all the various kinds of activities.
+
+  - Projects:
+    - number of open assurance contracts that haven't succeeded or failed yet
+    - number of successful assurance contracts that still need some reimbursement
+  - Money:
+    - aggregate pledged
+    - aggregate initial-funding requested (i.e. all the still-open assurance contracts; it may also make sense to give the user a button to say "no, I'm not going to fund that" for a particular project, which doesn't do anything onchain but does mute it in his local settings so that he doesn't see it and it doesn't get included in these totals for him)
+    - aggregate reimbursement requested (i.e. all the successful receipts that haven't been reimbursed but also the owner hasn't forgone reimbursement)
+  - Work:
+    - skills offered
+    - skills requested
+
+Show the demand and supply sides as different lines; it's worth keeping them visually distinct, since each potential contributor is more likely to offer one than the other.
+
+
 
 A project card shows a single project's funding progress, its delta since the
 baseline, and its deadline.

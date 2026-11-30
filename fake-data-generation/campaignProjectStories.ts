@@ -4,6 +4,8 @@ export interface CampaignProjectStory {
   outcome: string;
   statementRefs: string[];
   blocker: string;
+  /** Catalog skills this project needs. Omitted stories get skills at plan time. */
+  requiredSkills?: string[];
 }
 
 /** The first pledge to show for each walkthrough profile and cause. */
