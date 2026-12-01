@@ -484,6 +484,24 @@ async function main() {
   }
   await attachPaymasterFaces('CreatorGasTank', ['CreatorGasTankPaymaster', 'CreatorGasTankPaymasterV06']);
   await attachPaymasterFaces('StatementGasTank', ['StatementGasTankPaymaster', 'StatementGasTankPaymasterV06']);
+  if (!planOnly && addresses.CreatorGasTank) {
+    const tank = await ethers.getContractAt('CreatorGasTank', addresses.CreatorGasTank);
+    for (const factoryName of ['ProjectFactory', 'CreatorAssuranceContractFactory']) {
+      const factoryAddr = addresses[factoryName];
+      if (!factoryAddr) continue;
+      if (!(await tank.isProjectFactory(factoryAddr))) {
+        await (await tank.setProjectFactory(factoryAddr, true)).wait();
+        console.log(`authorized ${factoryName} to enroll projects`);
+      }
+      const factory = factoryName === 'ProjectFactory'
+        ? await ethers.getContractAt(factoryName, factoryAddr)
+        : await ownerCapable(await ethers.getContractAt(factoryName, factoryAddr));
+      if ((await factory.creatorGasTank()) !== addresses.CreatorGasTank) {
+        await (await factory.setCreatorGasTank(addresses.CreatorGasTank)).wait();
+        console.log(`linked ${factoryName} to CreatorGasTank`);
+      }
+    }
+  }
 
   const sponsoredGasSwapFee = envNumber(env, 'SPONSORED_GAS_SWAP_POOL_FEE', 500);
   if (isLocal) {

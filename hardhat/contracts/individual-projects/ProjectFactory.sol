@@ -16,6 +16,7 @@ import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {WorkFundingCondition} from "./WorkFundingCondition.sol";
 import {ClaimTicketFactory} from "./ClaimTicketFactory.sol";
 import {ClaimTicketAssuranceContract} from "./ClaimTicketAssuranceContract.sol";
+import {ProjectCreationFinalizer} from "./ProjectCreationFinalizer.sol";
 
 interface IProjectBeneficiaryRegistry {
   function isVerified(bytes32 beneficiaryId) external view returns (bool);
@@ -29,6 +30,10 @@ interface IProjectBeneficiaryEscrow {
 
 interface IPaymentTokenRegistry {
   function isAllowed(address token) external view returns (bool);
+}
+
+interface ICreatorGasTankEnrollment {
+  function enrollFor(address creator, address project) external;
 }
 
 error PaymentTokenNotAllowed(address token);
@@ -48,6 +53,7 @@ error OnlyPayoutAddressCanCreateForControlledBeneficiary();
 error ThirdPartyCustomConditionRequiresDeadline();
 error DuplicateTransitAddress();
 error InvalidTransitAddress();
+error NotEnrollmentAdmin();
 
 /**
  * @title PremintingERC1155Factory
@@ -197,6 +203,9 @@ contract ProjectFactory {
   ///         New projects do not deposit here.
   address public immutable beneficiaryEscrow;
   ContentRegistry public immutable workRegistry;
+  address public creatorGasTank;
+  address public immutable enrollmentAdmin;
+  ProjectCreationFinalizer public immutable creationFinalizer;
   uint256 public constant UNCLAIMED_PROCEEDS_WINDOW = 90 days;
   mapping(address project => string[] workIds) private _projectWorkIds;
   mapping(address project => bytes32 beneficiaryId) public workBeneficiaryOf;
@@ -245,6 +254,13 @@ contract ProjectFactory {
     if (IProjectBeneficiaryEscrow(_beneficiaryEscrow).beneficiaryRegistry() != _beneficiaryRegistry) {
       revert BeneficiaryEscrowRegistryMismatch();
     }
+    enrollmentAdmin = msg.sender;
+    creationFinalizer = new ProjectCreationFinalizer();
+  }
+
+  function setCreatorGasTank(address tank) external {
+    if (msg.sender != enrollmentAdmin) revert NotEnrollmentAdmin();
+    creatorGasTank = tank;
   }
 
   function _requirePaymentToken(address token) private view {
@@ -643,12 +659,11 @@ contract ProjectFactory {
     // Custom conditions have no known deadline. Restrict this path to the
     // recipient so a third party cannot create an unbounded reservation.
     if (params.deadline == 0 && thirdParty) revert ThirdPartyCustomConditionRequiresDeadline();
-    WorkFundingCondition workCondition = new WorkFundingCondition(
-      address(condition), address(beneficiaryRegistry), params.recipient,
+    condition = creationFinalizer.deployWorkCondition(
+      address(condition), address(beneficiaryRegistry), address(this), params.recipient,
       params.beneficiaryId, params.deadline, thirdParty,
       ticket ? address(ac) : address(0)
     );
-    condition = IAssuranceCondition(address(workCondition));
     workConditionOf[address(ac)] = address(condition);
     if (ticket) {
       ClaimTicketAssuranceContract(address(ac)).bindRedemptionCondition(condition);
@@ -659,6 +674,9 @@ contract ProjectFactory {
     ac.setCondition(condition);
     ac.setPricesERC1155(params.ids, params.prices);
     ac.transferOwnership(params.owner);
+    if (creatorGasTank != address(0)) {
+      ICreatorGasTankEnrollment(creatorGasTank).enrollFor(params.owner, address(ac));
+    }
 
     t.mintBatch(address(ac), params.ids, params.counts);
     t.setReceiptTransferBridge(address(ac), true);

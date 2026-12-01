@@ -88,6 +88,24 @@ describe('ProjectFactory', function () {
     expect(await conditionFactory.isDeployedCondition(await condition.baseCondition())).to.equal(true);
   });
 
+  it('enrolls the project owner, not the caller, when a gas tank is configured', async function () {
+    const [deployer, owner, recipient, attacker] = await ethers.getSigners();
+    const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
+    const gasTank = await ethers.deployContract('CreatorGasTank', [paymentToken.target, 1n, 3600, 0n]);
+    await gasTank.connect(deployer).setProjectFactory(projectFactory.target, true);
+    await projectFactory.connect(deployer).setCreatorGasTank(gasTank.target);
+    const deadline = BigInt((await ethers.provider.getBlock('latest')).timestamp + 3600);
+
+    const receipt = await (await projectFactory.connect(attacker).createERC1155AndAssuranceContract(
+      ...defaultProjectParams(owner.address, recipient.address, paymentToken.target, deadline),
+    )).wait();
+    const event = receipt.logs
+      .map((log) => { try { return projectFactory.interface.parseLog(log); } catch { return null; } })
+      .find((log) => log?.name === 'ProjectCreated');
+
+    expect(await gasTank.creatorOf(event.args.assuranceContract)).to.equal(owner.address);
+  });
+
   it('lets a fixed recipient claim proceeds without a beneficiary registry', async function () {
     const [contributor, owner, recipient] = await ethers.getSigners();
     const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();

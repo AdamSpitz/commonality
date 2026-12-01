@@ -46,6 +46,7 @@ contract WorkFundingCondition is IAssuranceCondition {
     constructor(
         address base,
         address registry_,
+        address factory_,
         address recipient_,
         bytes32 beneficiaryId_,
         uint256 deadline_,
@@ -54,7 +55,7 @@ contract WorkFundingCondition is IAssuranceCondition {
     ) {
         baseCondition = IAssuranceCondition(base);
         registry = IWorkBeneficiaryRegistry(registry_);
-        factory = msg.sender;
+        factory = factory_;
         recipient = recipient_;
         beneficiaryId = beneficiaryId_;
         deadline = deadline_;

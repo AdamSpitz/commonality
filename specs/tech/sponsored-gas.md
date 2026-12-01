@@ -239,7 +239,7 @@ Implemented and tested:
 
 - per-creator `tankBalance` accounting;
 - anyone-can-fund `fundTank(creator)` with ETH forwarded into the shared EntryPoint deposit;
-- creator self-enrollment via `enroll(project)`;
+- creator self-enrollment via `enroll(project)`, owner replacement of a squat, and factory `enrollFor` during creation;
 - configurable per-wallet sponsored-wei cap/window;
 - validation against enrolled project + tank balance + wallet cap;
 - configurable minimum contribution floor for sponsored `buyERC1155` calls;
@@ -291,13 +291,16 @@ Not done yet / not production-ready:
   storage**, so reads stay within ERC-7562 validation storage rules.
 - `fundTank(creator) payable` — anyone deposits ETH; forwards to the EntryPoint deposit, credits
   `tankBalance[creator]`.
-- `enroll(project)` — registers a project to the calling creator's tank, i.e.
-  `creatorOf[project] = msg.sender`. **Creator-only (self-enrollment).** Because the gas tank is
-  keyed to the deployer (see Terminology) and the deployer is always gas-capable, requiring the
-  creator to call `enroll` does *not* push a gas step onto a non-technical runner — it lands on the
-  same technical account that deployed the project. Self-enrollment is also spoofing-proof: a caller
-  can only bind a project to their *own* tank, so no one can point someone else's project at a rival
-  tank to drain it.
+- `enroll(project)` — manual binding. The first caller binds the project to their own tank. The
+  project's `owner()` may later replace that binding with themselves. A non-owner cannot. Binding
+  still cannot debit another creator's balance.
+- `enrollFor(creator, project)` — creation-time binding. Only an authorized project factory may
+  call it, and `creator` must already be `project.owner()`. It overwrites a squat, including one
+  placed on a predicted CREATE address before the creation transaction. `ProjectFactory` and
+  `CreatorAssuranceContractFactory` call it in the same transaction as deployment, after ownership
+  is transferred to the project owner. The tank owner authorizes those factories, and each factory
+  owner points `creatorGasTank` at the vault. A zero tank address skips the call so older tests and
+  unwired factories still create projects.
   - Optional convenience (deferred): a keeper that mirrors `ProjectCreated(creator, project, ...)`
     into the paymaster's storage so enrollment is automatic. Safe because the event's `creator` is
     authoritative, but it adds a trusted off-chain liveness dependency; not needed for v1 since

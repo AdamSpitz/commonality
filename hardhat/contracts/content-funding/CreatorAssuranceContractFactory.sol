@@ -17,6 +17,10 @@ import {CancellableCondition} from "../individual-projects/CancellableCondition.
 import {IAssuranceCondition} from "../individual-projects/IAssuranceCondition.sol";
 import {CreatorAssuranceVeto} from "./CreatorAssuranceVeto.sol";
 
+interface ICreatorGasTankEnrollment {
+    function enrollFor(address creator, address project) external;
+}
+
 error ArrayLengthMismatch();
 error InvalidChannelId();
 error InvalidContentIdSeparator();
@@ -137,6 +141,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
     BeneficiaryEscrow public beneficiaryEscrow;
     uint256 public constant UNCLAIMED_PROCEEDS_WINDOW = 90 days;
     CreatorAssuranceDeployer public immutable assuranceDeployer;
+    address public creatorGasTank;
 
     /// @notice Factory for creating ERC1155 token contracts
     PremintingERC1155Factory public immutable erc1155Factory;
@@ -245,6 +250,10 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
     }
 
     /// @notice Allow another factory (ordinary projects) to reserve work in this registry.
+    function setCreatorGasTank(address tank) external onlyOwner {
+        creatorGasTank = tank;
+    }
+
     function setWorkRegistrar(address registrar, bool allowed) external onlyOwner {
         if (registrar == address(0)) revert InvalidProspectiveRoundFactory();
         contentRegistry.setRegistrar(registrar, allowed);
@@ -432,6 +441,9 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         ac.setPricesERC1155(content.ids, params.prices);
         ac.setContentIds(content.ids);
         ac.setOwner(msg.sender);
+        if (creatorGasTank != address(0)) {
+            ICreatorGasTankEnrollment(creatorGasTank).enrollFor(msg.sender, address(ac));
+        }
 
         erc1155.mintBatch(address(ac), content.ids, params.supplies);
         erc1155.setReceiptTransferBridge(address(ac), true);

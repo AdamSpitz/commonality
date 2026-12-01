@@ -9,6 +9,10 @@ import {AccountCallDecoder} from "./AccountCallDecoder.sol";
 import {GasTankEntryPointDeposits} from "./GasTankEntryPointDeposits.sol";
 import {IGasTankPaymasterFace} from "./IGasTankPaymasterFace.sol";
 
+interface IProjectOwner {
+  function owner() external view returns (address);
+}
+
 interface IERC1155PrimaryMarketPricing {
   function erc1155TotalCost(
     address erc1155Addr,
@@ -42,6 +46,7 @@ contract CreatorGasTank is Ownable {
 
   mapping(address creator => uint256 balance) public tankBalance;
   mapping(address project => address creator) public creatorOf;
+  mapping(address factory => bool authorized) public isProjectFactory;
   mapping(address creator => mapping(address wallet => WalletUsage usage)) public walletUsage;
   mapping(address face => bool isPaymaster) public isPaymaster;
   address[] public paymasterFaces;
@@ -53,6 +58,7 @@ contract CreatorGasTank is Ownable {
 
   event TankFunded(address indexed funder, address indexed creator, uint256 amount);
   event ProjectEnrolled(address indexed creator, address indexed project);
+  event ProjectFactoryAuthorizationSet(address indexed factory, bool authorized);
   event SponsorshipConfigUpdated(uint192 maxSponsoredWeiPerWalletPerWindow, uint32 walletWindowSeconds);
   event MinSponsoredContributionAmountUpdated(uint256 minSponsoredContributionAmount);
   event TankDebited(address indexed creator, address indexed wallet, uint256 amount);
@@ -63,6 +69,8 @@ contract CreatorGasTank is Ownable {
   error InvalidProject();
   error ProjectAlreadyEnrolled(address creator);
   error ProjectNotEnrolled(address project);
+  error NotProjectFactory();
+  error InvalidCreator();
   error InsufficientTankBalance(uint256 balance, uint256 required);
   error WalletCapExceeded(uint256 alreadySponsored, uint256 requested, uint256 cap);
   error UnsupportedSponsoredCall(address target, bytes4 selector);
@@ -97,12 +105,36 @@ contract CreatorGasTank is Ownable {
     GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
   }
 
+  /// @notice First caller binds the project to their own tank. The project's owner may replace that binding.
   function enroll(address project) external {
     if (project == address(0)) revert InvalidProject();
     address existingCreator = creatorOf[project];
-    if (existingCreator != address(0)) revert ProjectAlreadyEnrolled(existingCreator);
+    if (existingCreator == address(0)) {
+      creatorOf[project] = msg.sender;
+      emit ProjectEnrolled(msg.sender, project);
+      return;
+    }
+    if (project.code.length == 0 || msg.sender != IProjectOwner(project).owner()) {
+      revert ProjectAlreadyEnrolled(existingCreator);
+    }
+    if (msg.sender == existingCreator) return;
     creatorOf[project] = msg.sender;
     emit ProjectEnrolled(msg.sender, project);
+  }
+
+  function setProjectFactory(address factory, bool authorized) external onlyOwner {
+    if (factory == address(0)) revert InvalidProject();
+    isProjectFactory[factory] = authorized;
+    emit ProjectFactoryAuthorizationSet(factory, authorized);
+  }
+
+  /// @notice Creation-time enrollment. Overwrites a predicted-address squat. Creator must own the project.
+  function enrollFor(address creator, address project) external {
+    if (!isProjectFactory[msg.sender]) revert NotProjectFactory();
+    if (creator == address(0) || project == address(0)) revert InvalidProject();
+    if (IProjectOwner(project).owner() != creator) revert InvalidCreator();
+    creatorOf[project] = creator;
+    emit ProjectEnrolled(creator, project);
   }
 
   function addPaymasterFace(address face) external onlyOwner {

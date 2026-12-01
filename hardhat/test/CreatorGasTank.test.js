@@ -128,6 +128,35 @@ describe("CreatorGasTank", function () {
       .withArgs(creator.address);
   });
 
+  it("lets the project owner replace a squatted enrollment", async function () {
+    const owned = await ethers.deployContract("PaymentTokenRegistry", [creator.address]);
+    await gasTank.connect(attacker).enroll(owned.target);
+    expect(await gasTank.creatorOf(owned.target)).to.equal(attacker.address);
+
+    await expect(gasTank.connect(wallet).enroll(owned.target))
+      .to.be.revertedWithCustomError(gasTank, "ProjectAlreadyEnrolled")
+      .withArgs(attacker.address);
+    await expect(gasTank.connect(creator).enroll(owned.target))
+      .to.emit(gasTank, "ProjectEnrolled")
+      .withArgs(creator.address, owned.target);
+    expect(await gasTank.creatorOf(owned.target)).to.equal(creator.address);
+  });
+
+  it("lets an authorized factory overwrite a predicted-address squat", async function () {
+    const owned = await ethers.deployContract("PaymentTokenRegistry", [creator.address]);
+    await gasTank.connect(attacker).enroll(owned.target);
+    await gasTank.setProjectFactory(deployer.address, true);
+
+    await expect(gasTank.connect(attacker).enrollFor(creator.address, owned.target))
+      .to.be.revertedWithCustomError(gasTank, "NotProjectFactory");
+    await expect(gasTank.enrollFor(wallet.address, owned.target))
+      .to.be.revertedWithCustomError(gasTank, "InvalidCreator");
+    await expect(gasTank.enrollFor(creator.address, owned.target))
+      .to.emit(gasTank, "ProjectEnrolled")
+      .withArgs(creator.address, owned.target);
+    expect(await gasTank.creatorOf(owned.target)).to.equal(creator.address);
+  });
+
   it("validates a sponsored SimpleAccount buy call for an enrolled project", async function () {
     await fundAndEnroll();
     const op = userOp(wallet.address, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
