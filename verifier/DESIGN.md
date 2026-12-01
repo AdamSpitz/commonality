@@ -2,19 +2,9 @@
 
 The *why* behind this workspace. For anything else, see [`README.md`](./README.md).
 
-## The overarching goal
+## First, read my own notes about it
 
-I want this verifier workspace to grow into something that could conceivably start giving me confidence that this whole huge project actually works.
-
-That doesn't just mean "basic functionality tests pass" — it also means "docs make sense", "landing pages are compelling", "performance is acceptable", "the UI offers a clear way to complete every workflow we want to support", and meta-stuff like "we're actively looking for ways to improve this verification system" and "we're watching for tasks currently done by LLM-based checks and looking for chances to turn them into conventional automated tests."
-
-If this project were a startup and I were the founder, I'd have employees — not just to write the code (the main thing I've used LLMs for so far) but to test it and reassure me that the thing actually works. Automated tests are fine and good and we have lots, but the founder would still insist on humans actually using the software, thinking it through, and so on.
-
-I don't want to hire real humans; I want to use LLMs for those roles. (Not necessarily as long-running autonomous agents — just: define the "employees'" roles and use LLMs to carry them out.)
-
-So the question that drives every check is: **If I were the founder, what roles would I want filled by intelligent employees such that, when they tell me "yup, it works, it's doing what it's supposed to," I'd feel confident telling the world "come see this, it's ready"?**
-
-See also [here](./verifier-checks-need-founder-level-understanding.md).
+See [FOR-MYSELF.md](./FOR-MYSELF.md). I'm moving some of the old content that used to be in this file over to that file.
 
 ### How much intelligence and briefing the LLM-using checks need
 
@@ -96,5 +86,3 @@ Use a manual validation pass when conventional tests pass but we still need inte
 - `meta.report-currency` is a **manual legacy heuristic**. It is not a root input and only runs explicitly through `verifier:currency:heuristic`. The intent-based operator uses deterministic path rules, the dirty tree, and per-check baselines instead.
 - Standing LLM-judgment leaves call `pi` with `xai` or `opencode-go` only (`verifier/llm-routing.json`). A chat session can supply the JSON envelope via `npm run verifier:llm -- <id> --response-file …` and that stored Result is as real as a `pi` run.
 - `meta.liveness` runs every 30 minutes and warns when scheduled checks have gone silent or overdue.
-</content>
-</invoke>
