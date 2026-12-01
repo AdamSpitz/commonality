@@ -130,9 +130,15 @@ export function FollowCard({
 
 /** Baseline captured once per page view. */
 function useBaseline(wallet: string, key: FollowKey): number {
-  const [baseline] = useState(() => getBaseline(wallet, key))
+  const identity = `${wallet.toLowerCase()}:${followCardId(key)}`
+  const [captured, setCaptured] = useState(() => ({ identity, baseline: getBaseline(wallet, key) }))
+  if (captured.identity !== identity) {
+    const next = { identity, baseline: getBaseline(wallet, key) }
+    setCaptured(next)
+    return next.baseline
+  }
   // Marking seen must not wipe the news the user is currently reading.
-  return baseline
+  return captured.baseline
 }
 
 function projectSections({
@@ -249,7 +255,8 @@ export function StatementSetFollowCard({
     })
     return () => { cancelled = true }
   }, [snapshotOptions?.eventCacheUrl, snapshotOptions?.followId, snapshotOptions?.alignmentTrustKey, statementCids.join('\0')]) // eslint-disable-line react-hooks/exhaustive-deps
-  const deltaPending = projectsLoading
+  const projectDataPending = projectsLoading || !trustReady
+  const deltaPending = projectDataPending || Boolean(projectsError)
 
   const fresh = projects.filter((p) => creationMs(p.createdAt) > baseline)
   const ownFresh = fresh.filter((p) => ownProjectAddresses.has(p.projectAddress.toLowerCase())).length
@@ -272,7 +279,7 @@ export function StatementSetFollowCard({
     : `${formatCurrencyAmount(pledges.totalMonthly, pledgeCurrency)}/month`
   const fundingLeft = formatAmountList(totals?.remainingToThreshold, moneyCurrency)
   const repayLeft = formatAmountList(totals?.totalUnreimbursed, moneyCurrency)
-  const liveReady = !projectsLoading && !projectsError && work != null && projectRequests != null && !pledges.loading
+  const liveReady = !projectDataPending && !projectsError && work != null && projectRequests != null && !pledges.loading
   useEffect(() => {
     if (!liveReady || !snapshotOptions) return
     const next: Omit<FollowCardSnapshot, 'snapshotVersion'> = {
@@ -288,10 +295,10 @@ export function StatementSetFollowCard({
     }
     void saveFollowCardSnapshot(snapshotOptions, next)
   }, [liveReady, snapshotOptions, open, fundingLeft, awaitingReimbursement, repayLeft, fresh.length, projectRequests, work, pledgedLabel])
-  const showPaintedProjects = projectsLoading && painted != null
+  const showPaintedProjects = projectDataPending && painted != null
   const projectSummary = showPaintedProjects
     ? [`${painted.openCount}`, painted.fundingLeft, painted.newProjectCount ? `${painted.newProjectCount} new` : ''].filter(Boolean).join(' · ')
-    : projectsLoading
+    : projectDataPending
       ? null
       : [`${open}`, fundingLeft, fresh.length ? `${fresh.length} new` : ''].filter(Boolean).join(' · ')
   const boardPreview = (openKind: 'funding' | 'reimbursement') => (
@@ -320,7 +327,7 @@ export function StatementSetFollowCard({
       label: 'Not-yet-reimbursed projects',
       summary: showPaintedProjects
         ? `${painted.unreimbursedCount} · ${painted.repayLeft}`
-        : projectsLoading
+        : projectDataPending
           ? <PendingValue label="Loading projects" />
           : `${awaitingReimbursement} · ${repayLeft}`,
       detail: boardPreview('reimbursement'),
@@ -386,7 +393,7 @@ export function StatementSetFollowCard({
       headline={headline}
       sinceLabel={formatSince(baseline)}
       sections={sections}
-      headlinePending={deltaPending ? 'Checking what changed' : undefined}
+      headlinePending={projectsError ? 'Project changes unavailable' : deltaPending ? 'Checking what changed' : undefined}
     />
   )
 }

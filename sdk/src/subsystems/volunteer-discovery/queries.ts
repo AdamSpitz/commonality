@@ -121,7 +121,7 @@ export async function loadVolunteerDiscovery(
         readFinalizedThrough(machinery, 'DataPublished'),
         readFinalizedThrough(machinery, 'DataRetracted'),
       ]);
-      const finalizedThrough = publishedFinality != null && retractedFinality != null
+      let finalizedThrough = publishedFinality != null && retractedFinality != null
         ? (publishedFinality < retractedFinality ? publishedFinality : retractedFinality)
         : null;
       const fresh = [...published, ...retracted]
@@ -152,8 +152,10 @@ export async function loadVolunteerDiscovery(
             record: await resolveRecord(contentResolver, event),
           });
         } catch {
-          // Stop before a transient miss so the cursor does not skip it.
-          break;
+          // Keep later, unrelated documents visible, but do not persist a cursor
+          // past the miss: its content must be retried on the next read.
+          const beforeMiss = BigInt(event.blockNumber) - 1n;
+          if (finalizedThrough != null && finalizedThrough > beforeMiss) finalizedThrough = beforeMiss;
         }
       }
       return { events, finalizedThrough };

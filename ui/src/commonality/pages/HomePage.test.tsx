@@ -56,6 +56,7 @@ function renderHome({
   pledges = 1,
   projectsLoading = false,
   cardLoading = false,
+  trustLoading = false,
 } = {}) {
   mocks.useAccount.mockReturnValue({ isConnected: connected, address: connected ? WALLET : undefined })
   mocks.useUserCauses.mockReturnValue({ causes, loading: false })
@@ -68,7 +69,7 @@ function renderHome({
   })
   mocks.useAlignmentTrust.mockReturnValue({
     trustedAlignmentAttesters: undefined,
-    showInitialTrustLoad: false,
+    showInitialTrustLoad: trustLoading,
     alignmentTrustUnavailable: false,
     trustError: null,
   })
@@ -82,7 +83,7 @@ function renderHome({
   if (boardCids) {
     window.localStorage.setItem(`causestarter.personal-funding-board.v1:${WALLET}`, JSON.stringify({ statementCids: boardCids }))
   }
-  render(<MemoryRouter><HomePage /></MemoryRouter>)
+  return render(<MemoryRouter><HomePage /></MemoryRouter>)
 }
 
 const foodCause = {
@@ -168,6 +169,30 @@ describe('HomePage', () => {
     const seenKey = followStorageKey(WALLET, { kind: 'cause', id: `${foodCause.founderAddress}/food` })
     fireEvent.click(screen.getByRole('link', { name: 'Local food' }))
     expect(window.localStorage.getItem(seenKey)).toBeNull()
+  })
+
+  it('keeps project levels pending until trust is ready even when the project hook is idle', () => {
+    renderHome({ connected: true, causes: [foodCause], trustLoading: true })
+    expect(screen.getByTestId('follow-headline')).toHaveTextContent('Checking what changed')
+    expect(screen.getByTestId('follow-section-unfunded')).toHaveTextContent('Loading projects')
+    expect(screen.queryByText(/No new projects/)).not.toBeInTheDocument()
+  })
+
+  it('uses the new wallet baseline when switching accounts on the same page', () => {
+    const view = renderHome({ connected: true, causes: [foodCause] })
+    mocks.useCauseProjects.mockReturnValue({
+      projects: [causeProject(NEW_PROJECT, String(Math.floor(Date.now() / 1000) - 86400))],
+      loading: false,
+    })
+    view.rerender(<MemoryRouter><HomePage /></MemoryRouter>)
+    expect(screen.getByTestId('follow-headline')).toHaveTextContent('1 new project')
+
+    const nextWallet = '0x00000000000000000000000000000000000000cd'
+    const recent = Date.now() - 2 * 3600_000
+    localStorage.setItem(followStorageKey(nextWallet, { kind: 'cause', id: `${foodCause.founderAddress}/food` }), JSON.stringify({ lastSeenAt: recent, previousSeenAt: recent }))
+    mocks.useAccount.mockReturnValue({ isConnected: true, address: nextWallet })
+    view.rerender(<MemoryRouter><HomePage /></MemoryRouter>)
+    expect(screen.getByTestId('follow-headline')).toHaveTextContent('No new projects')
   })
 
   it('expanding a section shows the project preview, remembers it, and marks the card seen', () => {

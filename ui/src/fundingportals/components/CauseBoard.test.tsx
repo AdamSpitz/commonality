@@ -77,6 +77,7 @@ vi.mock('./AttestAlignmentForm', () => ({
 import { getStatementWithContent } from '@commonality/sdk/conceptspace'
 import { loadBoardMetricsSnapshot, useMachinery, useTrustedAttesters, useTrustedSet } from '../../shared'
 import { useAccount } from 'wagmi'
+import { SuccessfulProjectsTab } from './SuccessfulProjectsTab'
 
 const USER_ADDRESS = '0x1111111111111111111111111111111111111111'
 
@@ -103,6 +104,17 @@ describe('CauseBoard', () => {
       statement: { title: 'Live title', excerpt: 'Live excerpt' },
       content: null,
     } as any)
+  })
+
+  it('uses the same trust-filtered reimbursement view for previews and full boards', () => {
+    render(<CauseBoard statementCid="QmTest" preview={{ open: 'reimbursement', limit: 2, fullPageTo: '/funding' }} />)
+
+    expect(screen.getByText('Successful Projects Tab')).toBeInTheDocument()
+    expect(vi.mocked(SuccessfulProjectsTab).mock.calls[0][0]).toMatchObject({
+      statementCid: 'QmTest',
+      reimbursement: 'outstanding',
+      limit: 2,
+    })
   })
 
   it('paints a cached title immediately while the live statement is in flight', async () => {

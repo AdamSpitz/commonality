@@ -95,12 +95,6 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
   const params = useParams<{ causeId?: string; owner?: string; slugPart?: string }>()
   const [searchParams] = useSearchParams()
   const focus = searchParams.get('focus')
-  useEffect(() => {
-    if (focus !== 'pledges' && focus !== 'funding' && focus !== 'reimbursement') return
-    const id = focus === 'pledges' ? 'pledged-money' : 'fundable-projects'
-    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50)
-    return () => window.clearTimeout(timer)
-  }, [focus])
   const navigate = useNavigate()
   const machinery = useMachinery()
   const { address, isConnected } = useAccount()
@@ -496,6 +490,15 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
     trustedAlignmentAttesters,
     alignmentTrustReady,
   )
+
+  const focusCauseId = cause?.id
+  useEffect(() => {
+    if (!focusCauseId || loadingRemote || publishedCids.length === 0) return
+    if (focus !== 'pledges' && focus !== 'funding' && focus !== 'reimbursement') return
+    const id = focus === 'pledges' ? 'pledged-money' : 'fundable-projects'
+    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50)
+    return () => window.clearTimeout(timer)
+  }, [focus, focusCauseId, loadingRemote, publishedCids.length])
 
   const fewestDirectSignatures = useMemo(() => {
     if (selectedCids.length < 2) return undefined

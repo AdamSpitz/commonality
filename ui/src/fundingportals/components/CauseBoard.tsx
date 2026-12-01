@@ -28,7 +28,7 @@ import {
 } from '../../shared'
 import { AlignedProjectsList } from './AlignedProjectsList'
 import { OpenMoneyProjects } from './OpenMoneyProjects'
-import { SuccessfulProjectsList } from './SuccessfulProjectsList'
+import { SuccessfulProjectsTab } from './SuccessfulProjectsTab'
 import { AttestAlignmentForm } from './AttestAlignmentForm'
 import type { ProjectLinkMode } from './AlignedProjectCard'
 import { useKeepPaintedWhileRefreshing } from '../hooks/useKeepPaintedWhileRefreshing'
@@ -249,7 +249,7 @@ export function CauseBoard({
     return (
       <Box id="fundable-projects" data-testid="fundable-projects" data-open={preview.open ?? 'funding'}>
         {preview.open === 'reimbursement' ? (
-          <SuccessfulProjectsList
+          <SuccessfulProjectsTab
             {...listProps}
             reimbursement="outstanding"
             hideHeading

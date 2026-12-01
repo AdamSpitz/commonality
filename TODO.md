@@ -16,6 +16,8 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 ----
 
+- Apply geographic board rules to home follow-card summaries in `ui/src/commonality/components/FollowCard.tsx` and `hooks/useCauseProjects.ts`. Scoped personal/cause cards currently aggregate every aligned project, while their expanded `CauseBoard` filters by project metadata. Use the same inclusion rules for counts, funding/reimbursement amounts, new-project headlines, and snapshot cache keys; verify out-of-area projects are excluded and worldwide projects remain included.
+
 - Replace volunteer discovery's sequential scan of all PublishedData content with a bounded discovery path before the publication set grows. `loadVolunteerDiscovery` currently resolves every live publication, including unrelated documents, whenever the statement board loads. Preserve publisher attribution, retractions, and content-hash verification; add query coverage for those boundaries.
 
 - Deploy `StatementImages` on testnet when the next contract publish happens. Local design is done ([specs/product/statement-images.md](specs/product/statement-images.md)); the contract is not in the live testnet set. Do not treat that as a new product focus.

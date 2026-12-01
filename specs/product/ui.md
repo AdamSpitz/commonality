@@ -26,7 +26,7 @@ First, just to get my bearings, what "objects" do we have? Roughly:
 
 Each of those should have pages for viewing it, creating one, etc. (Whatever makes sense, I'm not trying to be precise here.)
 
-Generally, when viewing one, there's the objective info about it, plus if you're logged in it'll show you your relationship to it. (e.g. You signed this statement, you contributed to this project, etc.) 
+Generally, when viewing one, there's the objective info about it, plus if you're logged in it'll show you your relationship to it. (e.g. You signed this statement, you contributed to this project, etc.)
 
 To maintain neutrality, the site intentionally doesn't "play favourites" (promote particular statements or projects or causes or whatever), so there shouldn't be any pages like "show all the causes" or "show the top 10 causes" or anything like that.
 
@@ -91,6 +91,3 @@ The right solution will probably have *some* elements of all of those:
 
 
 See [personal-dashboard.md](./personal-dashboard.md) for old thinking on what we want this to be, although honestly I don't trust it; we're still figuring this out. If anything, we should probably update that file once we figure this out.
-
-
-

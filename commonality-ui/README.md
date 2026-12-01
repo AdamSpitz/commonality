@@ -263,9 +263,9 @@ See [`cause-assist/README.md`](../cause-assist/README.md). Bridge-cluster wordin
   over the planks: a union count, and a conjunction shown as **two bands**
   (signed-all, plus signed-some-disagreed-with-none). Never render a bare
   intersection — `noOpinion` is the default, so it collapses on silence.
-- **Alignment is per statement.** The fundable-projects dashboard is inlined on
-  the statement page (`/statement/:cid`) and, as a union of planks, on the
-  cause page.
+- **Alignment is per statement.** The fundable-projects dashboard lives on
+  the statement funding page (`/statement/:cid/funding`) and, as a union of
+  planks, on the cause page.
 - **Cause store** (`ui/src/commonality/lib/causeStore.ts`) keeps planks in `localStorage` so
   unpublished wording survives reloads.
 - On-chain actions reuse the same SDK functions the main UI uses

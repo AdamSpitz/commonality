@@ -28,6 +28,7 @@ export function SuccessfulProjectsTab({
   suppressEmpty = false,
   compactCards = false,
   onCount,
+  limit,
 }: {
   statementCid: string
   statementCids?: string[]
@@ -40,6 +41,7 @@ export function SuccessfulProjectsTab({
   suppressEmpty?: boolean
   compactCards?: boolean
   onCount?: (count: number) => void
+  limit?: number
 }) {
   const { address } = useAccount()
   const [discoveryLevel] = useDiscoveryLevel()
@@ -76,6 +78,7 @@ export function SuccessfulProjectsTab({
         suppressEmpty={suppressEmpty}
         compactCards={compactCards}
         onCount={onCount}
+        limit={limit}
       />
     </Box>
   )

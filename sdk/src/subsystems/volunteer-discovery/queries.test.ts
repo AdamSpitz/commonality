@@ -93,6 +93,23 @@ describe('loadVolunteerDiscovery resume', () => {
     },
   };
 
+  it('shows later records while retrying an unavailable unrelated publication', async () => {
+    installFetch();
+    const unavailable = `0x${'cd'.repeat(32)}`;
+    published = [event('DataPublished', 9, 0, unavailable), event('DataPublished', 10, 0, DATA_A)];
+    retracted = [];
+    finalizedThrough = '10';
+    const store = new MemoryFoldStore();
+    const first = await loadVolunteerDiscovery(machinery(store), [STATEMENT], { contentResolver: resolver });
+    assert.equal(first.length, 1);
+    assert.ok(resolved.includes(unavailable));
+
+    resolved.length = 0;
+    const second = await loadVolunteerDiscovery(machinery(store), [STATEMENT], { contentResolver: resolver });
+    assert.equal(second.length, 1);
+    assert.ok(resolved.includes(unavailable));
+  });
+
   it('matches a from-scratch fold after a boundary block and drops a version mismatch', async () => {
     installFetch();
     published = [event('DataPublished', 10, 0, DATA_A)];
