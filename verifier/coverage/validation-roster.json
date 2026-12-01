@@ -119,9 +119,11 @@
         "release-candidate",
         "full-launch"
       ],
-      "coverageMode": "report-attestation",
+      "coverageMode": "mixed",
       "checkIds": [
-        "review.security.contracts"
+        "review.security.contracts",
+        "review.security.contract-audit",
+        "review.security.contract-intent"
       ],
       "exclusions": [],
       "freshnessDays": 30,

@@ -1,0 +1,44 @@
+{
+  "id": "known-bad.bytecode-match",
+  "description": "Proves testnet.bytecode-match fails when runtime bytecode differs outside immutable placeholder slots.",
+  "expense": {
+    "llm": "none",
+    "estimatedSeconds": 2
+  },
+  "trigger": {
+    "type": "cron",
+    "everyMinutes": 720
+  },
+  "retention": {
+    "keep": 5,
+    "keepDays": 30
+  },
+  "command": [
+    "node",
+    "checks/known-bad/expect-bad-result.mjs"
+  ],
+  "inputs": [
+    {
+      "kind": "params",
+      "data": {
+        "label": "testnet.bytecode-match known-bad fixture",
+        "targetScript": "checks/testnet/bytecode-match.mjs",
+        "expectedStatuses": ["fail"],
+        "targetInputs": [
+          {
+            "kind": "params",
+            "data": {
+              "fixture": {
+                "artifact": "0xaabb",
+                "onChain": "0xccdd"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "timeoutMs": 30000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
+}

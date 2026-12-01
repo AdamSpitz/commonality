@@ -69,7 +69,7 @@
   "changeRules": [
     { "paths": ["fake-data-generation/", "scripts/generate-", "scripts/seed"], "checks": ["automated.seed-implication-regression", "automated.indexer-integrity-canaries", "operations.indexer-lag", "operations.seeded-stack-latency", "stack.user-journeys"] },
     { "paths": ["indexer/"], "checks": ["automated.indexer-integrity-canaries", "automated.integration-tests", "operations.indexer-lag", "stack.user-journeys"] },
-    { "paths": ["hardhat/", "contracts/"], "checks": ["automated.hardhat-contracts", "review.security.slither", "security.contract-invariants", "stack.user-journeys", "testnet.onchain-to-indexer"] },
+    { "paths": ["hardhat/", "contracts/"], "checks": ["automated.hardhat-contracts", "review.security.slither", "review.security.contract-audit", "review.security.contract-intent", "security.contract-invariants", "testnet.bytecode-match", "stack.user-journeys", "testnet.onchain-to-indexer"] },
     { "paths": ["sdk/"], "checks": ["automated.test-full-sdk", "automated.integration-tests", "stack.user-journeys"] },
     { "paths": ["ui/"], "checks": ["automated.build", "automated.test-fast", "review.page-links", "stack.user-journeys"] },
     { "paths": ["docs/", "specs/", "workflow/", "README.md", "focus.md"], "checks": ["review.docs-broken-refs"] },

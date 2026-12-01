@@ -25,11 +25,15 @@
       "checkIds": [
         "automated.hardhat-contracts",
         "review.security.slither",
+        "review.security.contract-audit",
+        "review.security.contract-intent",
         "review.security.contracts",
+        "security.contract-invariants",
+        "testnet.bytecode-match",
         "automated.test-fast",
         "automated.test-full"
       ],
-      "notes": "Hardhat/README.md records the broad contract suite coverage. automated.hardhat-contracts exposes the full Hardhat suite directly, review.security.slither exposes deterministic Slither findings, and review.security.contracts remains the manual/security-review backstop for deciding whether a newly identified path needs more tests."
+      "notes": "Hardhat/README.md records the broad contract suite coverage. automated.hardhat-contracts exposes the full Hardhat suite directly. review.security.slither is pinned and requires two agreeing runs. review.security.contract-audit is the spec-aware LLM audit. review.security.contract-intent infers author intent from the contracts alone. review.security.contracts remains the human attestation, not a substitute for the audit. testnet.bytecode-match compares deployed runtime code to this tree."
     },
     {
       "id": "sdk-data-aggregation",

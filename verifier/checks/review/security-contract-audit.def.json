@@ -1,0 +1,35 @@
+{
+  "id": "review.security.contract-audit",
+  "description": "Hostile LLM audit of the Solidity contracts and their accounting specs. High-severity findings fail; any other finding is uncertain. This is not the human attestation.",
+  "expense": {
+    "llm": "expensive",
+    "estimatedSeconds": 900
+  },
+  "cost": "llm",
+  "trigger": {
+    "type": "manual"
+  },
+  "retention": {
+    "keep": 3,
+    "keepDays": 90
+  },
+  "command": [
+    "node",
+    "checks/review/security-contract-audit.mjs"
+  ],
+  "inputs": [
+    {
+      "kind": "params",
+      "data": {
+        "commandTimeoutMs": 840000,
+        "taskKind": "big-picture-thinking"
+      }
+    }
+  ],
+  "timeoutMs": 900000,
+  "display": {
+    "preferredArtifact": "report.md"
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "founder"
+}

@@ -114,10 +114,10 @@ Remaining:
 
 ### 7. Deepen security invariants as new objective properties emerge
 
-The current security facet has Slither plus focused Hardhat invariant/regression coverage. Remaining work is not a known hole so much as ongoing hardening:
+The security facet now has pinned double-run Slither, `security.contract-invariants` (including a seeded conservation fuzz), `known-bad.contract-invariants`, `review.security.contract-audit` (hostile LLM audit; the human attestation stays separate), and `testnet.bytecode-match` (deployed runtime code versus this tree, metadata stripped). Remaining work is not a known hole so much as ongoing hardening:
 
-- Add contract-specific property tests when an invariant can be stated objectively.
-- Add a compact known-bad fixture for `security.contract-invariants` if/when a broken-contract fixture can be kept small and cheap.
+- Add another seeded property when a new invariant can be stated objectively. This is still Hardhat, not Foundry: the repo's contract suite is Hardhat, and a second compiler toolchain would not run in the existing gate.
+- Re-seed `AccountingConservationFuzz` when the accounting surface changes.
 
 ### 8. Gate on every signal the static scans already collect
 
@@ -129,21 +129,7 @@ Remaining: when another static scan grows a new finding column, gate on it from 
 
 ### 9. Make `review.security.slither` deterministic
 
-**Why it matters:** on 2026-07-27 the check returned `pass` seven times (15:59–16:02) and `uncertain` twice (16:03) against an identical tree with no commits in between. A security gate that returns different answers for the same input teaches people to ignore it, and `uncertain` on a required child is enough to hold `validation.pr` off green — so the flapping is load-bearing, not cosmetic.
-
-Diagnosis: the two `uncertain` runs recorded 15 detector results, the passing runs 14 — the same 14 plus one extra `reentrancy-no-eth` on `MultiERC1155AssuranceContract.donateNormallyERC1155`. So this is not a partial compile returning less; Slither's cross-function reentrancy pass intermittently surfaces one *additional* finding. That specific finding was a false positive (the function is `nonReentrant`, and the basis it never records is exactly the surface the detector worries about) and is now suppressed at `hardhat/contracts/individual-projects/AssuranceContracts.sol:224`, matching the existing precedent at `DelegatableNotes.sol:622`. **The suppression removed this instance; it did not fix the nondeterminism.** The next intermittent finding will flap the same way.
-
-`checks/review/security-slither.mjs` is a faithful wrapper and is not itself the source — it maps impact to status with no judgment, which is the right design. The nondeterminism is inside `slither` itself.
-
-Worth trying, cheapest first:
-- Pin the Slither version (it is currently whatever is on `PATH`, which is neither recorded in the result nor reproducible across machines). Record the resolved version in `findings` either way, so a future flap can be attributed.
-- Run the analysis twice and treat disagreement between the runs as its own distinct status, rather than letting whichever run happened to execute define the answer. This surfaces flakiness instead of hiding it, at roughly double the runtime (~1 min/run).
-- If the flapping is confined to `reentrancy-no-eth`, consider gating that one detector on agreement across runs while leaving the rest single-run.
-
-Acceptance criteria:
-- Ten consecutive runs against an unchanged tree return the same status.
-- The resolved Slither version appears in the check's `findings`.
-- A deliberately introduced Medium-impact finding still gates (add a `known-bad.*` fixture if the retry logic gets non-trivial, so the retry cannot silently swallow real findings).
+Done: the check pins Slither `0.11.6`, records the resolved version, and runs the analysis twice. Disagreement is `uncertain`, not whichever run finished. That is the response to the 2026-07-27 flap, where the same tree returned 14 detectors and then 15. `known-bad.security-slither` covers an agreed High finding and a disagreeing pair. A future Slither upgrade has to change `expectedVersion` on purpose.
 
 ## P3 — Tuning and trust-over-time follow-ups
 

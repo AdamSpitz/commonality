@@ -28,6 +28,29 @@
       "data": {
         "label": "review.security.slither known-bad fixture",
         "targetScript": "checks/review/security-slither.mjs",
+        "cases": [
+          {
+            "label": "agreed high-impact fixture fails",
+            "expectedStatuses": ["fail"]
+          },
+          {
+            "label": "disagreeing runs are not a pass",
+            "expectedStatuses": ["uncertain"],
+            "targetInputs": [
+              {
+                "kind": "params",
+                "data": {
+                  "failOnImpacts": ["High"],
+                  "uncertainOnImpacts": ["Medium"],
+                  "fixtureRuns": [
+                    "{\"success\":true,\"results\":{\"detectors\":[{\"check\":\"reentrancy-eth\",\"impact\":\"High\",\"confidence\":\"Medium\",\"description\":\"a\"}]}}",
+                    "{\"success\":true,\"results\":{\"detectors\":[]}}"
+                  ]
+                }
+              }
+            ]
+          }
+        ],
         "expectedStatuses": [
           "fail"
         ],

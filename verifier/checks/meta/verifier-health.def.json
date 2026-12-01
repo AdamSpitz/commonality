@@ -227,6 +227,16 @@
     },
     {
       "kind": "check",
+      "id": "known-bad.contract-invariants",
+      "role": "known-bad"
+    },
+    {
+      "kind": "check",
+      "id": "known-bad.bytecode-match",
+      "role": "known-bad"
+    },
+    {
+      "kind": "check",
       "id": "known-bad.report-currency",
       "role": "known-bad"
     },
