@@ -40,5 +40,7 @@
   "timeoutMs": 330000,
   "display": {
     "preferredArtifact": "slither.md"
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

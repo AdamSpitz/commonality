@@ -1,6 +1,6 @@
 {
   "id": "product.manual-attestations",
-  "description": "Product subfacet: manual/QA product attestations and synthesis reports. Intermediate rollup keeps manual evidence separate from live LLM product-judgment leaves and gives changed attestation reports a short refresh path to facet.product and root.",
+  "description": "Product subfacet: manual/QA product attestations and synthesis reports. Intermediate rollup keeps manual evidence separate from live LLM product-judgment leaves and gives changed attestation reports a short refresh path to facet.product.",
   "trigger": {
     "type": "onInputChange",
     "debounceMinutes": 1
@@ -53,5 +53,7 @@
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

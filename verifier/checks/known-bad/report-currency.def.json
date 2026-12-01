@@ -17,5 +17,7 @@
     "node",
     "checks/known-bad/report-currency.mjs"
   ],
-  "timeoutMs": 60000
+  "timeoutMs": 60000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

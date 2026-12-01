@@ -33,8 +33,8 @@ emit(async () => {
     freshness: params.freshness ?? null,
     counts,
     classification,
-    // Propagate the salient child findings upward so a parent (ultimately root)
-    // can name what is wrong, not just which child is red.
+    // Propagate the salient child findings upward so a parent can name what is
+    // wrong, not just which child is red.
     topFindings: collectTopFindings(workers),
     children: workers.map(childSummary),
     ...(advisoryWorkers.length > 0

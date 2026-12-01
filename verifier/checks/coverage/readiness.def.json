@@ -27,5 +27,7 @@
   "timeoutMs": 30000,
   "display": {
     "preferredArtifact": "readiness.md"
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

@@ -39,5 +39,7 @@
       }
     }
   ],
-  "timeoutMs": 240000
+  "timeoutMs": 240000,
+  "subsystem": "cause-boards",
+  "briefing": "none"
 }

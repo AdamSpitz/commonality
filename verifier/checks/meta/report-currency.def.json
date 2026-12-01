@@ -152,5 +152,7 @@
   "timeoutMs": 600000,
   "display": {
     "preferredArtifact": "report-currency.md"
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "narrow"
 }

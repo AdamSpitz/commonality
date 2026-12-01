@@ -30,7 +30,7 @@ The dashboard is organized by **concern facet**, not by confidence tier. There a
 - `facet.product` — is it compelling and usable?
 - `facet.security` — is the on-chain surface sound?
 
-`root` ("is this ready to deploy?") rolls up all four plus `meta.verifier-health`; any red facet makes `root` red. The point of faceting is **isolation**: while working on functionality you watch `facet.functionality` (or the fast `validation.pr` loop), and broken docs/product/security live in *other* facets that can't turn it red.
+There is no apex. The point of faceting is **isolation**: while working on functionality you watch `facet.functionality` (or the fast `validation.pr` loop), and broken docs/product/security live in *other* facets. `meta.verifier-health` is a sibling concern, not a parent that turns the project red.
 
 The old confidence-tier supervisors (`validation.light-confidence`, `validation.release-candidate`, `validation.full-launch`) were retired. Their tier vocabulary survives only as **readiness planning labels** (`targetConfidence` in `coverage/testing-plan-items.json`, `requiredPasses` in `coverage/validation-roster.json`) answering "before which milestone must this gap be fixed," independently of dashboard topology.
 
@@ -81,8 +81,8 @@ Use a manual validation pass when conventional tests pass but we still need inte
 ## Operating model: refreshes, staleness, the dashboard
 
 - Leaf checks read the live project/system. Cheap leaves should use `cron`; expensive/manual/LLM leaves are intentionally `manual` unless their definition says otherwise.
-- Deterministic inner nodes use `onInputChange` — they rerun automatically when a child result changes while `verifier-scheduler` is running. `root` is `onInputChange` too, so the **rollup** follows refreshed facets; the narrative LLM is skipped unless `COMMONALITY_VERIFIER_ALLOW_LLM=1` (set by `verifier:root`). Without the scheduler, `onInputChange` does not fire on its own; a manual `verifier-run <id>` still updates descendants' inputs for the next run.
+- Deterministic inner nodes use `onInputChange` — they rerun automatically when a child result changes while `verifier-scheduler` is running. Without the scheduler, `onInputChange` does not fire on its own; a manual `verifier-run <id>` still updates that check.
 - Age is not a status. The tree colors the age label from measured (or estimated) rerun cost. Supervisors do not turn an old pass into `uncertain` just because a clock expired.
-- `meta.report-currency` is a **manual legacy heuristic**. It is not a root input and only runs explicitly through `verifier:currency:heuristic`. The intent-based operator uses deterministic path rules, the dirty tree, and per-check baselines instead.
+- `meta.report-currency` is a **manual legacy heuristic**. It is not a facet input and only runs explicitly through `verifier:currency:heuristic`. The intent-based operator uses deterministic path rules, the dirty tree, and per-check baselines instead.
 - Standing LLM-judgment leaves call `pi` with `xai` or `opencode-go` only (`verifier/llm-routing.json`). A chat session can supply the JSON envelope via `npm run verifier:llm -- <id> --response-file …` and that stored Result is as real as a `pi` run.
 - `meta.liveness` runs every 30 minutes and warns when scheduled checks have gone silent or overdue.

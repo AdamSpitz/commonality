@@ -1,6 +1,6 @@
 {
   "id": "quality.circular-deps",
-  "description": "Advisory code-structure report: scans each TypeScript workspace's src/ for circular import cycles with madge. Cycles are a real layering smell (e.g. a -core lib importing a service) but do not gate — this check is wired into facet.functionality as advisory and never turns it red. Fix cycles or, if deliberate, note why. See specs/decisions/0002-code-quality-metrics.md.",
+  "description": "Advisory code-structure report: scans each TypeScript workspace's src/ for circular import cycles with madge. Cycles are a real layering smell (e.g. a -core lib importing a service) but do not gate \u2014 this check is wired into facet.functionality as advisory and never turns it red. Fix cycles or, if deliberate, note why. See specs/decisions/0002-code-quality-metrics.md.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -17,5 +17,7 @@
     "node",
     "checks/quality/circular-deps.mjs"
   ],
-  "timeoutMs": 180000
+  "timeoutMs": 180000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

@@ -78,5 +78,7 @@
   "timeoutMs": 1800000,
   "display": {
     "preferredArtifact": "local-stack-health.md"
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

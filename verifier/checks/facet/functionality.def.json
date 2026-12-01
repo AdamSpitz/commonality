@@ -68,5 +68,7 @@
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

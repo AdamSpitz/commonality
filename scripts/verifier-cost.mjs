@@ -13,7 +13,7 @@
 //
 // Detection is static: we resolve each check's command to its entry .mjs, walk
 // the local import graph, and see whether the closure reaches the LLM libs
-// (lib/llm-judgment.mjs, lib/narrative.mjs) or spawns `pi`. Exploration is
+// (lib/llm-judgment.mjs) or spawns `pi`. Exploration is
 // detected from `explore: true` call sites / the explorationBriefing helper.
 //
 // Beyond the static tier, each LLM check now records the token/cost usage pi
@@ -36,7 +36,7 @@ const workspace = process.env.VERIFIER_WORKSPACE ?? "verifier";
 const checksDir = path.join(root, workspace, "checks");
 const resultsDir = path.join(root, workspace, "results");
 
-const LLM_LIBS = ["llm-judgment.mjs", "narrative.mjs"];
+const LLM_LIBS = ["llm-judgment.mjs"];
 
 // The harness's declarative cost field (Definition.cost) that a derived tier maps
 // to: any LLM tier is an expensive "llm", everything else is "cheap".

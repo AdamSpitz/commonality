@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "dimensions": {
+    "subsystem": [
+      "statements",
+      "fundable-projects",
+      "cause-boards",
+      "content-funding",
+      "bridges",
+      "cross-cutting"
+    ],
+    "briefing": ["none", "narrow", "founder"]
+  },
+  "notes": "Required on every check definition. subsystem is the product area the check is about. briefing is how much project understanding a run needs: none = conventional script or mechanical rollup, narrow = bounded prompt, founder = read the project and judge. Id prefixes already say code-kind and check-kind; do not duplicate those here."
+}

@@ -84,14 +84,11 @@ async function collectReviewInputs(params) {
     });
   }
 
-  const rootResult = await latestResultFile("root");
-  if (rootResult) {
-    files.push({
-      relativePath: path.relative(process.env.VERIFIER_WORKSPACE ?? process.cwd(), rootResult),
-      content: await readBoundedFile(rootResult, maxFileChars)
-    });
-  } else {
-    files.push({ relativePath: "results/root/<latest>", missing: true });
+  for (const id of ["facet.functionality", "facet.docs", "facet.product", "facet.security", "meta.verifier-health"]) {
+    const resultFile = await latestResultFile(id);
+    files.push(resultFile
+      ? { relativePath: path.relative(process.env.VERIFIER_WORKSPACE ?? process.cwd(), resultFile), content: await readBoundedFile(resultFile, maxFileChars) }
+      : { relativePath: `results/${id}/<latest>`, missing: true });
   }
 
   return files;

@@ -11,7 +11,7 @@ Current behavior is documented in [`README.md`](./README.md) and the actual `*.d
 This file tracks only the second of these:
 
 1. **Getting the project ready to launch** — "does the thing actually work, is it compelling, are the docs coherent, is the on-chain surface sound?" **This is not enumerated here.** The verifier's own outputs are what drive it:
-   - the `root` dashboard and the four facets (`facet.functionality`, `facet.docs`, `facet.product`, `facet.security`);
+   - the four facets (`facet.functionality`, `facet.docs`, `facet.product`, `facet.security`) and `npm run verifier:stand`;
    - `coverage.readiness` → the generated `readiness.md` (what remains before release-candidate / full-launch, grouped by target tier);
    - the QA-synthesis report-attestation checks;
    - the advisory/gating LLM findings (docs coherence, landing compellingness, workflow clarity).
@@ -22,7 +22,7 @@ This file tracks only the second of these:
 
 ## Current state
 
-The verifier is structurally mature. The faceted gating dashboard is live: `root` rolls up `facet.functionality`, `facet.docs`, `facet.product`, `facet.security`, and `meta.verifier-health`. The fast PR loop, docs broken-reference scan, dependency audit, Slither, contract-invariant leg, report currency, liveness/freshness, flakiness/degradation detection, coverage maps, exploration-mode LLM judgment leaves, and many `known-bad.*` verifier-of-verifier fixtures are all wired.
+The verifier is structurally mature. The faceted dashboard is live: `facet.functionality`, `facet.docs`, `facet.product`, `facet.security`, and `meta.verifier-health`, with no apex rollup. The fast PR loop, docs broken-reference scan, dependency audit, Slither, contract-invariant leg, report currency, liveness/freshness, flakiness/degradation detection, coverage maps, exploration-mode LLM judgment leaves, and many `known-bad.*` verifier-of-verifier fixtures are all wired.
 
 That means most remaining verifier work is not about inventing the architecture. It is about making the strongest evidence **regular, live, and user-journey-shaped**. The biggest trust gap is still that the checks most directly proving "the product boots, writes, indexes, and reads back" are guarded/manual and do not yet have an installed cadence.
 

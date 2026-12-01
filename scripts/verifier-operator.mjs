@@ -300,8 +300,12 @@ async function view(args, policy, defs) {
     return;
   }
   if (name === "all-checks") {
-    const checks = [...defs.keys()];
-    console.log(JSON.stringify({ checks: ["root"], presentation: await viewPresentation(checks, defs, policy), summary: "Complete evidence DAG" }));
+    const parented = new Set();
+    for (const def of defs.values()) {
+      for (const input of def.inputs ?? []) if (input.kind === "check") parented.add(input.id);
+    }
+    const checks = [...defs.keys()].filter((id) => !parented.has(id)).sort();
+    console.log(JSON.stringify({ checks, presentation: await viewPresentation(checks, defs, policy), summary: "Complete evidence DAG" }));
     return;
   }
   throw new Error(`Unknown view '${name}'`);

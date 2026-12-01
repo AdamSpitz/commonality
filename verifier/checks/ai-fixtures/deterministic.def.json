@@ -112,5 +112,7 @@
       }
     }
   ],
-  "timeoutMs": 180000
+  "timeoutMs": 180000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

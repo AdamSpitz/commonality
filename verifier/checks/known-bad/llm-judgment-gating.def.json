@@ -17,5 +17,7 @@
     "node",
     "checks/known-bad/llm-judgment-gating.mjs"
   ],
-  "timeoutMs": 60000
+  "timeoutMs": 60000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

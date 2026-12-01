@@ -113,14 +113,15 @@ The script refuses to run if the funder cannot cover the per-wallet transfers, e
 
 The verifier CLI is installed by this repository's normal `npm install` as the `@adamspitz/verifier` dev dependency. Run verifier commands through the npm scripts or with `npx verifier-run`; see [harness setup](../verifier/HOW-TO-RUN-IT.md#harness-setup) if the CLI is unavailable.
 
-Before changing public testnet state, refresh the verifier checks you intend to claim for this milestone, then refresh the root dashboard:
+Before changing public testnet state, preview the campaign and refresh the checks you intend to claim:
 
 ```bash
+npm run verifier:prepare -- release-candidate
 verifier-run automated.test-full
 COMMONALITY_VERIFIER_ALLOW_E2E_STACK=1 verifier-run artifact.ipfs-domain-smoke
 COMMONALITY_VERIFIER_ALLOW_DESTRUCTIVE=1 verifier-run stack.fresh-seeded
 COMMONALITY_VERIFIER_ALLOW_RESTART=1 verifier-run stack.restart-consistency
-npm run verifier:root
+npm run verifier:stand -- --all
 ```
 
 The old `verifier:release-candidate` supervisor has been retired; release-candidate is now a readiness label over the specific checks above plus any relevant manual/LLM reports.
@@ -338,7 +339,7 @@ COMMONALITY_VERIFIER_ENABLE_TESTNET_SMOKE=1 \
   COMMONALITY_TESTNET_GRAPHQL_URL=https://... \
   COMMONALITY_TESTNET_APP_URL=https://alignment.testnet.commonality.works \
   verifier-run env.testnet-smoke
-npm run verifier:root
+npm run verifier:stand -- --all
 ```
 
 Supported testnet host slugs: `commonality` (default), `lazygiving`, `alignment`, `tally`, `content-funding`, `civility`, `common-sense-majority`, `conceptspace`. (`deploy-testnet.sh` still maps `lazygiving` to the UI build's legacy `lazyGiving` domain internally.)
@@ -518,14 +519,14 @@ Builds, pins, and publishes new IPNS revisions for all UIs. No ENS or DNS change
 
 ## Pre-mainnet checklist
 
-Do not deploy to mainnet until all of these are checked. As a final workflow gate, refresh the relevant release-candidate/testnet checks, write the final QA synthesis report, then run:
+Do not deploy to mainnet until all of these are checked. As a final workflow gate, refresh the relevant release-candidate/testnet checks, write the final QA synthesis report, then read stored evidence:
 
 ```bash
-npm run verifier:root
-npm run verifier:state
+npm run verifier:prepare -- full-launch
+npm run verifier:stand -- --all
 ```
 
-The old `verifier:full-launch` supervisor has been retired; do not interpret an `uncertain` `root` result as approval. It means the verifier is missing fresh evidence or a human/LLM sign-off.
+The old `verifier:full-launch` supervisor and the `root` apex have been retired. A missing or stale facet is not approval.
 
 ### Security
 

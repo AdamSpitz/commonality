@@ -36,5 +36,7 @@
       }
     }
   ],
-  "timeoutMs": 210000
+  "timeoutMs": 210000,
+  "subsystem": "fundable-projects",
+  "briefing": "none"
 }

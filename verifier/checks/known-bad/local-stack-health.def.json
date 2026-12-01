@@ -17,5 +17,7 @@
     "node",
     "checks/known-bad/local-stack-health.mjs"
   ],
-  "timeoutMs": 30000
+  "timeoutMs": 30000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

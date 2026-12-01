@@ -227,11 +227,6 @@
     },
     {
       "kind": "check",
-      "id": "known-bad.report",
-      "role": "known-bad"
-    },
-    {
-      "kind": "check",
       "id": "known-bad.report-currency",
       "role": "known-bad"
     },
@@ -269,5 +264,7 @@
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }
