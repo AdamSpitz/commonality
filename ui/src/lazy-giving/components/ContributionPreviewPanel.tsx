@@ -56,7 +56,7 @@ export function ContributionPreviewPanel({ tokens, tokenImages = {}, tokenLabels
       )}
 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Connect your wallet to give to this project.
+        Log in to give to this project.
       </Typography>
       <WalletButton />
     </Paper>

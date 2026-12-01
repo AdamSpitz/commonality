@@ -329,7 +329,7 @@ export function DepositPage() {
         </Typography>
         <Paper sx={{ p: 4, textAlign: 'center' }}>
           <Typography variant="body1" color="text.secondary">
-            Connect your wallet to add delegated funds.
+            Log in to add delegated funds.
           </Typography>
         </Paper>
       </Box>

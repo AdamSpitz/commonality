@@ -4,17 +4,17 @@ import {
   type DisplayableDocument,
 } from '../displayable-documents/displayable-document.js';
 import type { PublishedDataCid } from '../published-data/index.js';
-import { assertWorkSlug } from './names.js';
+import { assertProjectRequestSlug } from './names.js';
 
-export const WORK_RECORD_SCHEMA = 1 as const;
+export const PROJECT_REQUEST_SCHEMA = 1 as const;
 
-export type WorkRecordKind =
-  | 'commonality.work-request'
-  | 'commonality.work-offer'
-  | 'commonality.work-response'
-  | 'commonality.work-acceptance'
-  | 'commonality.work-decision'
-  | 'commonality.work-contribution-link';
+export type ProjectRequestRecordKind =
+  | 'commonality.project-request'
+  | 'commonality.funding-offer'
+  | 'commonality.project-response'
+  | 'commonality.provider-acceptance'
+  | 'commonality.funding-decision'
+  | 'commonality.contribution-link';
 
 export interface RequestBody {
   slug: string;
@@ -87,21 +87,21 @@ export interface ContributionLinkBody {
   previousCid: string | null;
 }
 
-export type WorkRecordBody =
-  | { kind: 'commonality.work-request'; body: RequestBody }
-  | { kind: 'commonality.work-offer'; body: OfferBody }
-  | { kind: 'commonality.work-response'; body: ResponseBody }
-  | { kind: 'commonality.work-acceptance'; body: AcceptanceBody }
-  | { kind: 'commonality.work-decision'; body: DecisionBody }
-  | { kind: 'commonality.work-contribution-link'; body: ContributionLinkBody };
+export type ProjectRequestRecordBody =
+  | { kind: 'commonality.project-request'; body: RequestBody }
+  | { kind: 'commonality.funding-offer'; body: OfferBody }
+  | { kind: 'commonality.project-response'; body: ResponseBody }
+  | { kind: 'commonality.provider-acceptance'; body: AcceptanceBody }
+  | { kind: 'commonality.funding-decision'; body: DecisionBody }
+  | { kind: 'commonality.contribution-link'; body: ContributionLinkBody };
 
 function lines(title: string, rows: Array<[string, string]>): string {
   const body = rows.filter(([, value]) => value.trim().length > 0).map(([label, value]) => `${label}: ${value}`);
   return [`# ${title}`, ...body].join('\n');
 }
 
-function extras(kind: WorkRecordKind, fields: Record<string, unknown>): Record<string, unknown> {
-  return { kind, schemaVersion: WORK_RECORD_SCHEMA, ...fields };
+function extras(kind: ProjectRequestRecordKind, fields: Record<string, unknown>): Record<string, unknown> {
+  return { kind, schemaVersion: PROJECT_REQUEST_SCHEMA, ...fields };
 }
 
 function cleanList(values: readonly string[]): string[] {
@@ -134,10 +134,10 @@ function requireChainId(value: number): number {
   return value;
 }
 
-export function buildWorkRequestDocument(input: RequestBody): DisplayableDocument {
+export function buildProjectRequestDocument(input: RequestBody): DisplayableDocument {
   const body: RequestBody = {
     ...input,
-    slug: assertWorkSlug(input.slug),
+    slug: assertProjectRequestSlug(input.slug),
     outcome: requireText(input.outcome, 'Outcome'),
     requirements: cleanList(input.requirements),
     participationLimits: cleanList(input.participationLimits),
@@ -148,7 +148,7 @@ export function buildWorkRequestDocument(input: RequestBody): DisplayableDocumen
   };
   return createDisplayableDocument({
     format: 'text/plain',
-    content: lines('Request for work', [
+    content: lines('Project request', [
       ['Outcome', body.outcome],
       ['Requirements', body.requirements.join('; ')],
       ['Participation limits', body.participationLimits.join('; ')],
@@ -156,14 +156,14 @@ export function buildWorkRequestDocument(input: RequestBody): DisplayableDocumen
       ['Response deadline', body.responseDeadline ?? ''],
     ]),
     references: body.statementCids.map((cid) => ({ cid, label: 'statement' })),
-    extras: extras('commonality.work-request', { ...body }),
+    extras: extras('commonality.project-request', { ...body }),
   });
 }
 
-export function buildWorkOfferDocument(input: OfferBody): DisplayableDocument {
+export function buildFundingOfferDocument(input: OfferBody): DisplayableDocument {
   const body: OfferBody = {
     ...input,
-    slug: assertWorkSlug(input.slug),
+    slug: assertProjectRequestSlug(input.slug),
     amount: requireAmount(input.amount),
     chainId: requireChainId(input.chainId),
     token: requireAddress(input.token, 'Token'),
@@ -185,14 +185,14 @@ export function buildWorkOfferDocument(input: OfferBody): DisplayableDocument {
       ['Backing note', body.backingNoteId ?? 'none'],
       ['Status', body.status],
     ]),
-    extras: extras('commonality.work-offer', { ...body }),
+    extras: extras('commonality.funding-offer', { ...body }),
   });
 }
 
-export function buildWorkResponseDocument(input: ResponseBody): DisplayableDocument {
+export function buildProjectResponseDocument(input: ResponseBody): DisplayableDocument {
   const body: ResponseBody = {
     ...input,
-    slug: assertWorkSlug(input.slug),
+    slug: assertProjectRequestSlug(input.slug),
     chainId: requireChainId(input.chainId),
     requestVersionCid: requireText(input.requestVersionCid, 'Request version'),
     projectAddress: requireAddress(input.projectAddress, 'Project'),
@@ -205,7 +205,7 @@ export function buildWorkResponseDocument(input: ResponseBody): DisplayableDocum
   if (body.workItemIds.length === 0) throw new Error('Name at least one work item.');
   return createDisplayableDocument({
     format: 'text/plain',
-    content: lines('Response to a request for work', [
+    content: lines('Response to a project request', [
       ['Request version', body.requestVersionCid],
       ['Project', body.projectAddress],
       ['Provider', body.providerAddress],
@@ -214,14 +214,14 @@ export function buildWorkResponseDocument(input: ResponseBody): DisplayableDocum
       ['Exceptions', body.exceptions],
       ['Capacity', body.capacity],
     ]),
-    extras: extras('commonality.work-response', { ...body }),
+    extras: extras('commonality.project-response', { ...body }),
   });
 }
 
-export function buildWorkAcceptanceDocument(input: AcceptanceBody): DisplayableDocument {
+export function buildProviderAcceptanceDocument(input: AcceptanceBody): DisplayableDocument {
   const body: AcceptanceBody = {
     ...input,
-    responseSlug: assertWorkSlug(input.responseSlug),
+    responseSlug: assertProjectRequestSlug(input.responseSlug),
     responseOwner: requireAddress(input.responseOwner, 'Response author'),
     responseVersionCid: requireText(input.responseVersionCid, 'Response version'),
     capacity: requireText(input.capacity, 'Capacity'),
@@ -233,15 +233,15 @@ export function buildWorkAcceptanceDocument(input: AcceptanceBody): DisplayableD
       ['Capacity', body.capacity],
       ['Undertaking', 'The provider accepts the named response and request version. This is not proof the work is done.'],
     ]),
-    extras: extras('commonality.work-acceptance', { ...body }),
+    extras: extras('commonality.provider-acceptance', { ...body }),
   });
 }
 
-export function buildWorkDecisionDocument(input: DecisionBody): DisplayableDocument {
+export function buildFundingDecisionDocument(input: DecisionBody): DisplayableDocument {
   const body: DecisionBody = {
     ...input,
-    offerSlug: assertWorkSlug(input.offerSlug),
-    responseSlug: assertWorkSlug(input.responseSlug),
+    offerSlug: assertProjectRequestSlug(input.offerSlug),
+    responseSlug: assertProjectRequestSlug(input.responseSlug),
     offerOwner: requireAddress(input.offerOwner, 'Offer author'),
     responseOwner: requireAddress(input.responseOwner, 'Response author'),
     offerVersionCid: requireText(input.offerVersionCid, 'Offer version'),
@@ -257,14 +257,14 @@ export function buildWorkDecisionDocument(input: DecisionBody): DisplayableDocum
       ['Explanation', body.explanation],
       ['Limit', 'Approval is not a payment. Decline is not a delivery judgment.'],
     ]),
-    extras: extras('commonality.work-decision', { ...body }),
+    extras: extras('commonality.funding-decision', { ...body }),
   });
 }
 
 export function buildContributionLinkDocument(input: ContributionLinkBody): DisplayableDocument {
   const body: ContributionLinkBody = {
     ...input,
-    slug: assertWorkSlug(input.slug),
+    slug: assertProjectRequestSlug(input.slug),
     chainId: requireChainId(input.chainId),
     offerVersionCid: requireText(input.offerVersionCid, 'Offer version'),
     responseVersionCid: requireText(input.responseVersionCid, 'Response version'),
@@ -284,11 +284,11 @@ export function buildContributionLinkDocument(input: ContributionLinkBody): Disp
       ['Amount', body.amount],
       ['Refund', body.refundTxHash ?? 'none'],
     ]),
-    extras: extras('commonality.work-contribution-link', { ...body }),
+    extras: extras('commonality.contribution-link', { ...body }),
   });
 }
 
-export function cidForWorkDocument(document: DisplayableDocument): PublishedDataCid {
+export function cidForProjectRequestDocument(document: DisplayableDocument): PublishedDataCid {
   return publishedDataCidForDocument(document);
 }
 
@@ -306,11 +306,11 @@ function stringList(record: Record<string, unknown>, key: string): string[] {
   return value.filter((item): item is string => typeof item === 'string');
 }
 
-export function parseWorkRecord(document: DisplayableDocument): WorkRecordBody | null {
+export function parseProjectRequestRecord(document: DisplayableDocument): ProjectRequestRecordBody | null {
   const record = asRecord(document.extras);
-  if (!record || record.schemaVersion !== WORK_RECORD_SCHEMA || typeof record.kind !== 'string') return null;
-  const kind = record.kind as WorkRecordKind;
-  if (kind === 'commonality.work-request') {
+  if (!record || record.schemaVersion !== PROJECT_REQUEST_SCHEMA || typeof record.kind !== 'string') return null;
+  const kind = record.kind as ProjectRequestRecordKind;
+  if (kind === 'commonality.project-request') {
     const outcome = stringField(record, 'outcome');
     const slug = stringField(record, 'slug');
     if (!outcome || !slug) return null;
@@ -328,7 +328,7 @@ export function parseWorkRecord(document: DisplayableDocument): WorkRecordBody |
       },
     };
   }
-  if (kind === 'commonality.work-offer') {
+  if (kind === 'commonality.funding-offer') {
     const slug = stringField(record, 'slug');
     const requestVersionCid = stringField(record, 'requestVersionCid');
     const amount = stringField(record, 'amount');
@@ -358,7 +358,7 @@ export function parseWorkRecord(document: DisplayableDocument): WorkRecordBody |
       },
     };
   }
-  if (kind === 'commonality.work-response') {
+  if (kind === 'commonality.project-response') {
     const slug = stringField(record, 'slug');
     const requestVersionCid = stringField(record, 'requestVersionCid');
     const projectAddress = stringField(record, 'projectAddress');
@@ -381,7 +381,7 @@ export function parseWorkRecord(document: DisplayableDocument): WorkRecordBody |
       },
     };
   }
-  if (kind === 'commonality.work-acceptance') {
+  if (kind === 'commonality.provider-acceptance') {
     const responseOwner = stringField(record, 'responseOwner');
     const responseSlug = stringField(record, 'responseSlug');
     const responseVersionCid = stringField(record, 'responseVersionCid');
@@ -398,7 +398,7 @@ export function parseWorkRecord(document: DisplayableDocument): WorkRecordBody |
       },
     };
   }
-  if (kind === 'commonality.work-decision') {
+  if (kind === 'commonality.funding-decision') {
     const outcome = stringField(record, 'outcome');
     if (outcome !== 'approve' && outcome !== 'decline') return null;
     const offerOwner = stringField(record, 'offerOwner');
@@ -423,7 +423,7 @@ export function parseWorkRecord(document: DisplayableDocument): WorkRecordBody |
       },
     };
   }
-  if (kind === 'commonality.work-contribution-link') {
+  if (kind === 'commonality.contribution-link') {
     const slug = stringField(record, 'slug');
     const txHash = stringField(record, 'txHash');
     const amount = stringField(record, 'amount');

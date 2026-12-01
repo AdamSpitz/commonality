@@ -1,3 +1,5 @@
+import { isFakeSkill } from './skillCatalog.js';
+
 export const CAMPAIGN_SCHEMA_VERSION = 'commonality-testnet-campaign-v1' as const;
 
 export type CampaignRole =
@@ -23,7 +25,10 @@ export type CampaignActionType =
   | 'deposit-note'
   | 'delegate-note'
   | 'revoke-delegation'
-  | 'spend-delegated-note';
+  | 'spend-delegated-note'
+  | 'pledge-work-skill'
+  | 'request-work-skill'
+  | 'publish-project-request';
 
 export interface CampaignStatementRef {
   collectionId: string;
@@ -62,6 +67,8 @@ export interface CampaignUserProfile {
   bio: string;
   favoriteCauseId: string;
   interests: string[];
+  /** Catalog skills this profile can offer. Omitted profiles get skills at plan time. */
+  skills?: string[];
   /** When set, replaces the persona's random cause draw. One to four ids, including favoriteCauseId. */
   causeIds?: string[];
   /** Another profiled user who should receive this user's delegated notes when they share a cause. */
@@ -261,6 +268,9 @@ function validatePersonas(manifest: CampaignManifestV1): void {
     }
     if (profile.spotlightOrder !== undefined && (!Number.isInteger(profile.spotlightOrder) || profile.spotlightOrder < 1)) {
       throw new Error(`invalid spotlightOrder for ${profile.userId}`);
+    }
+    if (profile.skills && (profile.skills.length === 0 || profile.skills.length > 5 || profile.skills.some((skill) => !isFakeSkill(skill)))) {
+      throw new Error(`invalid skills for ${profile.userId}`);
     }
   }
 }

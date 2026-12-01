@@ -1,4 +1,4 @@
-import { publishWorkRequest } from '@commonality/sdk/work-requests'
+import { publishProjectRequest } from '@commonality/sdk/project-requests'
 import { MutableRefUpdaterAbi, PublishedDataAbi } from '@commonality/sdk/abis'
 import { Button, Stack, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
@@ -7,7 +7,7 @@ import type { Abi } from 'viem'
 import { useAccount } from 'wagmi'
 import { useMachinery, useWriteClients } from '../../shared'
 
-export function NewWorkRequestPage() {
+export function NewProjectRequestPage() {
   const machinery = useMachinery()
   const clients = useWriteClients()
   const { address } = useAccount()
@@ -22,7 +22,7 @@ export function NewWorkRequestPage() {
 
   async function submit() {
     if (!clients || !address) {
-      setError('Connect a wallet to publish.')
+      setError('Log in to publish.')
       return
     }
     const publishedData = machinery.contractAddresses?.publishedData
@@ -34,7 +34,7 @@ export function NewWorkRequestPage() {
     setPending(true)
     setError(null)
     try {
-      await publishWorkRequest(clients, {
+      await publishProjectRequest(clients, {
         publishedData: { address: publishedData, abi: PublishedDataAbi as Abi },
         mutableRefUpdater: { address: mutableRefUpdater, abi: MutableRefUpdaterAbi as Abi },
       }, {
@@ -47,7 +47,7 @@ export function NewWorkRequestPage() {
         responseDeadline: deadline || null,
         previousCid: null,
       })
-      navigate(`/work/requests/${address.toLowerCase()}/${slug.trim().toLowerCase()}`)
+      navigate(`/project-requests/${address.toLowerCase()}/${slug.trim().toLowerCase()}`)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Publish failed.')
     } finally {
@@ -56,8 +56,8 @@ export function NewWorkRequestPage() {
   }
 
   return (
-    <Stack spacing={2} data-testid="new-work-request" sx={{ maxWidth: 640 }}>
-      <Typography variant="h6">Publish a request for work</Typography>
+    <Stack spacing={2} data-testid="new-project-request" sx={{ maxWidth: 640 }}>
+      <Typography variant="h6">Publish a project request</Typography>
       <Typography variant="body2" color="text.secondary">
         This publishes the outcome and requirements. It does not create a project or spend money.
         A later version does not change offers that named this version.
@@ -69,7 +69,7 @@ export function NewWorkRequestPage() {
       <TextField label="Response deadline (ISO time, optional)" value={deadline} onChange={(event) => setDeadline(event.target.value)} />
       {error && <Typography color="error">{error}</Typography>}
       <Button variant="contained" disabled={pending} onClick={() => void submit()}>Publish</Button>
-      <Button component={RouterLink} to="/work/requests" sx={{ px: 0, alignSelf: 'flex-start' }}>Cancel</Button>
+      <Button component={RouterLink} to="/project-requests" sx={{ px: 0, alignSelf: 'flex-start' }}>Cancel</Button>
     </Stack>
   )
 }

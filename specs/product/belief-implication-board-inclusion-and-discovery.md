@@ -68,8 +68,7 @@ The user's home page answers a third question:
 
 > Which fundable projects are worth showing to this particular person now?
 
-Today it is described as the union of the fundable-project boards for statements
-the user signed. That is simple, but local interests expose its limits.
+The candidate set is the explicit watch list on the personal board, not every statement signed. See [ui.md](./ui.md#users-home-page). Ranking inside that set is later; home does not use the formula below yet. Local interests still expose why a silent union was the wrong candidate set:
 
 Imagine someone in Durham who cares about crypto and local food systems. They
 may want to see:

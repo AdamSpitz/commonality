@@ -91,7 +91,7 @@ describe('MyRefsPage', () => {
     it('shows connect wallet prompt', () => {
       render(<MyRefsPage />)
       expect(screen.getByText('My Refs')).toBeInTheDocument()
-      expect(screen.getByText(/connect your wallet/i)).toBeInTheDocument()
+      expect(screen.getByText(/log in/i)).toBeInTheDocument()
     })
 
     it('does not show the create/update form', () => {

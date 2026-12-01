@@ -4,7 +4,7 @@ import { CID } from 'multiformats/cid';
 import { create as createDigest } from 'multiformats/hashes/digest';
 import { hexToBytes } from 'viem';
 import {
-  buildCidV1FromDigest, bytes32ToCid, cidToBytes32,
+  buildCidV1FromDigest, bytes32ToCid, cidToBytes32, legacyDagPbChainCidToRaw,
   normalizeCidV1, normalizeIpfsMetadataReference,
 } from './cid-types.js';
 import { publishedDataIdToCid, type PublishedDataId } from '../subsystems/published-data/index.js';
@@ -25,7 +25,13 @@ describe('chain-backed CID encoding', () => {
   });
 
   it('rejects dag-pb rather than silently losing the codec', () => {
-    assert.throws(() => cidToBytes32(dagPb), /raw codec/);
+    assert.throws(() => cidToBytes32(dagPb), /dag-pb \(0x70\)/);
+  });
+
+  it('rewrites only the legacy dag-pb display of a chain digest', () => {
+    assert.equal(legacyDagPbChainCidToRaw(dagPb), raw);
+    assert.equal(legacyDagPbChainCidToRaw(raw), null);
+    assert.equal(legacyDagPbChainCidToRaw(`${dagPb}aa`), null);
   });
 
   it('rejects malformed digests', () => {

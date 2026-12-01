@@ -19,6 +19,14 @@ vi.mock('../hooks/useUserStatements', () => ({
 vi.mock('../hooks/useAlignmentTrust', () => ({
   useAlignmentTrust,
 }))
+vi.mock('../hooks/useProjectRequestSummary', () => ({
+  useProjectRequestSummary: () => ({ count: 0, items: [] }),
+}))
+vi.mock('../hooks/useCauseMonthlyPledges', () => ({
+  useCauseMonthlyPledges: () => ({
+    loading: false, available: false, symbol: 'USDC', decimals: 6, connected: false, totalMonthly: 0n, personalMonthly: 0n,
+  }),
+}))
 
 vi.mock('@commonality/sdk/conceptspace', () => ({ getStatementWithContent }))
 vi.mock('@commonality/sdk/mutable-refs', () => ({
@@ -39,6 +47,7 @@ vi.mock('@ui/fundingportals', () => ({
       {statementCids.join(',')}
     </div>
   ),
+  VolunteerDiscoverySection: () => <div data-testid="volunteer-discovery" />,
 }))
 
 vi.mock('@ui/shared', () => ({
@@ -47,6 +56,7 @@ vi.mock('@ui/shared', () => ({
   useMachinery: () => ({}),
   useWriteClients: () => null,
   getRuntimeConfigValue: () => undefined,
+  getRuntimeConfig: () => ({}),
 }))
 
 vi.mock('./AlignmentTrustGate', () => ({
@@ -118,7 +128,7 @@ describe('YourDashboard', () => {
         <YourDashboard />
       </MemoryRouter>,
     )
-    expect(screen.getByText(/connect a wallet/i)).toBeInTheDocument()
+    expect(screen.getByText(/log in/i)).toBeInTheDocument()
     expect(screen.queryByTestId('fundable-projects')).toBeNull()
   })
 
@@ -139,7 +149,7 @@ describe('YourDashboard', () => {
     expect(screen.queryByTestId('fundable-projects')).toBeNull()
   })
 
-  it('defaults the board to all signed statements until one is saved', () => {
+  it('does not treat signed statements as a watch list', () => {
     useUserStatements.mockReturnValue({
       statements: [
         { cid: 'bafy1' },
@@ -155,10 +165,8 @@ describe('YourDashboard', () => {
         <YourDashboard />
       </MemoryRouter>,
     )
-    expect(screen.queryByTestId('funding-board-setup')).toBeNull()
-    expect(screen.getByText(/2 signed statements \(default\)/)).toBeInTheDocument()
-    expect(screen.getByTestId('fundable-projects')).toHaveTextContent('preview:3:/dashboard:bafy1,bafy2')
-    expect(screen.queryByRole('button', { name: 'Use all signed statements' })).toBeNull()
+    expect(screen.getByTestId('funding-board-setup')).toBeInTheDocument()
+    expect(screen.queryByTestId('fundable-projects')).toBeNull()
   })
 
   it('uses explicitly selected statement CIDs for the fundable-projects board', () => {

@@ -19,6 +19,6 @@ describe('volunteer discovery copy', () => {
       skill: 'grant writing',
       pledges: [record(WORK_PLEDGE_KIND)],
       requests: [record(WORK_REQUEST_KIND), record(WORK_REQUEST_KIND)],
-    })).toBe('2 requests for grant writing, 1 offer in your network')
+    })).toBe('2 skill requests for grant writing, 1 skill pledge in your network')
   })
 })

@@ -274,7 +274,7 @@ export function AlignmentAttestationsSection({ projectAddress, initialStatementC
             </Stack>
           ) : (
             <Button variant="outlined" size="small" disabled>
-              Connect wallet to vouch
+              Log in to vouch
             </Button>
           )}
         </Stack>

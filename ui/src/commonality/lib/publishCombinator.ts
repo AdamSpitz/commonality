@@ -66,7 +66,7 @@ export async function promoteViewToCombinator({
     throw new Error('Select at least two published statements to promote a combination.')
   }
   if (!writeClients) {
-    throw new Error('Wallet is not ready. Connect your wallet and try again.')
+    throw new Error('Please log in and try again.')
   }
 
   const reader = createDefaultDocumentReader(machinery)

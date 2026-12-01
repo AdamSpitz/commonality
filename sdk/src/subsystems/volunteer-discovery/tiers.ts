@@ -1,11 +1,11 @@
 /**
- * Two-tier display for work-pledges and work-requests.
+ * Two-tier display for skill pledges and skill requests.
  *
  * Tier one is the viewer's transitive trust network (or the operator seed, when
  * the viewer has none). The viewer is always in their own tier. Headline counts
  * use tier one only. See specs/product/volunteer-discovery.md.
  */
-import type { VolunteerDiscoveryRecord } from './documents.js';
+import { SKILL_PLEDGE_KIND, type VolunteerDiscoveryRecord } from './documents.js';
 
 export interface VolunteerDiscoveryTiers {
   inNetwork: VolunteerDiscoveryRecord[];
@@ -39,7 +39,7 @@ export function skillMatches(records: readonly VolunteerDiscoveryRecord[]): Skil
   const pledges = new Map<string, VolunteerDiscoveryRecord[]>();
   const requests = new Map<string, VolunteerDiscoveryRecord[]>();
   for (const record of records) {
-    const dest = record.kind === 'commonality.work-pledge' ? pledges : requests;
+    const dest = record.kind === SKILL_PLEDGE_KIND ? pledges : requests;
     for (const skill of record.skills) {
       const list = dest.get(skill) ?? [];
       list.push(record);

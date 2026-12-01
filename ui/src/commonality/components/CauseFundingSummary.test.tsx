@@ -44,7 +44,7 @@ describe('CauseFundingSummary', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByText('Connect a wallet to see your pledge.')).toBeInTheDocument()
+    expect(screen.getByText('Log in to see your pledge.')).toBeInTheDocument()
     expect(screen.getByTestId('connect-wallet-hint')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /connect/i })).toBeInTheDocument()
     pledges.connected = true

@@ -278,7 +278,7 @@ export function ExplorerPage() {
 
       {!address && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          Connect your wallet (top-right button) to sign cause statements and track what you believe.
+          Log in (top-right button) to sign cause statements and track what you believe.
         </Alert>
       )}
 
@@ -360,7 +360,7 @@ export function ExplorerPage() {
                       onClick={() => handleSign(entry.cid as IpfsCidV1)}
                       disabled={signingCid === entry.cid || !address}
                     >
-                      {!address ? 'Connect wallet to sign' : signingCid === entry.cid ? 'Signing...' : 'Sign'}
+                      {!address ? 'Log in to sign' : signingCid === entry.cid ? 'Signing...' : 'Sign'}
                     </Button>
                   )}
                   <Button

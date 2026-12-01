@@ -110,6 +110,9 @@ export function createCampaignSdkDerivedCheckProvider(input: {
     async getDerivedChecks(action): Promise<DerivedCheck[]> {
       switch (action.type) {
         case 'publish-statement':
+        case 'pledge-work-skill':
+        case 'request-work-skill':
+        case 'publish-project-request':
           // DataPublished has no independent SDK fold; its raw indexed event is
           // the authoritative publication check. Later actions query this CID.
           return [];

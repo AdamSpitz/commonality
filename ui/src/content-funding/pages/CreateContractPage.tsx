@@ -160,7 +160,7 @@ interface CreateContractPageProps {
 
 export function CreateContractPage({
   titlePrefix = 'Create Contract',
-  connectPrompt = 'Connect your wallet to create a content-funding contract.',
+  connectPrompt = 'Log in to create a content-funding contract.',
   contentItemsDescription = 'Add the content you want to fund. Each item will become a separate token type.',
   contractDetailsDescription = 'These details will be stored as a content-addressed document and associated with the contract.',
   createButtonLabel = 'Create Contract',

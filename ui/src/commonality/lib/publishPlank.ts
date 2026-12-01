@@ -39,7 +39,7 @@ export async function publishPlank({
     || getRuntimeConfigValue('VITE_PUBLISHED_DATA_CONTRACT_ADDRESS')) as `0x${string}` | undefined
 
   if (!writeClients) {
-    throw new Error('Wallet is not ready. Connect your wallet and try again.')
+    throw new Error('Please log in and try again.')
   }
   if (!beliefsAddress || !mutableRefAddress || !publishedDataAddress) {
     throw new Error('Statement contract addresses are missing. Redeploy Commonality to refresh config.json.')

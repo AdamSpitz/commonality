@@ -38,7 +38,8 @@ export function CauseFundingSummary({
         {...(href
           ? { component: RouterLink, to: href }
           : { component: 'div' })}
-        data-testid="cause-funding-summary"
+        id="pledged-money"
+      data-testid="cause-funding-summary"
         sx={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
       >
         <Typography variant="h6" sx={{ fontWeight: 700 }}>
@@ -64,7 +65,7 @@ export function CauseFundingSummary({
       {!connected && (
         <Box sx={{ mt: 1.25 }}>
           <ConnectWalletHint>
-            Connect a wallet to see your pledge.
+            Log in to see your pledge.
           </ConnectWalletHint>
         </Box>
       )}

@@ -867,7 +867,7 @@ export function MyRefsPage() {
         </Typography>
         <Paper sx={{ p: 4, textAlign: 'center' }}>
           <Typography variant="body1" color="text.secondary">
-            Connect your wallet to view and manage your mutable refs.
+            Log in to view and manage your mutable refs.
           </Typography>
         </Paper>
       </Box>

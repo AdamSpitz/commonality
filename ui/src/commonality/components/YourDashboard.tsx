@@ -1,9 +1,12 @@
 import { Alert, Box, Button, Checkbox, Chip, CircularProgress, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { getStatementWithContent } from '@commonality/sdk/conceptspace'
 import type { IpfsCidV1 } from '@commonality/sdk/utils'
 import { CauseBoard } from '@ui/fundingportals'
+import { BoardActivitySections } from './BoardActivitySections'
+import { CauseFundingSummary } from './CauseFundingSummary'
 import { TrustNetworkRefreshIndicator, useMachinery, useWriteClients } from '@ui/shared'
 import { AlignmentTrustGate } from './AlignmentTrustGate'
 import { ConnectWalletHint } from './ConnectWalletHint'
@@ -11,6 +14,7 @@ import { HeaderInfoTip } from '../../shared'
 import { StarterNetworkFilterCopy } from './StarterNetworkFilterNotice'
 import { useAlignmentTrust } from '../hooks/useAlignmentTrust'
 import { useUserStatements } from '../hooks/useUserStatements'
+import { openMoneyFilter } from '../lib/boardFocus'
 import {
   persistPersonalFundingBoard,
   readPersonalFundingBoard,
@@ -30,7 +34,16 @@ export function YourDashboard({
 }: {
   layout?: 'preview' | 'page'
 }) {
+  const [searchParams] = useSearchParams()
+  const focus = searchParams.get('focus')
   const { statements, loading, connected, error, refresh } = useUserStatements()
+  useEffect(() => {
+    if (layout === 'preview') return
+    if (focus !== 'pledges' && focus !== 'funding' && focus !== 'reimbursement') return
+    const id = focus === 'pledges' ? 'pledged-money' : 'fundable-projects'
+    const timer = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50)
+    return () => window.clearTimeout(timer)
+  }, [focus, layout])
   const { address } = useAccount()
   const writeClients = useWriteClients(address)
   const machinery = useMachinery()
@@ -51,10 +64,7 @@ export function YourDashboard({
     showInitialTrustLoad,
     trustError,
   } = useAlignmentTrust()
-  const signedCids = statements.map((statement) => statement.cid)
-  const usingSignedDefault = !board && signedCids.length > 0
-  const effectiveBoard = board ?? (usingSignedDefault ? { statementCids: signedCids } : null)
-  const statementCids = effectiveBoard?.statementCids ?? []
+  const statementCids = board?.statementCids ?? []
 
   useEffect(() => {
     const next = readPersonalFundingBoard(address)
@@ -88,7 +98,7 @@ export function YourDashboard({
   }, [address, machinery])
 
   const beginSetup = () => {
-    setSelectedCids(board?.statementCids ?? signedCids)
+    setSelectedCids(board?.statementCids ?? [])
     setGeography(board?.geographicWithin?.join(', ') ?? '')
     setEditing(true)
   }
@@ -163,16 +173,14 @@ export function YourDashboard({
         />
       </Stack>
 
-      {connected && !loading && !error && !editing && effectiveBoard && (
+      {connected && !loading && !error && !editing && board && (
         <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }} data-testid="funding-board-parameters">
           <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1.5}>
             <Box>
               <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>Board parameters</Typography>
               <Typography variant="body2" color="text.secondary">
-                {usingSignedDefault
-                  ? `${statementCids.length === 1 ? '1 signed statement' : `${statementCids.length} signed statements`} (default)`
-                  : `${statementCids.length === 1 ? '1 statement' : `${statementCids.length} statements`}`}
-                {effectiveBoard.geographicWithin?.length ? ` · ${effectiveBoard.geographicWithin.join(', ')}` : ' · Anywhere'}
+                {statementCids.length === 1 ? '1 statement' : `${statementCids.length} statements`}
+                {board.geographicWithin?.length ? ` · ${board.geographicWithin.join(', ')}` : ' · Anywhere'}
               </Typography>
             </Box>
             <Button onClick={() => beginSetup()} sx={{ alignSelf: { sm: 'center' } }}>Edit board</Button>
@@ -216,7 +224,7 @@ export function YourDashboard({
 
       {syncError && <Alert severity="warning" onClose={() => setSyncError(null)}>{syncError}</Alert>}
 
-      {connected && !loading && !error && (editing || !effectiveBoard) && (
+      {connected && !loading && !error && (editing || !board) && (
         <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2 }} data-testid="funding-board-setup">
           <Typography variant="h6" component="h2" sx={{ fontWeight: 750 }}>Set up your funding board</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
@@ -271,14 +279,14 @@ export function YourDashboard({
           <TextField fullWidth size="small" label="Geographic scope (optional)" value={geography} onChange={(event) => setGeography(event.target.value)} helperText="Specific to broad, separated by commas — for example Toronto, Ontario, Canada." />
           <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
             <Button variant="contained" onClick={saveBoard} disabled={selectedCids.length === 0}>Save board</Button>
-            {effectiveBoard && <Button onClick={() => setEditing(false)}>Cancel</Button>}
+            {board && <Button onClick={() => setEditing(false)}>Cancel</Button>}
           </Stack>
         </Paper>
       )}
 
       {!connected && (
         <ConnectWalletHint>
-          Connect a wallet to configure your personal funding board and see its fundable projects.
+          Log in to configure your personal funding board and see its fundable projects.
         </ConnectWalletHint>
       )}
 
@@ -318,8 +326,9 @@ export function YourDashboard({
           )}
           <CauseBoard
             statementCids={statementCids}
+            openFilter={openMoneyFilter(focus)}
             trustedAlignmentAttesters={trustedAlignmentAttesters}
-            inclusionRules={effectiveBoard?.geographicWithin?.length ? { geographic: { within: effectiveBoard.geographicWithin } } : undefined}
+            inclusionRules={board?.geographicWithin?.length ? { geographic: { within: board.geographicWithin } } : undefined}
             embedded
             surfaceTitle="Fundable Projects"
             projectLinks="local"
@@ -340,6 +349,15 @@ export function YourDashboard({
               )
             }
           />
+          {layout === 'page' && (
+            <>
+              <CauseFundingSummary statementCids={statementCids} />
+              <BoardActivitySections
+                statementCids={statementCids}
+                trustedAuthors={trustedAlignmentAttesters}
+              />
+            </>
+          )}
         </>
       )}
     </Stack>

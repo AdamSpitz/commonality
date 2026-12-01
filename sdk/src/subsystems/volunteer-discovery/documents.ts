@@ -1,5 +1,5 @@
 /**
- * Work-pledges and work-requests: a person offers a skill toward one statement,
+ * Skill pledges and skill requests: a person offers a skill toward one statement,
  * or asks for a skill toward one statement.
  *
  * These are their own published documents. They are not statement signatures,
@@ -13,15 +13,19 @@ import {
 } from '../displayable-documents/displayable-document.js';
 import type { PublishedDataCid } from '../published-data/index.js';
 
-export const WORK_PLEDGE_KIND = 'commonality.work-pledge';
-export const WORK_REQUEST_KIND = 'commonality.work-request-for-skill';
+export const SKILL_PLEDGE_KIND = 'commonality.skill-pledge';
+export const SKILL_REQUEST_KIND = 'commonality.skill-request';
+/** @deprecated Use SKILL_PLEDGE_KIND. */
+export const WORK_PLEDGE_KIND = SKILL_PLEDGE_KIND;
+/** @deprecated Use SKILL_REQUEST_KIND. */
+export const WORK_REQUEST_KIND = SKILL_REQUEST_KIND;
 export const VOLUNTEER_DISCOVERY_SCHEMA = 1 as const;
 
 const MAX_SKILLS = 5;
 const MAX_SKILL_LENGTH = 40;
 const MAX_NOTE_LENGTH = 280;
 
-export type VolunteerDiscoveryKind = typeof WORK_PLEDGE_KIND | typeof WORK_REQUEST_KIND;
+export type VolunteerDiscoveryKind = typeof SKILL_PLEDGE_KIND | typeof SKILL_REQUEST_KIND;
 
 export interface VolunteerDiscoveryBody {
   statementCid: string;
@@ -82,12 +86,12 @@ function build(kind: VolunteerDiscoveryKind, title: string, input: VolunteerDisc
   });
 }
 
-export function buildWorkPledgeDocument(input: VolunteerDiscoveryBody): DisplayableDocument {
-  return build(WORK_PLEDGE_KIND, 'Work-pledge', input);
+export function buildSkillPledgeDocument(input: VolunteerDiscoveryBody): DisplayableDocument {
+  return build(SKILL_PLEDGE_KIND, 'Skill pledge', input);
 }
 
-export function buildWorkSkillRequestDocument(input: VolunteerDiscoveryBody): DisplayableDocument {
-  return build(WORK_REQUEST_KIND, 'Work-request', input);
+export function buildSkillRequestDocument(input: VolunteerDiscoveryBody): DisplayableDocument {
+  return build(SKILL_REQUEST_KIND, 'Skill request', input);
 }
 
 export function cidForVolunteerDiscoveryDocument(document: DisplayableDocument): PublishedDataCid {
@@ -101,7 +105,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 export function parseVolunteerDiscoveryDocument(document: DisplayableDocument): Omit<VolunteerDiscoveryRecord, 'cid' | 'author'> | null {
   const record = asRecord(document.extras);
   if (!record || record.schemaVersion !== VOLUNTEER_DISCOVERY_SCHEMA) return null;
-  if (record.kind !== WORK_PLEDGE_KIND && record.kind !== WORK_REQUEST_KIND) return null;
+  if (record.kind !== SKILL_PLEDGE_KIND && record.kind !== SKILL_REQUEST_KIND) return null;
   if (typeof record.statementCid !== 'string' || !record.statementCid.trim()) return null;
   if (typeof record.note !== 'string' || !record.note.trim()) return null;
   if (!Array.isArray(record.skills)) return null;

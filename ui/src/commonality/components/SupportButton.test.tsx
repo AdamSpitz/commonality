@@ -82,7 +82,7 @@ describe('SupportButton', () => {
 
     render(<SupportButton statementCid={CID} />)
 
-    expect(screen.getByText(/connect a wallet to publicly sign/i)).toBeInTheDocument()
+    expect(screen.getByText(/log in to publicly sign/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /connect wallet/i })).toBeInTheDocument()
   })
 

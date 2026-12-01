@@ -1,10 +1,10 @@
-import { loadWorkRequestBoard, type WorkRequestBoard } from '@commonality/sdk/work-requests'
+import { loadProjectRequestBoard, type ProjectRequestBoard } from '@commonality/sdk/project-requests'
 import { useEffect, useState } from 'react'
 import { useMachinery } from '../../shared'
 
-export function useWorkRequests(): { board: WorkRequestBoard | null; loading: boolean; error: string | null; reload: () => void } {
+export function useProjectRequests(): { board: ProjectRequestBoard | null; loading: boolean; error: string | null; reload: () => void } {
   const machinery = useMachinery()
-  const [board, setBoard] = useState<WorkRequestBoard | null>(null)
+  const [board, setBoard] = useState<ProjectRequestBoard | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
@@ -12,7 +12,7 @@ export function useWorkRequests(): { board: WorkRequestBoard | null; loading: bo
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    loadWorkRequestBoard(machinery)
+    loadProjectRequestBoard(machinery)
       .then((next) => {
         if (!cancelled) {
           setBoard(next)
@@ -20,7 +20,7 @@ export function useWorkRequests(): { board: WorkRequestBoard | null; loading: bo
         }
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load requests for work.')
+        if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load project requests.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

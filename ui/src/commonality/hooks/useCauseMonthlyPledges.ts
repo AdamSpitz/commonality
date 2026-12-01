@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAccount } from 'wagmi'
 import { getStandingPledges } from '@commonality/sdk/delegation'
 import { getRuntimeConfig, useMachinery } from '../../shared'
@@ -25,11 +25,12 @@ export function useCauseMonthlyPledges(statementCids: string[]): CauseMonthlyPle
   const decimals = Number(config.VITE_PAYMENT_TOKEN_DECIMALS ?? '18')
   const available = Boolean(machinery.contractAddresses?.recurringPledges && paymentToken)
 
-  const [loading, setLoading] = useState(false)
   const [totalMonthly, setTotalMonthly] = useState(0n)
   const [personalMonthly, setPersonalMonthly] = useState(0n)
   const [byPlankCid, setByPlankCid] = useState<Map<string, bigint>>(() => new Map())
-  const hasResolvedRef = useRef(false)
+  const [resolvedKey, setResolvedKey] = useState<string | null>(null)
+  const fetchKey = available ? `${cidKey}\n${address ?? ''}` : ''
+  const loading = fetchKey !== '' && uniqueCids.length > 0 && resolvedKey !== fetchKey
 
   useEffect(() => {
     let cancelled = false
@@ -38,14 +39,13 @@ export function useCauseMonthlyPledges(statementCids: string[]): CauseMonthlyPle
       setTotalMonthly(0n)
       setPersonalMonthly(0n)
       setByPlankCid(new Map())
-      setLoading(false)
+      setResolvedKey(fetchKey)
       return () => { cancelled = true }
     }
 
     const cidSet = new Set(uniqueCids)
     const tokenLower = paymentToken!.toLowerCase()
     const ownerLower = address?.toLowerCase()
-    if (!hasResolvedRef.current) setLoading(true)
     void getStandingPledges(machinery)
       .then((pledges) => {
         if (cancelled) return
@@ -74,10 +74,7 @@ export function useCauseMonthlyPledges(statementCids: string[]): CauseMonthlyPle
         setByPlankCid(new Map())
       })
       .finally(() => {
-        if (!cancelled) {
-          hasResolvedRef.current = true
-          setLoading(false)
-        }
+        if (!cancelled) setResolvedKey(fetchKey)
       })
 
     return () => { cancelled = true }

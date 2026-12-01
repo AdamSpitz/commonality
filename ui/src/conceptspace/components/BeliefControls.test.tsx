@@ -38,7 +38,7 @@ describe('BeliefControls', () => {
       )
 
       expect(
-        screen.getByText(/connect your wallet to share your view/i),
+        screen.getByText(/log in to share your view/i),
       ).toBeInTheDocument()
     })
 

@@ -62,7 +62,10 @@ describe('claim ticket codes', () => {
     assert.equal(decoded.project, project);
     assert.equal(decoded.transitKey, transitKey);
     assert.equal(privateKeyToAddress(decoded.transitKey), privateKeyToAddress(transitKey));
-    assert.throws(() => decodeClaimTicketCode(`${code.slice(0, -1)}${code.endsWith('A') ? 'B' : 'A'}`));
+    // The last base64 character contains unused padding bits; mutate a full
+    // character so the decoded checksum changes for every generated key.
+    const changed = `${code.slice(0, -2)}${code.at(-2) === 'A' ? 'B' : 'A'}${code.at(-1)}`;
+    assert.throws(() => decodeClaimTicketCode(changed));
     assert.throws(() => decodeClaimTicketCode(code.replace('ct1:', 'seed ')));
   });
 });

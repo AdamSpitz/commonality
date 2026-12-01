@@ -10,7 +10,7 @@ import type { CampaignPlan } from '../campaignPlanner.js';
 
 const TX = `0x${'c'.repeat(64)}` as const;
 const ADDRESS = '0x00000000000000000000000000000000000000a1' as const;
-const CID = buildCidV1FromDigest(0x70, new Uint8Array(32).fill(3));
+const CID = buildCidV1FromDigest(0x55, new Uint8Array(32).fill(3));
 
 async function liveStackAvailable(): Promise<boolean> {
   try {

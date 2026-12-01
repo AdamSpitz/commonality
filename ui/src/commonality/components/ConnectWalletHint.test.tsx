@@ -8,9 +8,9 @@ vi.mock('../../shared/components/WalletButton', () => ({
 
 describe('ConnectWalletHint', () => {
   it('puts the message and connect action on one info row', () => {
-    render(<ConnectWalletHint>Connect a wallet to publicly sign this statement.</ConnectWalletHint>)
+    render(<ConnectWalletHint>Log in to publicly sign this statement.</ConnectWalletHint>)
     const hint = screen.getByTestId('connect-wallet-hint')
-    expect(hint).toHaveTextContent(/connect a wallet to publicly sign/i)
+    expect(hint).toHaveTextContent(/log in to publicly sign/i)
     expect(screen.getByRole('button', { name: /connect/i })).toBeInTheDocument()
   })
 })

@@ -1,8 +1,8 @@
 import type { DisplayableDocument } from '../displayable-documents/displayable-document.js';
-import { classifyWorkRefName, decisionRefName, type WorkRefKind } from './names.js';
-import { parseWorkRecord, type AcceptanceBody, type ContributionLinkBody, type DecisionBody, type OfferBody, type RequestBody, type ResponseBody } from './documents.js';
+import { classifyProjectRequestRefName, decisionRefName, type ProjectRequestRefKind } from './names.js';
+import { parseProjectRequestRecord, type AcceptanceBody, type ContributionLinkBody, type DecisionBody, type OfferBody, type RequestBody, type ResponseBody } from './documents.js';
 
-export interface WorkRefUpdate {
+export interface ProjectRequestRefUpdate {
   owner: string;
   name: string;
   value: string;
@@ -125,7 +125,7 @@ export interface ChainPaymentRecord {
   tokenAddress: string | null;
 }
 
-export interface WorkRequestBoard {
+export interface ProjectRequestBoard {
   requests: RequestRecord[];
   offers: OfferRecord[];
   responses: ResponseRecord[];
@@ -137,22 +137,22 @@ export interface WorkRequestBoard {
 }
 
 interface Series {
-  kind: WorkRefKind;
+  kind: ProjectRequestRefKind;
   owner: string;
   name: string;
-  updates: WorkRefUpdate[];
+  updates: ProjectRequestRefUpdate[];
 }
 
-function byChain(a: WorkRefUpdate, b: WorkRefUpdate): number {
+function byChain(a: ProjectRequestRefUpdate, b: ProjectRequestRefUpdate): number {
   const block = BigInt(a.blockNumber) - BigInt(b.blockNumber);
   if (block !== 0n) return block < 0n ? -1 : 1;
   return a.logIndex - b.logIndex;
 }
 
-function groupSeries(updates: readonly WorkRefUpdate[]): Series[] {
+function groupSeries(updates: readonly ProjectRequestRefUpdate[]): Series[] {
   const groups = new Map<string, Series>();
   for (const update of updates) {
-    const kind = classifyWorkRefName(update.name);
+    const kind = classifyProjectRequestRefName(update.name);
     if (!kind) continue;
     const key = `${update.owner.toLowerCase()}:${update.name}`;
     const existing = groups.get(key);
@@ -273,7 +273,7 @@ export function allocateBacking(input: {
 }
 
 function readKind<T>(document: DisplayableDocument, kind: string): T | null {
-  const parsed = parseWorkRecord(document);
+  const parsed = parseProjectRequestRecord(document);
   if (!parsed || parsed.kind !== kind) return null;
   return parsed.body as T;
 }
@@ -344,8 +344,8 @@ export function paymentEvidenceFromChainPayments(
   return evidence;
 }
 
-export function assembleWorkRequestBoard(input: {
-  updates: readonly WorkRefUpdate[];
+export function assembleProjectRequestBoard(input: {
+  updates: readonly ProjectRequestRefUpdate[];
   documentsByCid: ReadonlyMap<string, { document: DisplayableDocument; retracted: boolean }>;
   notes: readonly NoteBackingSnapshot[];
   settlementTokens: readonly string[];
@@ -353,7 +353,7 @@ export function assembleWorkRequestBoard(input: {
   chainId?: number;
   paymentEvidence?: readonly PaymentEvidence[];
   projectAuthority?: readonly ProjectWorkAuthority[];
-}): WorkRequestBoard {
+}): ProjectRequestBoard {
   const requests: RequestRecord[] = [];
   const offers: OfferRecord[] = [];
   const responses: ResponseRecord[] = [];
@@ -368,25 +368,25 @@ export function assembleWorkRequestBoard(input: {
 
   for (const series of groupSeries(input.updates)) {
     if (series.kind === 'request') {
-      const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<RequestBody>(document, 'commonality.work-request'));
-      const slug = series.name.slice('wr:req:'.length);
+      const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<RequestBody>(document, 'commonality.project-request'));
+      const slug = series.name.slice('pr:req:'.length);
       requests.push({ actor: series.owner, slug, versions: versions.filter((version) => version.body.slug === slug), current: null });
       requests.at(-1)!.current = currentOf(requests.at(-1)!.versions, series);
     } else if (series.kind === 'offer') {
-      const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<OfferBody>(document, 'commonality.work-offer'));
-      const slug = series.name.slice('wr:offer:'.length);
+      const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<OfferBody>(document, 'commonality.funding-offer'));
+      const slug = series.name.slice('pr:offer:'.length);
       offers.push({ actor: series.owner, slug, versions: versions.filter((version) => version.body.slug === slug), current: null });
       offers.at(-1)!.current = currentOf(offers.at(-1)!.versions, series);
     } else if (series.kind === 'response') {
-      const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<ResponseBody>(document, 'commonality.work-response'));
-      const slug = series.name.slice('wr:resp:'.length);
+      const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<ResponseBody>(document, 'commonality.project-response'));
+      const slug = series.name.slice('pr:resp:'.length);
       responses.push({ actor: series.owner, slug, versions: versions.filter((version) => version.body.slug === slug), current: null });
       responses.at(-1)!.current = currentOf(responses.at(-1)!.versions, series);
     } else if (series.kind === 'acceptance') {
       acceptanceSeries.push(series);
     } else if (series.kind === 'decision') {
       const versions = versionsFrom(series, input.documentsByCid, (document) => {
-        const body = readKind<DecisionBody>(document, 'commonality.work-decision');
+        const body = readKind<DecisionBody>(document, 'commonality.funding-decision');
         if (!body || body.offerOwner.toLowerCase() !== series.owner) return null;
         try {
           return decisionRefName(body.offerOwner, body.offerSlug, body.responseOwner, body.responseSlug) === series.name ? body : null;
@@ -396,15 +396,15 @@ export function assembleWorkRequestBoard(input: {
       });
       decisions.push({ actor: series.owner, versions, current: currentOf(versions, series) });
     } else {
-      const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<ContributionLinkBody>(document, 'commonality.work-contribution-link'));
-      const slug = series.name.slice('wr:link:'.length);
+      const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<ContributionLinkBody>(document, 'commonality.contribution-link'));
+      const slug = series.name.slice('pr:link:'.length);
       contributionLinks.push({ actor: series.owner, slug, versions: versions.filter((version) => version.body.slug === slug), current: null });
       contributionLinks.at(-1)!.current = currentOf(contributionLinks.at(-1)!.versions, series);
     }
   }
 
   for (const series of acceptanceSeries) {
-    const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<AcceptanceBody>(document, 'commonality.work-acceptance'));
+    const versions = versionsFrom(series, input.documentsByCid, (document) => readKind<AcceptanceBody>(document, 'commonality.provider-acceptance'));
     const parts = series.name.split(':');
     const responseOwner = parts[2] ?? '';
     const responseSlug = parts.slice(3).join(':');
@@ -442,7 +442,7 @@ export function requestVersionCids(request: RequestRecord): Set<string> {
   return new Set(request.versions.map((version) => version.cid));
 }
 
-export function totalsForRequest(board: WorkRequestBoard, request: RequestRecord, nowMs: number): CurrencyTotals[] {
+export function totalsForRequest(board: ProjectRequestBoard, request: RequestRecord, nowMs: number): CurrencyTotals[] {
   const versions = requestVersionCids(request);
   const relatedOffers = board.offers.filter((offer) => offer.current && versions.has(offer.current.body.requestVersionCid));
   const buckets = new Map<string, CurrencyTotals>();
@@ -525,7 +525,7 @@ export function totalsForRequest(board: WorkRequestBoard, request: RequestRecord
 
 /** Latest recorded decision for a response, if the offer author published it. Silence is not a decline. */
 export function decisionFor(
-  board: WorkRequestBoard,
+  board: ProjectRequestBoard,
   offer: OfferRecord,
   response: ResponseRecord,
 ): DecisionRecord | null {

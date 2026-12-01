@@ -77,7 +77,7 @@ future personal view (“projects aligned with statements I signed”).
 | Statement / plank | The thing you sign; projects attach here | **statement** / **claim** / **plank**. A statement *plays the cause role* when it is a funding anchor |
 | Fundable-projects list | Aligned work you might fund | **fundable-projects board** (today still “cause board” in many files) |
 | Organizer publication | Shareable mix + centerpiece list + bridges etc.; flyer URL | **cause board** (fine leftover: **cause page**) |
-| Personal view | Projects aligned with *my* signed statements | **dashboard** / **my board** — [personal-dashboard.md](./personal-dashboard.md) |
+| Personal view | Projects on statements I chose to watch | **dashboard** / **my board** — [personal-dashboard.md](./personal-dashboard.md) |
 
 User-facing verbs for the publication: *publish a board*, *start a board*,
 *look at this board* — or keep *start a cause* in the English sense (“start
@@ -110,13 +110,7 @@ organizer cause boards remain the acquisition surface.
 
 ## Personalized dashboard
 
-A “projects on statements I signed” surface is the likely everyday home. It
-does not replace organizer cause boards. You encounter a mix, sign the planks
-you mean, then live on your own union. That personal surface can also span
-**multiple causes** (several statements you signed). Spec and first slice:
-[personal-dashboard.md](./personal-dashboard.md). Home shows a compact teaser;
-the full list is `/dashboard`. Do not implement it as an unpublished cause
-board.
+The everyday home is an explicit watch list, not the union of statements signed and not a folder of bookmarked cause boards. You encounter a mix, sign the planks you mean, and separately choose which of those statements to watch. Spec: [personal-dashboard.md](./personal-dashboard.md) and [ui.md](./ui.md#users-home-page). Do not implement it as an unpublished cause board.
 
 ## What not to do
 

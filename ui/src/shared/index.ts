@@ -77,17 +77,23 @@ export { addContact, getContacts } from './stores/contactStore'
 export type { ContactKind, SavedContact } from './stores/contactStore'
 export {
   BOARD_SNAPSHOT_VERSION,
+  FOLLOW_CARD_SNAPSHOT_VERSION,
   boardSnapshotCacheOptions,
+  followCardSnapshotOptions,
   loadAlignedListSnapshot,
   loadBoardMetricsSnapshot,
+  loadFollowCardSnapshot,
   saveAlignedListSnapshot,
   saveBoardMetricsSnapshot,
+  saveFollowCardSnapshot,
 } from './stores/foldCache'
 export type {
   AlignedListSnapshot,
   BoardMetricsSnapshot,
   BoardSnapshotKeyOptions,
   BoardSnapshotKind,
+  FollowCardSnapshot,
+  FollowCardSnapshotKeyOptions,
 } from './stores/foldCache'
 
 // === trust/ — subjectiv trust network (computation + cache + worker live behind hooks) ===

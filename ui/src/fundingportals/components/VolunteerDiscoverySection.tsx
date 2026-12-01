@@ -17,8 +17,10 @@ import { waitForIndexerToSyncToTxHash } from '@commonality/sdk/indexer-sync'
 import { publishDocumentToPublishedData } from '@commonality/sdk/displayable-documents'
 import { publishedDataCidToId } from '@commonality/sdk/published-data'
 import {
-  buildWorkPledgeDocument,
-  buildWorkSkillRequestDocument,
+  buildSkillPledgeDocument,
+  buildSkillRequestDocument,
+  SKILL_PLEDGE_KIND,
+  SKILL_REQUEST_KIND,
   loadVolunteerDiscovery,
   skillMatches,
   splitByTrust,
@@ -33,6 +35,8 @@ interface Props {
   statementCids: string[]
   /** Viewer network, or the operator seed when the viewer has none. Includes the viewer. */
   trustedAuthors?: ReadonlySet<string>
+  /** When set, only this kind is listed. Publishing still offers both. */
+  viewKind?: VolunteerDiscoveryKind
 }
 
 const EMPTY: VolunteerDiscoveryTiers = { inNetwork: [], others: [] }
@@ -107,17 +111,17 @@ function Tier({
 }
 
 /**
- * Work-pledges and work-requests for these statements, split by the trust graph.
+ * Skill pledges and skill requests for these statements, split by the trust graph.
  * Headline numbers count the first tier only. Contact and notifications are out of scope.
  */
-export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Props) {
+export function VolunteerDiscoverySection({ statementCids, trustedAuthors, viewKind }: Props) {
   const machinery = useMachinery()
   const { address } = useAccount()
   const writeClients = useWriteClients(address)
   const cidsKey = statementCids.join('\0')
   const [tiers, setTiers] = useState<VolunteerDiscoveryTiers>(EMPTY)
   const [error, setError] = useState<string | null>(null)
-  const [kind, setKind] = useState<VolunteerDiscoveryKind>('commonality.work-pledge')
+  const [kind, setKind] = useState<VolunteerDiscoveryKind>(SKILL_PLEDGE_KIND)
   const [skills, setSkills] = useState('')
   const [note, setNote] = useState('')
   const [publishing, setPublishing] = useState(false)
@@ -139,12 +143,17 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load work-pledges.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load skill pledges.')
       })
     return () => { cancelled = true }
   }, [machinery, cidsKey, trustedAuthors, address, reloadKey])
 
-  const matches = useMemo(() => skillMatches(tiers.inNetwork), [tiers])
+  const shown = useMemo(() => {
+    if (!viewKind) return tiers
+    const keep = (rows: VolunteerDiscoveryRecord[]) => rows.filter((row) => row.kind === viewKind)
+    return { inNetwork: keep(tiers.inNetwork), others: keep(tiers.others) }
+  }, [tiers, viewKind])
+  const matches = useMemo(() => skillMatches(shown.inNetwork), [shown])
   const headline = `${tiers.inNetwork.length} in your network, ${tiers.others.length} others`
 
   const publish = useCallback(async () => {
@@ -160,9 +169,9 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
     setPublishing(true)
     setError(null)
     try {
-      const document = kind === 'commonality.work-pledge'
-        ? buildWorkPledgeDocument(input)
-        : buildWorkSkillRequestDocument(input)
+      const document = kind === SKILL_PLEDGE_KIND
+        ? buildSkillPledgeDocument(input)
+        : buildSkillRequestDocument(input)
       const { txHash } = await publishDocumentToPublishedData(writeClients, { address: publishedData, abi: PublishedDataAbi }, document)
       await waitForIndexerToSyncToTxHash(machinery, writeClients.publicClient, txHash)
       setSkills('')
@@ -216,7 +225,13 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
       <Stack spacing={2}>
         <Box>
           <Typography variant="h6">People and skills</Typography>
-          <Typography variant="body2" color="text.secondary">{headline}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {viewKind === SKILL_PLEDGE_KIND
+              ? 'Skill pledges'
+              : viewKind === SKILL_REQUEST_KIND
+                ? 'Skill requests'
+                : headline}
+          </Typography>
         </Box>
 
         {matches.length > 0 && (
@@ -234,16 +249,16 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
 
         <Tier
           title="In your network"
-          countLabel={`${tiers.inNetwork.length} in your network`}
-          records={tiers.inNetwork}
+          countLabel={`${shown.inNetwork.length} in your network`}
+          records={shown.inNetwork}
           viewer={address}
           retractingCid={retractingCid}
           onRetract={(record) => void retract(record)}
         />
         <Tier
           title="Others"
-          countLabel={`${tiers.others.length} others`}
-          records={tiers.others}
+          countLabel={`${shown.others.length} others`}
+          records={shown.others}
           viewer={address}
           retractingCid={retractingCid}
           onRetract={(record) => void retract(record)}
@@ -256,8 +271,8 @@ export function VolunteerDiscoverySection({ statementCids, trustedAuthors }: Pro
             value={kind}
             onChange={(_, value: VolunteerDiscoveryKind | null) => { if (value) setKind(value) }}
           >
-            <ToggleButton value="commonality.work-pledge">I can help</ToggleButton>
-            <ToggleButton value="commonality.work-request-for-skill">I need someone</ToggleButton>
+            <ToggleButton value={SKILL_PLEDGE_KIND}>I can help</ToggleButton>
+            <ToggleButton value={SKILL_REQUEST_KIND}>I need someone</ToggleButton>
           </ToggleButtonGroup>
           <TextField
             size="small"

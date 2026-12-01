@@ -88,7 +88,7 @@ const SDK_SOURCE_ENTRIES: Record<string, string> = {
     [
       'conceptspace', 'content-funding', 'delegation', 'displayable-documents',
       'fundingportals', 'identity', 'lazy-giving', 'mutable-refs',
-      'nudger-publications', 'signer-profiles', 'subjectiv', 'suggested-names', 'work-requests',
+      'nudger-publications', 'signer-profiles', 'subjectiv', 'suggested-names', 'project-requests',
     ].map((name) => [name, `subsystems/${name}/index.ts`]),
   ),
 }

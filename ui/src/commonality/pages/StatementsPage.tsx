@@ -58,7 +58,7 @@ export function StatementsPage() {
       </Box>
 
       {!connected && (
-        <ConnectWalletHint>Connect a wallet to see statements you have signed.</ConnectWalletHint>
+        <ConnectWalletHint>Log in to see statements you have signed.</ConnectWalletHint>
       )}
 
       {connected && loading && statements.length === 0 && (
@@ -94,7 +94,7 @@ export function StatementsPage() {
         >
           <Typography
             component={RouterLink}
-            to={`/statement/${statement.cid}?mode=sign`}
+            to={`/statement/${statement.cid}`}
             variant="subtitle1"
             sx={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}
           >

@@ -48,7 +48,7 @@ export function CauseConjunctionEarmark({
             ? 'Preparing combination…'
             : walletReady
               ? `Earmark for all ${selectedCount} selected`
-              : 'Connect a wallet to earmark this combination'}
+              : 'Log in to earmark this combination'}
         </Button>
       )}
       {error && (

@@ -60,7 +60,7 @@ describe('CreateStatementForm', () => {
       render(<CreateStatementForm />)
 
       expect(
-        screen.getByText(/please connect your wallet to create a statement/i),
+        screen.getByText(/please log in to create a statement/i),
       ).toBeInTheDocument()
     })
 
@@ -192,7 +192,7 @@ describe('CreateStatementForm', () => {
 
         // Form should now show the "connect wallet" message instead
         expect(
-          screen.getByText(/please connect your wallet to create a statement/i),
+          screen.getByText(/please log in to create a statement/i),
         ).toBeInTheDocument()
       })
     })

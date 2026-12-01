@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict';
 import {
-  assembleWorkRequestBoard,
+  assembleProjectRequestBoard,
   decisionFor,
   paymentEvidenceFromChainPayments,
   totalsForRequest,
   type NoteBackingSnapshot,
   type PaymentEvidence,
   type ProjectWorkAuthority,
-  type WorkRefUpdate,
+  type ProjectRequestRefUpdate,
 } from './fold.js';
 import {
   buildContributionLinkDocument,
-  buildWorkAcceptanceDocument,
-  buildWorkDecisionDocument,
-  buildWorkOfferDocument,
-  buildWorkRequestDocument,
-  buildWorkResponseDocument,
-  cidForWorkDocument,
-  parseWorkRecord,
+  buildProviderAcceptanceDocument,
+  buildFundingDecisionDocument,
+  buildFundingOfferDocument,
+  buildProjectRequestDocument,
+  buildProjectResponseDocument,
+  cidForProjectRequestDocument,
+  parseProjectRequestRecord,
   type ResponseBody,
 } from './documents.js';
 import { acceptanceRefName, contributionLinkRefName, decisionRefName, offerRefName, requestRefName, responseRefName } from './names.js';
@@ -32,7 +32,7 @@ const PROJECT_B = '0x3333333333333333333333333333333333333333';
 const NOW = Date.parse('2026-10-01T00:00:00Z');
 
 function docEntry(document: DisplayableDocument) {
-  return [cidForWorkDocument(document), { document, retracted: false }] as const;
+  return [cidForProjectRequestDocument(document), { document, retracted: false }] as const;
 }
 
 const CHAIN = 84532;
@@ -59,42 +59,42 @@ function linkedBoard(input: {
   const token = input.token ?? USDC;
   const amount = input.amount ?? '3000000';
   const workItemIds = input.workItemIds ?? ['playground:design-build'];
-  const request = buildWorkRequestDocument({
+  const request = buildProjectRequestDocument({
     slug: 'park', outcome: 'A park', requirements: [], participationLimits: [], statementCids: [], contextNote: '', responseDeadline: null, previousCid: null,
   });
-  const requestCid = cidForWorkDocument(request);
-  const offer = buildWorkOfferDocument({
+  const requestCid = cidForProjectRequestDocument(request);
+  const offer = buildFundingOfferDocument({
     slug: 'gift', requestVersionCid: requestCid, amount, token, chainId, expiry: '2026-12-01T00:00:00Z',
     approvalAuthority: 'offer-author', conditions: '', backingNoteId: null, status: 'open', previousCid: null,
   });
-  const response = buildWorkResponseDocument({
+  const response = buildProjectResponseDocument({
     slug: 'build', requestVersionCid: requestCid, chainId, projectAddress, providerAddress: provider,
     workItemIds, scope: 'Build it', exceptions: '', capacity: '', previousCid: null,
   });
-  const responseCid = cidForWorkDocument(response);
-  const acceptance = buildWorkAcceptanceDocument({
+  const responseCid = cidForProjectRequestDocument(response);
+  const acceptance = buildProviderAcceptanceDocument({
     responseOwner: ALICE, responseSlug: 'build',
-    responseVersionCid: input.citeCurrentResponse === false ? cidForWorkDocument(request) : responseCid,
+    responseVersionCid: input.citeCurrentResponse === false ? cidForProjectRequestDocument(request) : responseCid,
     capacity: 'I accept', previousCid: null,
   });
   const link = buildContributionLinkDocument({
-    slug: 'payment', offerVersionCid: cidForWorkDocument(offer), responseVersionCid: responseCid,
+    slug: 'payment', offerVersionCid: cidForProjectRequestDocument(offer), responseVersionCid: responseCid,
     chainId, projectAddress, txHash: input.txHash ?? TX, amount, token,
     refundTxHash: input.refundTxHash ?? null, previousCid: null,
   });
   const documents = new Map([docEntry(request), docEntry(offer), docEntry(response), docEntry(acceptance), docEntry(link)]);
   let log = 0;
-  const updates: WorkRefUpdate[] = [];
+  const updates: ProjectRequestRefUpdate[] = [];
   const push = (owner: string, name: string, document: DisplayableDocument) => {
     log += 1;
-    updates.push({ owner, name, value: cidForWorkDocument(document), blockNumber: '2', logIndex: log, timestamp: String(NOW / 1000) });
+    updates.push({ owner, name, value: cidForProjectRequestDocument(document), blockNumber: '2', logIndex: log, timestamp: String(NOW / 1000) });
   };
   push(DONOR, requestRefName('park'), request);
   push(DONOR, offerRefName('gift'), offer);
   push(ALICE, responseRefName('build'), response);
   push(input.acceptanceOwner ?? provider, acceptanceRefName(ALICE, 'build'), acceptance);
   push(DONOR, contributionLinkRefName('payment'), link);
-  return assembleWorkRequestBoard({
+  return assembleProjectRequestBoard({
     updates,
     documentsByCid: documents,
     notes: [],
@@ -119,7 +119,7 @@ function evidence(kind: PaymentEvidence['kind'], amount: bigint, overrides: Part
 
 describe('fundable work requests', () => {
   it('keeps the playground offers, competing responses, decline, contribution, and withdrawn backing distinct', () => {
-    const request = buildWorkRequestDocument({
+    const request = buildProjectRequestDocument({
       slug: 'cedarvale-playground',
       outcome: 'An accessible playground in Cedarvale Park',
       requirements: ['public access', 'no party branding', 'maintenance plan'],
@@ -129,8 +129,8 @@ describe('fundable work requests', () => {
       responseDeadline: '2026-12-01T00:00:00Z',
       previousCid: null,
     });
-    const requestCid = cidForWorkDocument(request);
-    const revised = buildWorkRequestDocument({
+    const requestCid = cidForProjectRequestDocument(request);
+    const revised = buildProjectRequestDocument({
       slug: 'cedarvale-playground',
       outcome: 'An accessible playground in Cedarvale Park with a quiet corner',
       requirements: ['public access', 'no party branding', 'maintenance plan', 'quiet corner'],
@@ -141,7 +141,7 @@ describe('fundable work requests', () => {
       previousCid: requestCid,
     });
 
-    const backed = buildWorkOfferDocument({
+    const backed = buildFundingOfferDocument({
       slug: 'set-aside',
       requestVersionCid: requestCid,
       amount: '8000000',
@@ -154,7 +154,7 @@ describe('fundable work requests', () => {
       status: 'open',
       previousCid: null,
     });
-    const withdrawn = buildWorkOfferDocument({
+    const withdrawn = buildFundingOfferDocument({
       slug: 'set-aside',
       requestVersionCid: requestCid,
       amount: '8000000',
@@ -165,9 +165,9 @@ describe('fundable work requests', () => {
       conditions: '',
       backingNoteId: null,
       status: 'withdrawn',
-      previousCid: cidForWorkDocument(backed),
+      previousCid: cidForProjectRequestDocument(backed),
     });
-    const intention = buildWorkOfferDocument({
+    const intention = buildFundingOfferDocument({
       slug: 'intention',
       requestVersionCid: requestCid,
       amount: '3000000',
@@ -180,7 +180,7 @@ describe('fundable work requests', () => {
       status: 'open',
       previousCid: null,
     });
-    const secondBacked = buildWorkOfferDocument({
+    const secondBacked = buildFundingOfferDocument({
       slug: 'same-note',
       requestVersionCid: requestCid,
       amount: '8000000',
@@ -194,7 +194,7 @@ describe('fundable work requests', () => {
       previousCid: null,
     });
 
-    const responseA = buildWorkResponseDocument({
+    const responseA = buildProjectResponseDocument({
       slug: 'design-build',
       requestVersionCid: requestCid,
       chainId: 84532,
@@ -206,7 +206,7 @@ describe('fundable work requests', () => {
       capacity: 'Can start in November',
       previousCid: null,
     });
-    const responseB = buildWorkResponseDocument({
+    const responseB = buildProjectResponseDocument({
       slug: 'design-build',
       requestVersionCid: requestCid,
       chainId: 84532,
@@ -218,39 +218,39 @@ describe('fundable work requests', () => {
       capacity: 'Can start in October',
       previousCid: null,
     });
-    const acceptance = buildWorkAcceptanceDocument({
+    const acceptance = buildProviderAcceptanceDocument({
       responseOwner: ALICE,
       responseSlug: 'design-build',
-      responseVersionCid: cidForWorkDocument(responseA),
+      responseVersionCid: cidForProjectRequestDocument(responseA),
       capacity: 'I will do this scope',
       previousCid: null,
     });
-    const decline = buildWorkDecisionDocument({
+    const decline = buildFundingDecisionDocument({
       offerOwner: DONOR,
       offerSlug: 'intention',
       responseOwner: BOB,
       responseSlug: 'design-build',
-      offerVersionCid: cidForWorkDocument(intention),
-      responseVersionCid: cidForWorkDocument(responseB),
+      offerVersionCid: cidForProjectRequestDocument(intention),
+      responseVersionCid: cidForProjectRequestDocument(responseB),
       outcome: 'decline',
       explanation: 'The design misses the access requirement.',
       previousCid: null,
     });
-    const approval = buildWorkDecisionDocument({
+    const approval = buildFundingDecisionDocument({
       offerOwner: DONOR,
       offerSlug: 'intention',
       responseOwner: ALICE,
       responseSlug: 'design-build',
-      offerVersionCid: cidForWorkDocument(intention),
-      responseVersionCid: cidForWorkDocument(responseA),
+      offerVersionCid: cidForProjectRequestDocument(intention),
+      responseVersionCid: cidForProjectRequestDocument(responseA),
       outcome: 'approve',
       explanation: '',
       previousCid: null,
     });
     const paid = buildContributionLinkDocument({
       slug: 'alice-payment',
-      offerVersionCid: cidForWorkDocument(intention),
-      responseVersionCid: cidForWorkDocument(responseA),
+      offerVersionCid: cidForProjectRequestDocument(intention),
+      responseVersionCid: cidForProjectRequestDocument(responseA),
       chainId: 84532,
       projectAddress: PROJECT_A,
       txHash: `0x${'ab'.repeat(32)}`,
@@ -261,15 +261,15 @@ describe('fundable work requests', () => {
     });
     const refunded = buildContributionLinkDocument({
       slug: 'alice-payment',
-      offerVersionCid: cidForWorkDocument(intention),
-      responseVersionCid: cidForWorkDocument(responseA),
+      offerVersionCid: cidForProjectRequestDocument(intention),
+      responseVersionCid: cidForProjectRequestDocument(responseA),
       chainId: 84532,
       projectAddress: PROJECT_A,
       txHash: `0x${'ab'.repeat(32)}`,
       amount: '3000000',
       token: USDC,
       refundTxHash: `0x${'cd'.repeat(32)}`,
-      previousCid: cidForWorkDocument(paid),
+      previousCid: cidForProjectRequestDocument(paid),
     });
 
     const documents = new Map<string, { document: DisplayableDocument; retracted: boolean }>([
@@ -289,13 +289,13 @@ describe('fundable work requests', () => {
     ]);
 
     let log = 0;
-    const updates: WorkRefUpdate[] = [];
+    const updates: ProjectRequestRefUpdate[] = [];
     const push = (owner: string, name: string, document: DisplayableDocument) => {
       log += 1;
       updates.push({
         owner,
         name,
-        value: cidForWorkDocument(document),
+        value: cidForProjectRequestDocument(document),
         blockNumber: '10',
         logIndex: log,
         timestamp: String(NOW / 1000),
@@ -330,7 +330,7 @@ describe('fundable work requests', () => {
       beneficiaryAddress: ALICE,
       workItemIds: ['playground:design-build'],
     }];
-    const board = assembleWorkRequestBoard({
+    const board = assembleProjectRequestBoard({
       updates,
       documentsByCid: documents,
       notes: [note, stranger],
@@ -367,26 +367,26 @@ describe('fundable work requests', () => {
     assert.notEqual(alice?.current?.body.workItemIds[0], bob?.current?.body.workItemIds[0]);
 
     // A new response version requires a new acceptance and funding decision.
-    const revisedResponse = buildWorkResponseDocument({
-      ...(parseWorkRecord(responseA)!.body as ResponseBody),
+    const revisedResponse = buildProjectResponseDocument({
+      ...(parseProjectRequestRecord(responseA)!.body as ResponseBody),
       scope: 'A revised scope',
-      previousCid: cidForWorkDocument(responseA),
+      previousCid: cidForProjectRequestDocument(responseA),
     });
     documents.set(...docEntry(revisedResponse));
     push(ALICE, responseRefName('design-build'), revisedResponse);
-    const revisedBoard = assembleWorkRequestBoard({ updates, documentsByCid: documents, notes: [note], settlementTokens: [USDC], nowMs: NOW, projectAuthority: playgroundAuthority });
+    const revisedBoard = assembleProjectRequestBoard({ updates, documentsByCid: documents, notes: [note], settlementTokens: [USDC], nowMs: NOW, projectAuthority: playgroundAuthority });
     const revisedAlice = revisedBoard.responses.find((response) => response.actor === ALICE)!;
     assert.equal(revisedBoard.acceptances[0]?.authorityMatchesProvider, false);
     assert.equal(decisionFor(revisedBoard, revisedBoard.offers.find((offer) => offer.slug === 'intention')!, revisedAlice), null);
     assert.equal(totalsForRequest(revisedBoard, revisedBoard.requests[0]!, NOW)[0]?.approved, 0n);
 
     // Notes on this chain cannot back an offer that declares another chain.
-    const otherChainBoard = assembleWorkRequestBoard({ updates, documentsByCid: documents, notes: [note], settlementTokens: [USDC], nowMs: NOW, chainId: 1 });
+    const otherChainBoard = assembleProjectRequestBoard({ updates, documentsByCid: documents, notes: [note], settlementTokens: [USDC], nowMs: NOW, chainId: 1 });
     assert.equal(otherChainBoard.backing.every((slice) => slice.recognized === 0n), true);
   });
 
   it('does not treat another person\'s note or a receipt note as backing', () => {
-    const request = buildWorkRequestDocument({
+    const request = buildProjectRequestDocument({
       slug: 'park',
       outcome: 'A park',
       requirements: [],
@@ -396,9 +396,9 @@ describe('fundable work requests', () => {
       responseDeadline: null,
       previousCid: null,
     });
-    const offer = buildWorkOfferDocument({
+    const offer = buildFundingOfferDocument({
       slug: 'borrowed',
-      requestVersionCid: cidForWorkDocument(request),
+      requestVersionCid: cidForProjectRequestDocument(request),
       amount: '5',
       token: USDC,
       chainId: 1,
@@ -410,11 +410,11 @@ describe('fundable work requests', () => {
       previousCid: null,
     });
     const documents = new Map([docEntry(request), docEntry(offer)]);
-    const updates: WorkRefUpdate[] = [
-      { owner: DONOR, name: requestRefName('park'), value: cidForWorkDocument(request), blockNumber: '1', logIndex: 0, timestamp: '1' },
-      { owner: DONOR, name: offerRefName('borrowed'), value: cidForWorkDocument(offer), blockNumber: '1', logIndex: 1, timestamp: '1' },
+    const updates: ProjectRequestRefUpdate[] = [
+      { owner: DONOR, name: requestRefName('park'), value: cidForProjectRequestDocument(request), blockNumber: '1', logIndex: 0, timestamp: '1' },
+      { owner: DONOR, name: offerRefName('borrowed'), value: cidForProjectRequestDocument(offer), blockNumber: '1', logIndex: 1, timestamp: '1' },
     ];
-    const receipt = assembleWorkRequestBoard({
+    const receipt = assembleProjectRequestBoard({
       updates,
       documentsByCid: documents,
       notes: [{ id: '4', active: true, tokenType: 1, token: USDC, amount: '5', owner: DONOR }],
@@ -423,7 +423,7 @@ describe('fundable work requests', () => {
     });
     assert.equal(receipt.backing[0]?.unavailableReason, 'not-settlement-note');
 
-    const foreign = assembleWorkRequestBoard({
+    const foreign = assembleProjectRequestBoard({
       updates,
       documentsByCid: documents,
       notes: [{ id: '4', active: true, tokenType: 0, token: USDC, amount: '5', owner: BOB }],
@@ -434,15 +434,15 @@ describe('fundable work requests', () => {
   });
 
   it('normalizes document slugs and ignores malformed published amounts', () => {
-    const request = buildWorkRequestDocument({ slug: ' Park ', outcome: 'A park', requirements: [], participationLimits: [], statementCids: [], contextNote: '', responseDeadline: null, previousCid: null });
+    const request = buildProjectRequestDocument({ slug: ' Park ', outcome: 'A park', requirements: [], participationLimits: [], statementCids: [], contextNote: '', responseDeadline: null, previousCid: null });
     assert.equal(request.extras?.slug, 'park');
-    const offer = buildWorkOfferDocument({ slug: ' Gift ', requestVersionCid: cidForWorkDocument(request), amount: '5', token: USDC, chainId: 1, expiry: '2026-12-01T00:00:00Z', approvalAuthority: 'offer-author', conditions: '', backingNoteId: null, status: 'open', previousCid: null });
+    const offer = buildFundingOfferDocument({ slug: ' Gift ', requestVersionCid: cidForProjectRequestDocument(request), amount: '5', token: USDC, chainId: 1, expiry: '2026-12-01T00:00:00Z', approvalAuthority: 'offer-author', conditions: '', backingNoteId: null, status: 'open', previousCid: null });
     assert.equal(offer.extras?.slug, 'gift');
     for (const amount of ['garbage', '-5', '00']) {
       const malformed = { ...offer, extras: { ...offer.extras, amount } };
-      assert.equal(parseWorkRecord(malformed), null);
-      const board = assembleWorkRequestBoard({
-        updates: [{ owner: DONOR, name: offerRefName('gift'), value: cidForWorkDocument(malformed), blockNumber: '1', logIndex: 0, timestamp: '1' }],
+      assert.equal(parseProjectRequestRecord(malformed), null);
+      const board = assembleProjectRequestBoard({
+        updates: [{ owner: DONOR, name: offerRefName('gift'), value: cidForProjectRequestDocument(malformed), blockNumber: '1', logIndex: 0, timestamp: '1' }],
         documentsByCid: new Map([docEntry(malformed)]), notes: [], settlementTokens: [USDC], nowMs: NOW,
       });
       assert.equal(board.offers[0]?.current, null);

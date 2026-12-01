@@ -80,7 +80,7 @@ describe('DirectTrustSettingsSection', () => {
   describe('Wallet not connected', () => {
     it('shows info alert to connect wallet', () => {
       render(<DirectTrustSettingsSection />)
-      expect(screen.getByText(/connect your wallet/i)).toBeInTheDocument()
+      expect(screen.getByText(/log in/i)).toBeInTheDocument()
     })
 
     it('does not show the trust management form', () => {

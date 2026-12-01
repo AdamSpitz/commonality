@@ -87,7 +87,7 @@ export async function publishCluster(args: {
   const slugError = validateSlug(slug)
   if (slugError) throw new Error(slugError)
   if (!writeClients) {
-    throw new Error('Wallet is not ready. Connect your wallet and try again.')
+    throw new Error('Please log in and try again.')
   }
   const problem = validateClusterFields(fields)
   if (problem) throw new Error(problem)

@@ -21,23 +21,6 @@ vi.mock('@commonality/sdk/conceptspace', async () => {
   }
 })
 
-vi.mock('@commonality/sdk/delegation', async () => {
-  const actual = await vi.importActual('@commonality/sdk/delegation')
-  return {
-    ...actual,
-    getMonthlyPledgedByCause: vi.fn(),
-  }
-})
-
-vi.mock('@commonality/sdk/fundingportals', async () => {
-  const actual = await vi.importActual('@commonality/sdk/fundingportals')
-  return {
-    ...actual,
-    getAllAlignedProjectsForCause: vi.fn(),
-    foldAlignedProjectFunding: vi.fn(),
-  }
-})
-
 vi.mock('../../shared/hooks/useMachinery', () => ({
   useMachinery: vi.fn(),
 }))
@@ -92,10 +75,9 @@ vi.mock('./AttestAlignmentForm', () => ({
 }))
 
 import { getStatementWithContent } from '@commonality/sdk/conceptspace'
-import { getMonthlyPledgedByCause } from '@commonality/sdk/delegation'
-import { foldAlignedProjectFunding, getAllAlignedProjectsForCause } from '@commonality/sdk/fundingportals'
 import { loadBoardMetricsSnapshot, useMachinery, useTrustedAttesters, useTrustedSet } from '../../shared'
 import { useAccount } from 'wagmi'
+import { SuccessfulProjectsTab } from './SuccessfulProjectsTab'
 
 const USER_ADDRESS = '0x1111111111111111111111111111111111111111'
 
@@ -118,21 +100,24 @@ describe('CauseBoard', () => {
     } as any)
     vi.mocked(useTrustedAttesters).mockReturnValue([])
     vi.mocked(loadBoardMetricsSnapshot).mockResolvedValue(null)
-    vi.mocked(getAllAlignedProjectsForCause).mockResolvedValue([])
-    vi.mocked(foldAlignedProjectFunding).mockResolvedValue({
-      totalRaisedAcrossProjects: [],
-      remainingToThreshold: [],
-      totalUnreimbursed: [],
-      projectCount: 0,
-    } as any)
-    vi.mocked(getMonthlyPledgedByCause).mockResolvedValue(new Map())
     vi.mocked(getStatementWithContent).mockResolvedValue({
       statement: { title: 'Live title', excerpt: 'Live excerpt' },
       content: null,
     } as any)
   })
 
-  it('paints cached metrics immediately while the live fold is in flight', async () => {
+  it('uses the same trust-filtered reimbursement view for previews and full boards', () => {
+    render(<CauseBoard statementCid="QmTest" preview={{ open: 'reimbursement', limit: 2, fullPageTo: '/funding' }} />)
+
+    expect(screen.getByText('Successful Projects Tab')).toBeInTheDocument()
+    expect(vi.mocked(SuccessfulProjectsTab).mock.calls[0][0]).toMatchObject({
+      statementCid: 'QmTest',
+      reimbursement: 'outstanding',
+      limit: 2,
+    })
+  })
+
+  it('paints a cached title immediately while the live statement is in flight', async () => {
     vi.mocked(loadBoardMetricsSnapshot).mockResolvedValue({
       snapshotVersion: 1,
       title: 'Cached cause',
@@ -143,32 +128,41 @@ describe('CauseBoard', () => {
       monthlyPledged: '0',
       projectCount: 4,
     })
-    let resolveFold: (value: unknown) => void = () => {}
-    vi.mocked(foldAlignedProjectFunding).mockReturnValue(
+    let resolveStatement: (value: unknown) => void = () => {}
+    vi.mocked(getStatementWithContent).mockReturnValue(
       new Promise((resolve) => {
-        resolveFold = resolve
+        resolveStatement = resolve
       }) as any,
     )
 
     render(<CauseBoard statementCid="QmTest" />)
 
     expect(await screen.findByText('Cached cause')).toBeInTheDocument()
-    expect(screen.getByText('4')).toBeInTheDocument()
+    expect(screen.getByTestId('open-money-filter')).toBeInTheDocument()
     expect(screen.getByTestId('trust-network-refresh')).toHaveAttribute(
       'aria-label',
       'Updating this fundable-projects board from the latest events.',
     )
 
-    resolveFold({
-      totalRaisedAcrossProjects: [],
-      remainingToThreshold: [],
-      totalUnreimbursed: [],
-      projectCount: 1,
+    resolveStatement({
+      statement: { title: 'Live title', excerpt: 'Live excerpt' },
+      content: null,
     })
 
     await waitFor(() => {
       expect(screen.getByText('Live title')).toBeInTheDocument()
-      expect(screen.getByText('1')).toBeInTheDocument()
     })
+    expect(screen.queryByRole('tab', { name: 'Not yet funded' })).toBeNull()
+  })
+
+  it('lists open funding and reimbursement on the cause board, with closed projects collapsed', async () => {
+    render(<CauseBoard statementCid="QmTest" embedded />)
+
+    expect(await screen.findByTestId('open-money-filter')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All open' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Needs funding' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Needs reimbursement' })).toBeInTheDocument()
+    expect(screen.getByTestId('closed-projects')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Not yet funded' })).toBeNull()
   })
 })

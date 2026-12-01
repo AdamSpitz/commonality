@@ -13,6 +13,8 @@ import {
 import { attestImplication, attestImplicationsBatch } from '@commonality/sdk/conceptspace';
 import { depositERC20, depositETH, delegateNote, purchaseFromPrimaryMarketWithNotes, revokeNote } from '@commonality/sdk/delegation';
 import { createDefaultDocumentStore, createDisplayableDocument, createStatement, publishDocumentsToPublishedData } from '@commonality/sdk/displayable-documents';
+import { buildProjectRequestDocument, requestRefName } from '@commonality/sdk/project-requests';
+import { buildSkillPledgeDocument, buildSkillRequestDocument } from '@commonality/sdk/volunteer-discovery';
 import { attestAlignment, attestAlignmentsBatch, PROJECT_ALIGNMENT_TOPIC, toSubjectId } from '@commonality/sdk/fundingportals';
 import { buyProjectTokens, createProject, donateRetroactive, getProject } from '@commonality/sdk/lazy-giving';
 import { createSDKMachinery } from '@commonality/sdk/machinery';
@@ -359,6 +361,41 @@ export function createLiveCampaignActionWriter(input: {
         owners: [requireBound(input.bindings.users[delegated?.delegateUserId ?? ''], `delegate for ${action.noteId}`), clients.account],
       });
       return { hash, note: binding };
+    },
+    async 'pledge-work-skill'(action, clients) {
+      const publication = await storeFor(clients).publish(buildSkillPledgeDocument({
+        statementCid: statementCid(action.statementId),
+        skills: action.skills ?? [],
+        note: action.note ?? '',
+      }));
+      return { hash: publication.txHash };
+    },
+    async 'request-work-skill'(action, clients) {
+      const publication = await storeFor(clients).publish(buildSkillRequestDocument({
+        statementCid: statementCid(action.statementId),
+        skills: action.skills ?? [],
+        note: action.note ?? '',
+      }));
+      return { hash: publication.txHash };
+    },
+    async 'publish-project-request'(action, clients) {
+      const publication = await storeFor(clients).publish(buildProjectRequestDocument({
+        slug: action.slug ?? '',
+        outcome: action.outcome ?? '',
+        requirements: action.requirements ?? [],
+        participationLimits: ['Funding this does not endorse the provider’s other politics.'],
+        statementCids: [statementCid(action.statementId)],
+        contextNote: '',
+        responseDeadline: null,
+        previousCid: null,
+      }));
+      const hash = await updateRef(
+        clients,
+        { address: input.contracts.mutableRefUpdater, abi: MutableRefUpdaterAbi },
+        requestRefName(action.slug ?? ''),
+        publication.cid,
+      );
+      return { hash };
     },
     async 'spend-delegated-note'(action, clients) {
       const binding = requireBound(input.bindings.notes[action.noteId!], `note ${action.noteId}`);

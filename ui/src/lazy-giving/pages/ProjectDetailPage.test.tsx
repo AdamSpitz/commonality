@@ -362,7 +362,7 @@ describe('ProjectDetailPage', () => {
       render(<ProjectDetailPage />)
 
       await waitFor(() => {
-        expect(screen.getByText('Connect your wallet to give to this project.')).toBeInTheDocument()
+        expect(screen.getByText('Log in to give to this project.')).toBeInTheDocument()
       })
       // The read-only preview shows the heading and giving options...
       expect(screen.getByText('Give to this project')).toBeInTheDocument()
@@ -396,7 +396,7 @@ describe('ProjectDetailPage', () => {
       })
       expect(screen.getByText(/Create an account or use a wallet you already have before giving/)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Pay by card' })).toBeDisabled()
-      expect(screen.queryByText('Connect your wallet to give to this project.')).not.toBeInTheDocument()
+      expect(screen.queryByText('Log in to give to this project.')).not.toBeInTheDocument()
     })
 
     it('shows giving section when wallet connected and project is active', async () => {

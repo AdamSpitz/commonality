@@ -1,9 +1,11 @@
 export {
+  SKILL_PLEDGE_KIND,
+  SKILL_REQUEST_KIND,
   WORK_PLEDGE_KIND,
   WORK_REQUEST_KIND,
   VOLUNTEER_DISCOVERY_SCHEMA,
-  buildWorkPledgeDocument,
-  buildWorkSkillRequestDocument,
+  buildSkillPledgeDocument,
+  buildSkillRequestDocument,
   cidForVolunteerDiscoveryDocument,
   normalizeSkills,
   parseVolunteerDiscoveryDocument,

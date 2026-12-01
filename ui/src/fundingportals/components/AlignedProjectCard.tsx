@@ -219,6 +219,7 @@ export function AlignedProjectCard({
   causeCid,
   projectLinks = 'lazyGiving',
   compact = false,
+  needLabel,
 }: {
   project: AlignedProject
   metadata: ProjectMetadata | undefined
@@ -226,6 +227,8 @@ export function AlignedProjectCard({
   projectLinks?: ProjectLinkMode
   /** Home teaser: smaller title, no content-contract channel block. */
   compact?: boolean
+  /** Cause-board money tag. Replaces the generic status chip. */
+  needLabel?: string
 }) {
   const status = getProjectStatus(project)
   const hasMinimum = BigInt(project.threshold) > 0n
@@ -282,7 +285,7 @@ export function AlignedProjectCard({
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, '&:last-child': { pb: 2 } }}>
         {projectNav.kind === 'route' ? (
           <Typography
-            variant={compact ? 'subtitle1' : 'h6'}
+            variant="subtitle1"
             component={RouterLink}
             to={projectNav.to}
             aria-label={openAriaLabel}
@@ -294,7 +297,7 @@ export function AlignedProjectCard({
           </Typography>
         ) : (
           <Typography
-            variant={compact ? 'subtitle1' : 'h6'}
+            variant="subtitle1"
             component="a"
             href={projectNav.href}
             aria-label={openAriaLabel}
@@ -310,10 +313,10 @@ export function AlignedProjectCard({
           {contentFundingInfo && <ContentFundingBadge info={contentFundingInfo} />}
           <AlignmentMenuChip alignmentType={project.alignmentType} vouchNav={vouchNav} />
           <InfoChip
-            label={STATUS_LABELS[status]}
-            color={STATUS_COLORS[status]}
+            label={needLabel ?? STATUS_LABELS[status]}
+            color={needLabel ? (needLabel === 'Failed' ? 'warning' : 'info') : STATUS_COLORS[status]}
             size="small"
-            title={STATUS_TOOLTIPS[status]}
+            title={needLabel ? undefined : STATUS_TOOLTIPS[status]}
           />
           <InfoChip
             label={formatRelativeDeadline(project.deadline)}

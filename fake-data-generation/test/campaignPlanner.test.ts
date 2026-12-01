@@ -17,6 +17,9 @@ test('planner emits an identical, complete plan for the same seed', async () => 
   const first = await buildCampaignPlan(manifest); const second = await buildCampaignPlan(manifest);
   assert.deepEqual(first, second);
   assert.equal(first.users.length, 100); assert.equal(first.statements.length, 46);
+  const projectRequests = first.actions.filter((action) => action.type === 'publish-project-request');
+  assert.equal(projectRequests.length, new Set(first.statements.map((statement) => statement.causeId)).size);
+  assert.ok(projectRequests.every((action) => action.slug && action.outcome && action.statementId));
   assert.ok(first.projects.length >= 18 && first.projects.length <= 26);
   assert.ok(first.estimate.totalWrites >= 1_000 && first.estimate.totalWrites <= 3_000);
   assert.equal(first.actions.length, first.estimate.totalWrites);

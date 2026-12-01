@@ -1,10 +1,8 @@
 # Personal funding board
 
-**Status: current model, arbitrary-statement editor, and wallet synchronization implemented 2026-09-04.** The accepted
-direction is an explicitly configured personal board at `/dashboard` and role cards
-on home; see [role-centric-ui.md](./role-centric-ui.md). The signed-statement union
-and home teaser below describe the superseded first implementation and remain as
-history for why the personal board is distinct from an organizer's cause board.
+> **Home page:** see [home-page.md](./home-page.md) — it supersedes the "Home" section below. This file still describes the personal board object itself.
+
+**Status: explicit personal board is the current object.** The arbitrary-statement editor and wallet synchronization were implemented 2026-09-04. Home is that board plus collapsed activity and a short saved-pages list, not role cards. Locked in [ui.md](./ui.md#users-home-page). Role-card home in [role-centric-ui.md](./role-centric-ui.md) is historical. The signed-statement union and home teaser below are earlier history: why this board is not an organizer's cause board, and why signing is not a subscription.
 This is the surface reserved by [cause-page-not-a-club.md](./cause-page-not-a-club.md)
 under the names **dashboard** / **my board**. It does **not** reverse
 [ADR 0005](../decisions/0005-founder-first-verticals.md) or
@@ -29,12 +27,9 @@ advancing any statement the connected wallet has signed. Same list component
 and trust gear as a cause board’s Fundable Projects, keyed by
 `signedStatementCids` instead of a roster.
 
-It is the likely **everyday home** for a returning signer. Organizer **cause
-boards** remain the acquisition surface (circulated links; no directory).
-Spotify analogy from the parent note: playlists vs library.
+This was tried as the everyday home and rejected. See [ui.md](./ui.md#users-home-page). Organizer cause boards remain the acquisition surface (circulated links; no directory). Spotify analogy from the parent note: playlists vs library — but the library is an explicit watch set, not every track you ever liked.
 
-Copy: “Projects on statements you’ve signed.” Not membership. Not a private
-cause. Not a publication.
+Historical copy: “Projects on statements you’ve signed.” Not membership. Not a private cause. Not a publication.
 
 ## What it is not
 
@@ -78,14 +73,28 @@ cause. Not a publication.
 - Overwhelm: first honest answers are trust-gear tightness and/or publishing
   a cause board for the mix you actually watch.
 
+## Home
+
+Home is personal chrome. It is not a publication and not a role launcher.
+
+1. **Watching** — the explicit board above. One list. Empty until the user adds statements. Cause board and statement pages offer "watch projects for these"; signing does not add them. No title, publish, bridges, or share URL.
+2. **Your activity** — collapsed counts and links: signed statements, notes and pledges, contributions, work offers. Not boards.
+3. **Saved cause boards** — a short list of arrival links. Not the feed.
+
+Empty and first visit: you arrived on a cause board; signing records what you hold; watching is a separate choice about what shows up here.
+
+Sort is trust filter plus needs-money inside the watch set. Do not rank by the later relevance formula yet. Do not mount the list on an empty statement set.
+
+The full list may still live at `/dashboard` if home only shows a cap. That is the same object, not a second mix.
+
 ## Home vs cause board
 
-| | Cause board | Dashboard |
+| | Cause board | Dashboard / Watching |
 |---|---|---|
 | Author | Organizer | The wallet user |
-| Job | Circulate a mix; acquire attention | Return and watch work you already claimed |
-| Storage | Roster `(owner, slug)` + CID | Wallet-scoped device storage in the first pass; synchronization later |
-| Visibility | Public URL | Device-local personal chrome in the first pass; not a privacy product |
+| Job | Circulate a mix; acquire attention | Return and watch work you chose to watch |
+| Storage | Roster `(owner, slug)` + CID | Wallet-scoped device storage; `personal-funding-board` MutableRef |
+| Visibility | Public URL | Personal chrome; not a privacy product |
 
 Founder-first still holds: organizers are the customer for distribution.
-Signers stop treating the organizer URL as home.
+Signers stop treating the organizer URL as home. Saved cause boards stay a short link list, not the feed.

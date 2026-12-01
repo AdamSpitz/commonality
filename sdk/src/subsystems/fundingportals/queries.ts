@@ -762,6 +762,8 @@ export async function getAllAlignedProjectsForCause(
   threshold: string;
   deadline: string;
   conditionStatus?: 'active' | 'succeeded' | 'refunding';
+  /** Unix seconds or the project fold's createdAt string, from this read. */
+  createdAt?: string;
 }>> {
   const directAlignments = await getAlignedSubjects(
     machinery,
@@ -815,7 +817,9 @@ export async function getAllAlignedProjectsForCause(
           .map((event) => decodeAssuranceContractInitializedEvent(event))
           .find((event): event is NonNullable<typeof event> => event !== null);
 
-        return decoded ? { projectAddress, conditionAddress: decoded.condition } : null;
+        return decoded
+          ? { projectAddress, conditionAddress: decoded.condition, createdAt: decoded.blockTimestamp.toString() }
+          : null;
       }),
     );
 
@@ -829,6 +833,9 @@ export async function getAllAlignedProjectsForCause(
 
     const projectAlignment = new Map(
       alignedProjects.map((project) => [project.projectAddress.toLowerCase(), project]),
+    );
+    const createdAtByProject = new Map(
+      projectsWithCondition.map((project) => [project.projectAddress.toLowerCase(), project.createdAt]),
     );
     const snapshots = await readProjectFundingSnapshots(machinery, projectsWithCondition);
     const paymentTokenInfo = await Promise.all(
@@ -846,6 +853,7 @@ export async function getAllAlignedProjectsForCause(
       threshold: snapshot.threshold.toString(),
       deadline: snapshot.deadline.toString(),
       ...(snapshot.conditionStatus ? { conditionStatus: snapshot.conditionStatus } : {}),
+      createdAt: createdAtByProject.get(snapshot.projectAddress.toLowerCase()),
       ...attestedWorkField(alignedProjects, snapshot.projectAddress),
     };
     }));
@@ -865,6 +873,7 @@ export async function getAllAlignedProjectsForCause(
         threshold: project.threshold,
         deadline: project.deadline,
         ...(project.conditionStatus ? { conditionStatus: project.conditionStatus } : {}),
+        ...(project.createdAt ? { createdAt: project.createdAt } : {}),
         ...(attestedWorkId ? { attestedWorkId } : {}),
       };
     }),

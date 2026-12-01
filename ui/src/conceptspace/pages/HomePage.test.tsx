@@ -63,7 +63,7 @@ describe('HomePage', () => {
     it('guides users to docs before wallet connection', () => {
       render(<HomePage />)
 
-      expect(screen.getByText(/you do not need to connect a wallet just to understand the app/i)).toBeInTheDocument()
+      expect(screen.getByText(/you do not need to log in just to understand the app/i)).toBeInTheDocument()
       expect(screen.getByRole('link', { name: /start with docs/i })).toHaveAttribute('href', '/docs')
     })
 

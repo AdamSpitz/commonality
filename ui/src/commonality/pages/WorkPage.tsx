@@ -34,7 +34,7 @@ export function WorkPage() {
         showCreate
         mode="work"
         testId="work-created-projects"
-        connectHint="Connect a wallet to see projects you created."
+        connectHint="Log in to see projects you created."
       />
 
       <YourProjects
@@ -45,16 +45,16 @@ export function WorkPage() {
         connected={connected}
         mode="work"
         testId="work-bookmarked-projects"
-        connectHint="Connect a wallet to hydrate bookmarks saved on this wallet."
+        connectHint="Log in to load bookmarks saved for this account."
       />
 
       <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Looking for money or a cause board?</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1 }}>
-          A request for work says what outcome you want before a provider exists. Directing money into a project is Fund. Publishing a mix of statements is Organize.
+          A project request says what outcome you want before a provider exists. Directing money into a project is Fund. Publishing a mix of statements is Organize.
         </Typography>
         <Stack direction="row" spacing={2}>
-          <Button component={RouterLink} to="/work/requests" sx={{ px: 0 }}>Requests for work</Button>
+          <Button component={RouterLink} to="/project-requests" sx={{ px: 0 }}>Project requests</Button>
           <Button component={RouterLink} to="/dashboard" sx={{ px: 0 }}>Go to Fund</Button>
           <Button component={RouterLink} to="/causes" sx={{ px: 0 }}>Go to Organize</Button>
         </Stack>

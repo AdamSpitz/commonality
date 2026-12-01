@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
-import { WorkRequestsPage } from './WorkRequestsPage'
+import { ProjectRequestsPage } from './ProjectRequestsPage'
 
-vi.mock('../hooks/useWorkRequests', () => ({
-  useWorkRequests: () => ({
+vi.mock('../hooks/useProjectRequests', () => ({
+  useProjectRequests: () => ({
     loading: false,
     error: null,
     reload: () => undefined,
@@ -25,15 +25,15 @@ vi.mock('../hooks/useWorkRequests', () => ({
   }),
 }))
 
-describe('WorkRequestsPage', () => {
+describe('ProjectRequestsPage', () => {
   it('lists a request for work and links to its page', () => {
     render(
       <MemoryRouter>
-        <WorkRequestsPage />
+        <ProjectRequestsPage />
       </MemoryRouter>,
     )
-    expect(screen.getByTestId('work-requests')).toBeInTheDocument()
+    expect(screen.getByTestId('project-requests')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'An accessible playground in Cedarvale Park' }))
-      .toHaveAttribute('href', '/work/requests/0xabc/cedarvale-playground')
+      .toHaveAttribute('href', '/project-requests/0xabc/cedarvale-playground')
   })
 })

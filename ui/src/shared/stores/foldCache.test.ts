@@ -324,6 +324,46 @@ describe('foldCache', () => {
     expect(loaded).toBeNull();
   });
 
+  it('drops a follow-card snapshot whose version does not match', async () => {
+    const { followCardSnapshotOptions, loadFollowCardSnapshot, saveFollowCardSnapshot } = await import('./foldCache');
+    const options = followCardSnapshotOptions({
+      eventCacheUrl: 'http://localhost:42069',
+      contractAddresses: { assuranceContractFactory: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
+    } as never, {
+      followId: 'cause:food',
+      statementCids: ['QmB', 'QmA'],
+      alignmentTrustKey: '0x1',
+    });
+    expect(options).not.toBeNull();
+    await saveFollowCardSnapshot(options!, {
+      openCount: 2,
+      fundingLeft: '1 ETH',
+      unreimbursedCount: 1,
+      repayLeft: '0.5 ETH',
+      newProjectCount: 1,
+      requestCount: 3,
+      skillOffers: 4,
+      skillRequests: 5,
+      pledgedLabel: '9 USDC/month',
+    });
+    await expect(loadFollowCardSnapshot(options!)).resolves.toMatchObject({ openCount: 2, requestCount: 3 });
+
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('commonality-fold-cache', 1);
+      request.addEventListener('success', () => resolve(request.result));
+      request.addEventListener('error', () => reject(request.error));
+    });
+    const key = [
+      'v2', 'follow-card-snapshot', '1', options!.eventCacheUrl,
+      options!.contractAddresses.assuranceContractFactory,
+      'cause:food', 'QmA\0QmB', '0x1',
+    ].join('::');
+    const tx = database.transaction('fold-accumulators', 'readwrite');
+    tx.objectStore('fold-accumulators').put({ cacheKey: key, snapshotVersion: 0, payload: { snapshotVersion: 0 } });
+    await new Promise<void>((resolve) => tx.addEventListener('complete', () => resolve()));
+    await expect(loadFollowCardSnapshot(options!)).resolves.toBeNull();
+  });
+
   afterEach(() => {
     globalThis.indexedDB = originalIndexedDB;
   });

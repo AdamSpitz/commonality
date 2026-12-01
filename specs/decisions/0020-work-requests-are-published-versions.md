@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-13
-- **Related specs:** [`specs/product/fundable-work-requests.md`](../product/fundable-work-requests.md), [`specs/tech/subsystems/work-requests/README.md`](../tech/subsystems/work-requests/README.md)
+- **Related specs:** [`specs/product/fundable-work-requests.md`](../product/fundable-work-requests.md), [`specs/tech/subsystems/project-requests/README.md`](../tech/subsystems/project-requests/README.md)
 
 ## Context
 

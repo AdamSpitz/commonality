@@ -70,7 +70,7 @@ function LocalHardhatWalletButton({ dense = false, testId = 'wallet-connect-butt
         )
         return known ? `${known.label} (${shortAddress(address)})` : shortAddress(address)
       })()
-    : 'Connect'
+    : 'Log in'
 
   const handleOpen = (event: MouseEvent<HTMLElement>) => {
     setError(null)
@@ -244,7 +244,7 @@ function BrowserWalletButton({ dense = false, testId = 'wallet-connect-button' }
     <ConnectKitButton.Custom>
       {({ isConnected, isConnecting, show, truncatedAddress, ensName }) => {
         const fallback = ensName ?? truncatedAddress ?? 'Connected'
-        const buttonLabel = isConnecting ? 'Connecting…' : isConnected ? fallback : 'Create an account'
+        const buttonLabel = isConnecting ? 'Connecting…' : isConnected ? fallback : 'Log in'
         return (
           <ConnectedAccountFrame address={isConnected ? address : undefined} label={buttonLabel} detail={ensName}>
             {(name) => (

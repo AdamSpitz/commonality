@@ -27,7 +27,7 @@ describe('YourSignedStatements', () => {
         <YourSignedStatements />
       </MemoryRouter>,
     )
-    expect(screen.getByText(/Connect a wallet/i)).toBeInTheDocument()
+    expect(screen.getByText(/Log in/i)).toBeInTheDocument()
     expect(screen.queryByTestId('home-statements-link')).not.toBeInTheDocument()
   })
 

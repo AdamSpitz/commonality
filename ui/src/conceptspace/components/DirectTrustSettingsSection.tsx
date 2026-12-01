@@ -193,7 +193,7 @@ export function DirectTrustSettingsSection({
 
       {!isConnected ? (
         <Alert severity="info">
-          Connect your wallet to manage trust scores for filtering project vouches.
+          Log in to manage trust scores for filtering project vouches.
         </Alert>
       ) : (
         <>

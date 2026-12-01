@@ -30,6 +30,8 @@ export interface User {
   interests: Record<string, unknown>;
   trustNetworkSize: number;
   trustNetwork: `0x${string}`[];
+  /** Skills this person can offer. Not a money pledge and not a project role. */
+  skills: string[];
 }
 
 export interface AttesterStats {

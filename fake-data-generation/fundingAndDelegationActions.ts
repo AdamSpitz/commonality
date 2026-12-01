@@ -11,6 +11,7 @@ import { createProject as sdkCreateProject, buyProjectTokens, withdrawProjectFun
 import type { User, Statement, SimulationContracts } from './types.js';
 import { parsePaymentTokenUnits } from './paymentTokenUnits.js';
 import { createSeedClients } from './seedRpc.js';
+import { pickRequiredSkills } from './skillCatalog.js';
 
 loadEnv();
 
@@ -32,6 +33,7 @@ interface CreatedProject {
   prices: string[];
   seedProjectIndex: number;
   seedProjectKind: string;
+  requiredSkills: string[];
 }
 
 interface TokenRecord {
@@ -339,6 +341,7 @@ class FundingAndDelegationActions {
         prices: prices.map(p => p.toString()),
         seedProjectIndex,
         seedProjectKind: seedProjectMetadata.seedProjectKind,
+        requiredSkills: pickRequiredSkills(user.address, `project-${seedProjectIndex}`, user.skills),
       };
 
       this.createdProjects.push(project);

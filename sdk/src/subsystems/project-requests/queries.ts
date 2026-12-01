@@ -9,16 +9,16 @@ import type { DisplayableDocument } from '../displayable-documents/displayable-d
 import { getProjectContributions, getProjectRefunds } from '../lazy-giving/queries.js';
 import { getProjectWorkState } from '../work-items/queries.js';
 import {
-  assembleWorkRequestBoard,
+  assembleProjectRequestBoard,
   paymentEvidenceFromChainPayments,
   type ChainPaymentRecord,
   type NoteBackingSnapshot,
   type PaymentEvidence,
   type ProjectWorkAuthority,
-  type WorkRefUpdate,
-  type WorkRequestBoard,
+  type ProjectRequestRefUpdate,
+  type ProjectRequestBoard,
 } from './fold.js';
-import { classifyWorkRefName } from './names.js';
+import { classifyProjectRequestRefName } from './names.js';
 
 function projectAddresses(documents: ReadonlyMap<string, { document: DisplayableDocument }>): Address[] {
   const found = new Set<string>();
@@ -118,12 +118,12 @@ async function loadProjectPayments(
   }
 }
 
-export async function loadWorkRequestBoard(machinery: SDKMachinery, nowMs = Date.now()): Promise<WorkRequestBoard> {
+export async function loadProjectRequestBoard(machinery: SDKMachinery, nowMs = Date.now()): Promise<ProjectRequestBoard> {
   const raw = await fetchAllRefUpdatedEvents(machinery);
-  const updates: WorkRefUpdate[] = [];
+  const updates: ProjectRequestRefUpdate[] = [];
   for (const event of raw) {
     const decoded = decodeMutableRefEvent(event);
-    if (!decoded || !classifyWorkRefName(decoded.refName)) continue;
+    if (!decoded || !classifyProjectRequestRefName(decoded.refName)) continue;
     updates.push({
       owner: decoded.owner,
       name: decoded.refName,
@@ -173,7 +173,7 @@ export async function loadWorkRequestBoard(machinery: SDKMachinery, nowMs = Date
     return { payments, authority };
   }));
 
-  return assembleWorkRequestBoard({
+  return assembleProjectRequestBoard({
     updates,
     documentsByCid,
     notes,

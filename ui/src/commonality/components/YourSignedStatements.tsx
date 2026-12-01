@@ -24,7 +24,7 @@ export function YourSignedStatements() {
 
       {!connected && (
         <Box sx={{ mt: 1.5 }}>
-          <ConnectWalletHint>Connect a wallet to see statements you have signed.</ConnectWalletHint>
+          <ConnectWalletHint>Log in to see statements you have signed.</ConnectWalletHint>
         </Box>
       )}
 

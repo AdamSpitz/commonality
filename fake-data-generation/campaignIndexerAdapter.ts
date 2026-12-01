@@ -25,6 +25,9 @@ export const CAMPAIGN_ACTION_EVENTS: Record<CampaignActionType, readonly string[
   'delegate-note': ['NoteDelegated'],
   'revoke-delegation': ['NoteRevoked'],
   'spend-delegated-note': ['ERC1155Bought'],
+  'pledge-work-skill': ['DataPublished'],
+  'request-work-skill': ['DataPublished'],
+  'publish-project-request': ['RefUpdated'],
 };
 
 export interface CampaignDerivedCheckProvider {

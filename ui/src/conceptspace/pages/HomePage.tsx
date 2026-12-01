@@ -75,7 +75,7 @@ export function HomePage() {
         Statements, signatures, and the implication graph — without a funding step.
       </Typography>
       <Typography variant="body1" sx={{ maxWidth: 680, mt: 1.5, opacity: 0.85 }}>
-        Start by reading one example, then browse statements, then connect your wallet only when you know what you want to do.
+        Start by reading one example, then browse statements, then log in only when you know what you want to do.
       </Typography>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 3 }}>
         <Button component={Link} to="/docs" variant="contained" color="inherit" sx={landingHeroContainedButtonSx}>
@@ -147,8 +147,8 @@ export function HomePage() {
         </Box>
 
         <Alert severity="info" sx={{ mt: 4 }}>
-          You do not need to connect a wallet just to understand the app. Start with
-          docs and browsing, then connect when you want to act onchain.
+          You do not need to log in just to understand the app. Start with
+          docs and browsing, then log in when you want to act.
         </Alert>
       </Box>
     )

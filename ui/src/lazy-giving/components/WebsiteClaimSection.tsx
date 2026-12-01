@@ -244,7 +244,7 @@ export function WebsiteClaimSection({ domain, projectAddress }: WebsiteClaimSect
             Claim {domain}
           </Button>
         ) : (
-          <Alert severity="info">Connect a wallet to start the claim.</Alert>
+          <Alert severity="info">Log in to start the claim.</Alert>
         )}
         {canRelease && (
           <Stack spacing={1}>

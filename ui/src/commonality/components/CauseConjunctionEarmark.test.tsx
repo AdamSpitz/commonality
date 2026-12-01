@@ -48,7 +48,7 @@ describe('CauseConjunctionEarmark', () => {
       />,
     )
     expect(screen.getByTestId('earmark-conjunction')).toHaveTextContent(
-      'Connect a wallet to earmark this combination',
+      'Log in to earmark this combination',
     )
   })
 })

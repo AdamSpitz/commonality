@@ -141,7 +141,7 @@ export function BuyTokensSection({ project, tokens, address, onProjectRefresh, t
 
   const handleBuy = async () => {
     if (!writeClients || !address) {
-      setBuyError('Wallet is not ready. Please reconnect your wallet and try again.')
+      setBuyError('Please log in again and try again.')
       return
     }
 

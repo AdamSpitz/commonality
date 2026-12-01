@@ -1,9 +1,6 @@
 # Role-centric UI
 
-**Status:** Direction accepted. Sign/Fund lenses, workspace chrome, Donate, explicit
-personal funding boards, and the Work workspace (create/created/bookmarks) were
-implemented 2026-09-04. The home role launcher supersedes the earlier home inbox
-grouping.
+**Status:** Workspaces and explicit personal funding boards were implemented 2026-09-04. The home role launcher is superseded. Current home is [ui.md](./ui.md#users-home-page) and [personal-dashboard.md](./personal-dashboard.md): Watching, collapsed activity, saved cause boards. Do not structure navigation around choosing a role first.
 
 ## Original rambling motivation for this
 
@@ -267,7 +264,7 @@ that work to exist before a provider does:
    `ProjectCreated`.
 3. **Bookmarked projects** — the same wallet/device list as Fund
    (`bookmarked-projects`). Do not keep separate per-role bookmark lists.
-4. **Requests for work** (`/work/requests`) — publish an outcome and requirements,
+4. **Requests for work** (`/project-requests`) — publish an outcome and requirements,
    attach a time-bounded funding offer, and answer with a project plus work items.
    See [fundable work requests](fundable-work-requests.md). An offer is not a
    contribution. Note backing is not a reservation.

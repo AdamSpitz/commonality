@@ -245,7 +245,7 @@ interface CreatorDashboardPageProps {
 export function CreatorDashboardPage({
   title = 'Creator Dashboard',
   description = 'Manage your verified channels, claim or refuse each project, and veto fan-created contracts during the 7-day window.',
-  connectPrompt = 'Connect your wallet to manage your channels.',
+  connectPrompt = 'Log in to manage your channels.',
   emptyState = 'You don\'t have any channels yet. Verify a channel to get started.',
 }: CreatorDashboardPageProps) {
   const { address, isConnected } = useAccount()

@@ -53,14 +53,14 @@ When a user creates a sufficiently-specific statement (or project, or cause+loca
 
 This is high-leverage: it reduces fragmentation (new energy gets routed into existing real organizations instead of spawning ghost-projects), it helps newcomers find where the action already is, and it gives our system a useful editorial role without building any of the destination infrastructure ourselves.
 
-## Work-pledges and work-requests, filtered by the trust graph
+## Skill pledges and skill requests, filtered by the trust graph
 
 **Status of this section:** the first slice below is built (SDK records, statement-page two-tier board, match lines, copyable announcement, retract). The rest of this file (external links, widgets, pinning) stays speculative.
 
 Linking out covers energy that already lives elsewhere. It does not cover two in-system signals that would help a cause board gather momentum quickly:
 
-- **Work-pledge (supply):** "I'd help with this cause, and these are my skills." No project idea required. That is a much lower bar than proposing a project.
-- **Work-request (demand):** "We could really use someone who can do X." It might come from a project, from a [work request](fundable-work-requests.md) ("roles needed" alongside money offers), or from someone who would do part of the work or give money but needs someone with other skills.
+- **Skill pledge (supply):** "I'd help with this cause, and these are my skills." No project idea required. That is a much lower bar than proposing a project. Not a funding offer.
+- **Skill request (demand):** "We could really use someone who can do X." It might come from a project, from a [project request](fundable-work-requests.md) ("roles needed" alongside money offers), or from someone who would do part of the work or give money but needs someone with other skills.
 
 Both are free to post, so both attract fake support, honest or malicious. The defense is the same one Aligning already uses: the [Subjectiv trust graph](../tech/subsystems/subjectiv/README.md).
 
@@ -69,14 +69,14 @@ Both are free to post, so both attract fake support, honest or malicious. The de
 Use the same `TrustRegistry` arrows used for alignment attestations.
 
 - Users barely curate one trust list (see [alignment anti-abuse](alignment-anti-abuse.md)). A second graph would stay empty.
-- The question is close enough. Alignment trust asks whether you trust this person's judgment and good faith about this cause. Work-pledges and work-requests ask whether this is a real person acting in good faith, which is a subset of that question.
+- The question is close enough. Alignment trust asks whether you trust this person's judgment and good faith about this cause. Skill pledges and skill requests ask whether this is a real person acting in good faith, which is a subset of that question.
 - If finer scoping is needed, use the *domain-scoped trust* idea from alignment anti-abuse (scope by cause), not a per-feature graph.
 
 Trust vouches for the author, not the claim. A trusted person's skill claim is still only a claim. The invite-and-reply history below covers that.
 
 ### Two-tier display
 
-Show work-pledges and work-requests in two sections: **from your transitive trust network** and **from others**. Content outside your network is shown separately, not removed. Early on, a little-known cause has a thin trust network but probably little spam, so the second tier is useful. If spam grows, people build out the trust graph and rely on the first tier more. This is the "widen the net" control from alignment anti-abuse (my network → +1 hop → anyone), shown as two sections.
+Show skill pledges and skill requests in two sections: **from your transitive trust network** and **from others**. Content outside your network is shown separately, not removed. Early on, a little-known cause has a thin trust network but probably little spam, so the second tier is useful. If spam grows, people build out the trust graph and rely on the first tier more. This is the "widen the net" control from alignment anti-abuse (my network → +1 hop → anyone), shown as two sections.
 
 Details:
 
@@ -94,12 +94,12 @@ Details:
 
 ### Shape of the data
 
-A work-pledge or work-request is its own published record. It *references* a statement. It is not bundled with a signature, a money pledge, a project, or a [request for work](fundable-work-requests.md). Those are different acts and different documents; bolting a skill offer onto a signature would force people to endorse a statement in order to offer help, and would overload a record that means "I believed this."
+A skill pledge or skill request is its own published record. It *references* a statement. It is not bundled with a signature, a money pledge, a project, or a [project request](fundable-work-requests.md). Those are different acts and different documents; bolting a skill pledge onto a signature would force people to endorse a statement in order to offer help, and would overload a record that means "I believed this."
 
-Naming: keep **work-pledge** and **work-request** here. Do not shorten them to "request" or "offer" — those words already belong to requests for work and funding offers.
+Naming: **skill pledge** and **skill request**. Do not shorten them to "request" or "offer" — those words already belong to project requests and funding offers. Do not say "skill offer"; a funding offer is a different act. Stored document kinds are `commonality.skill-pledge` and `commonality.skill-request`.
 
-- **Work-pledge:** a few skill tags and one free-text line. "I have this skill and I'm vaguely willing to use it toward this statement." Not a profile, not an hours commitment (see Deferred).
-- **Work-request:** the same shape, from the other side. "I want someone with this skill, willing to use it toward this statement." No size, no project link, no co-sign. It shows in the first tier only via its author's trust.
+- **Skill pledge:** a few skill tags and one free-text line. "I have this skill and I'm vaguely willing to use it toward this statement." Not a profile, not an hours commitment (see Deferred).
+- **Skill request:** the same shape, from the other side. "I want someone with this skill, willing to use it toward this statement." No size, no project link, no co-sign. It shows in the first tier only via its author's trust.
 - Each record names exactly one statement. A cause board unions the records of its statements.
 
 ### How someone finds out, without a notification system
@@ -119,7 +119,7 @@ A soft labor pledge is mainly routing information, not proof of support. Fake en
 
 ### First slice (built)
 
-1. A work-pledge record and a work-request record: skill tags, one free-text line, one statement reference. Author is the publisher. Retract by retracting the publication.
+1. A skill-pledge record and a skill-request record: skill tags, one free-text line, one statement reference. Author is the publisher. Retract by retracting the publication.
 2. A two-tier view on the cause board (in your network / others), seeded by the operator trust root until the viewer has their own network. The viewer counts as in-network for their own posts. Headline numbers count only the first tier.
 3. Match lines by shared skill tag, and a button that copies a short announcement.
 
@@ -129,7 +129,7 @@ Later, if the crude version holds up: labor offers that name both sides ("I'll d
 
 ## Deferred / explicitly not building
 
-- **Formal volunteer profiles** ("I have skills XYZ, N hours/week available"). Too costly to fill in, decays fast, attracts low-quality data, and the structured fields aren't what makes a person actually show up. The lightweight work-pledge above (a few tags, expiring) is the intended substitute. If a richer need emerges, revisit.
+- **Formal volunteer profiles** ("I have skills XYZ, N hours/week available"). Too costly to fill in, decays fast, attracts low-quality data, and the structured fields aren't what makes a person actually show up. The lightweight skill pledge above (a few tags, expiring) is the intended substitute. If a richer need emerges, revisit.
 - **A `.well-known/commonality-activity.json` open standard.** Appealing but premature; standards die without adoption. Revisit once enough destinations would plausibly publish it.
 - **Bonded activity attestations** (stake money against a claim). Probably too heavyweight for the small signal it would provide.
 - **Anything that competes with the destinations themselves** (in-system chat, shift scheduling, RSVPs, etc.).
@@ -138,8 +138,8 @@ Later, if the crude version holds up: labor offers that name both sides ("I'll d
 
 - **How much does external activity actually correlate with progress?** A Discord with 5,000 idle members is worse signal than a Meetup with 30 people who actually show up every Saturday. The metrics that survive scrutiny are probably *event-RSVP* and *recent-commit-style* signals — things that imply someone *did* something recently — not raw member counts. Display weights should reflect this.
 - **Where do volunteer signals attach: project, statement, or cause+location node?** Attaching to projects is simplest but fragments across many projects. Attaching to a cause+location aggregates better but has weaker editorial control. Probably both, with care to avoid double-counting.
-- **Should pledgers be able to flag "I'd also help hands-on" on their pledge?** This is the cheapest "real" volunteer signal we could collect — it inherits all the anti-abuse properties of the pledge itself. Probably worth doing in addition to the external-link strategy, not instead of it. (Now folded into the work-pledge design above.)
-- **What does a statement signature cost a spammer?** Work-pledges inherit that cost. If signatures are cheap, the trust tiers and invite history carry most of the defense.
+- **Should pledgers be able to flag "I'd also help hands-on" on their pledge?** This is the cheapest "real" volunteer signal we could collect — it inherits all the anti-abuse properties of the pledge itself. Probably worth doing in addition to the external-link strategy, not instead of it. (Now folded into the skill-pledge design above.)
+- **What does a statement signature cost a spammer?** Skill pledges inherit that cost. If signatures are cheap, the trust tiers and invite history carry most of the defense.
 - **Proposal vs. real project.** A separate "this is a proposal, not yet asking for money" project state would give would-be leaders a place to gather interest before committing to an assurance contract. Possibly orthogonal to volunteer-discovery, possibly the same feature seen from another angle.
 
 ## Why this is worth considering

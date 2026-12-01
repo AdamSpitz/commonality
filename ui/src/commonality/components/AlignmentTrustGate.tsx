@@ -51,7 +51,7 @@ export function AlignmentTrustGate({
       return
     }
     if (!writeClients) {
-      setFormError('Connect a wallet first, then name someone you trust.')
+      setFormError('Log in first, then name someone you trust.')
       return
     }
     if (!isAddress(target)) {
@@ -102,7 +102,7 @@ export function AlignmentTrustGate({
           this person when they vouch for a project.”
         </Typography>
         {!isConnected ? (
-          <Typography variant="body2">Connect a wallet to name someone you trust.</Typography>
+          <Typography variant="body2">Log in to name someone you trust.</Typography>
         ) : (
           <>
             {localSuggestion && (

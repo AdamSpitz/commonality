@@ -34,7 +34,7 @@ export function PersonalDashboardPage() {
         connected={connected}
         mode="fund"
         testId="fund-bookmarked-projects"
-        connectHint="Connect a wallet to hydrate bookmarks saved on this wallet."
+        connectHint="Log in to load bookmarks saved for this account."
         about="The same bookmark list as Work. Bookmarks follow the wallet when connected."
       />
       <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>

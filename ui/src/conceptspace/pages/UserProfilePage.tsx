@@ -241,7 +241,7 @@ export function UserProfilePage() {
         <Typography variant="h4" component="h1" gutterBottom>
           User Profile
         </Typography>
-        <Alert severity="info">Connect your wallet to view your profile.</Alert>
+        <Alert severity="info">Log in to view your profile.</Alert>
       </Box>
     )
   }

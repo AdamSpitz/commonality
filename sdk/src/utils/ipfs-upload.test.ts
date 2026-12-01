@@ -43,7 +43,7 @@ describe('raw JSON IPFS uploads', () => {
     globalThis.fetch = (async () => Response.json({
       Key: 'bafybeifzjut3te2nhyekklss27nh3k7232xplrvgnbo3wxj335rkr3v36m',
     })) as typeof fetch;
-    await assert.rejects(uploadToIPFS({ apiUrl: 'http://ipfs.test' }, {}), /raw codec/);
+    await assert.rejects(uploadToIPFS({ apiUrl: 'http://ipfs.test' }, {}), /raw CIDv1/);
   });
 
   it('surfaces block upload failures', async () => {

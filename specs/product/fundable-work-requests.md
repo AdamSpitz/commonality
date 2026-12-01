@@ -1,6 +1,8 @@
-# Fundable-work requests and funding offers
+# Project requests and funding offers
 
-Design direction, 2026-10-13. The first slice is implemented: versioned documents on `PublishedData`, latest pointers on `MutableRefUpdater`, SDK `@commonality/sdk/work-requests`, and Commonality pages under `/work/requests`. Storage choices are in [ADR 0020](../decisions/0020-work-requests-are-published-versions.md) and [work requests](../tech/subsystems/work-requests/README.md). Exclusive financial reservations are a later extension.
+User-facing name: **project request**. Stored kind: `commonality.project-request`. SDK `@commonality/sdk/project-requests`. Routes `/project-requests`. Mutable-ref prefix `pr:`.
+
+Design direction, 2026-10-13. The first slice is implemented: versioned documents on `PublishedData`, latest pointers on `MutableRefUpdater`, SDK `@commonality/sdk/project-requests`, and Commonality pages under `/project-requests`. Storage choices are in [ADR 0020](../decisions/0020-work-requests-are-published-versions.md) and [work requests](../tech/subsystems/project-requests/README.md). Exclusive financial reservations are a later extension.
 
 ## Purpose
 
@@ -32,7 +34,7 @@ Use these candidate terms consistently, adding definitions to the glossary when 
 
 | Term | Meaning |
 |---|---|
-| Request | A versioned publication inviting work that meets stated outcomes and requirements. It can exist before a provider or project exists. |
+| Project request | A versioned publication inviting a project that meets stated outcomes and requirements. It can exist before a provider or project exists. |
 | Response | An attributable declaration that a particular project and specified work items are intended to answer an exact request version, including scope and exceptions. |
 | Funding offer | An attributable, time-bounded intention to contribute an amount toward acceptable responses, subject to the stated approval authority. It may have verifiable backing. |
 | Provider acceptance | An attributable undertaking by the actual provider to meet exact response/request terms. |

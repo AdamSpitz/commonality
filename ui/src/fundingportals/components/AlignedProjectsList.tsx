@@ -83,6 +83,9 @@ export function AlignedProjectsList({
   limit,
   fullPageTo,
   inclusionRules,
+  needLabel,
+  suppressEmpty = false,
+  onCount,
 }: {
   statementCid: string
   statementCids?: string[]
@@ -100,6 +103,11 @@ export function AlignedProjectsList({
   /** In-app path for “See all” when {@link compact} or {@link limit} is set. */
   fullPageTo?: string
   inclusionRules?: BoardInclusionRules
+  /** Shown on each card instead of the generic status chip. */
+  needLabel?: string
+  /** Parent already explains an empty open-money list. */
+  suppressEmpty?: boolean
+  onCount?: (count: number) => void
 }) {
   const cids = resolveStatementCids(statementCid, statementCids)
   const cidsKey = cids.join('\0')
@@ -307,6 +315,10 @@ export function AlignedProjectsList({
   const visible = limit != null ? sorted.slice(0, limit) : sorted
   const hiddenCount = limit != null ? Math.max(0, sorted.length - limit) : 0
 
+  useEffect(() => {
+    if (!loading && !error) onCount?.(sorted.length)
+  }, [loading, error, sorted.length, onCount])
+
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -388,6 +400,7 @@ export function AlignedProjectsList({
       )}
 
       {sorted.length === 0 ? (
+        suppressEmpty ? null : (
         <Paper sx={{ p: 3, textAlign: 'center' }}>
           <Typography variant="body1" color="text.secondary">
             {projects.length === 0
@@ -426,6 +439,7 @@ export function AlignedProjectsList({
             )
           )}
         </Paper>
+        )
       ) : (
         <Stack spacing={compact ? 1 : 2}>
           {visible.map((project) => (
@@ -436,6 +450,7 @@ export function AlignedProjectsList({
               causeCid={statementCid}
               projectLinks={projectLinks}
               compact={compact}
+              needLabel={needLabel}
             />
           ))}
           {fullPageTo && (compact || hiddenCount > 0) && (
