@@ -15,6 +15,7 @@ The Hardhat suite is intentionally broad enough to count as the project's routin
 
 - statements and belief graph: `Beliefs.test.js`, `Implications.test.js`, `TrustRegistry.test.js`, `MutableRefUpdater.test.js`
 - assurance/project funding: `AssuranceContracts.test.js`, `AssuranceContractProperties.test.js`, `PremintingERC1155.test.js`
+- proposed reimbursement-pool arithmetic: `ReimbursementPoolsModel.test.js` compares an exact rational oracle with the lazy integer candidate, including forgo/rounding regressions and deterministic randomized histories. Run just it with `npx hardhat test --no-compile test/ReimbursementPoolsModel.test.js`. These are off-chain models, not tests of deployed pool contracts; see the [living spec](../specs/tech/subsystems/lazyGiving/reimbursement-pools.md#executable-models).
 - content funding and creator/channel controls: `ContentFunding.test.js`, `ProspectiveContentFunding.test.js`, `BeneficiaryVerifier.test.js`
 - delegation/notes/recurring pledges: `DelegatableNotes.*.test.js`, `NoteIntent.test.js`, `RecurringPledges.test.js`
 - alignment attestations: `AlignmentAttestations.test.js`

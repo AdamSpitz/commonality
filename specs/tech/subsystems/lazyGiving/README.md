@@ -15,6 +15,8 @@ Design decisions:
 
 The target accounting is [reimbursement pools](reimbursement-pools.md) ([ADR 0025](../../../decisions/0025-reimbursement-pool-chain.md)). It is not implemented yet. The contracts still use the superseded claim-share ERC-20 from [ADR 0013](../../../decisions/0013-checkpointed-reimbursement-claim-tokens.md): non-1:1 shares, generation retirement, and a parallel paid-in mapping. Do not extend that machine. Implement the pool spec instead.
 
+The revised integer accounting is a model-tested candidate ([proposed ADR 0026](../../../decisions/0026-preserve-fractional-reimbursement-through-forgo.md)). Run the [executable rational/integer models](reimbursement-pools.md#executable-models) before contract replacement; compare Solidity against them. The original rounding and forgo-baseline formulas have executable counterexamples.
+
 LazyGiving still has no secondary market. Receipts stay non-transferable and still do not carry the reimbursement right. The generic `ERC1155SecondaryMarket` contract remains in the repository for legacy or non-LazyGiving uses, but it is not part of this product flow.
 
 ## SDK
