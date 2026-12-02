@@ -9,11 +9,11 @@
 
 The claim-share machine was hard to keep in a human head, including the head that designed it. Shares were not one-for-one with money, paid-off shares had to be retired by generation, and a parallel paid-in mapping existed so a normal donor could get money back if the recipient never took the pot. A scout who had already been reimbursed left that replacement principal stuck: nobody still held a claim on it.
 
-The conservation story we actually wanted is simple. Scouts hold for-sale tokens. A later donor's pool buys those tokens at the price paid, pro rata, without visiting holders. If the recipient takes the pot, the bought tokens die. If the recipient never takes it, whoever still holds unsold tokens burns them for that pot.
+The conservation story we actually wanted is simple. Scouts hold for-sale tokens. A later donor's pool buys those tokens at the price paid, pro rata, without visiting holders. If the recipient takes the pot, no token redeems anything from it any more, but unsold scout tokens stay for sale to later donors. If the recipient never takes it, whoever still holds unsold tokens burns them for that pot.
 
 ## Decision
 
-Replace the claim-share ERC-20 with internal face-value balances in the assurance contract. One token equals one payment-token unit. Pool 0 is the recipient's pot. Pool 1 is the only buyer of unsold pool-0 tokens, at face value, pro rata, in O(1). Its payment is a withdrawal owed to those holders, not cash the recipient can claim. Donated tokens are a side balance, not a pool. The sale rule is written as pool N to pool N+1, with `MAX_POOL_ID` fixed at 1.
+Replace the claim-share ERC-20 with internal face-value balances in the assurance contract. One token equals one payment-token unit. Pool 0 is the recipient's pot. Pool 1 is the only buyer of unsold pool-0 tokens, at face value, pro rata, in O(1), before or after the recipient claims. Because each purchase sells a fraction of what is still unsold, the lazy sale uses a multiplicative scale factor with an epoch reset on a full buyout, not an additive per-token accumulator. Its payment is a withdrawal owed to those holders, not cash the recipient can claim. Donated tokens are a side balance, not a pool. The sale rule is written as pool N to pool N+1, with `MAX_POOL_ID` fixed at 1.
 
 The living rules, invariants, and tests are in the related spec.
 
@@ -29,8 +29,10 @@ The living rules, invariants, and tests are in the related spec.
 
 ## Consequences
 
+Lazy rounding cannot be allocated exactly in O(1), so conservation is stated as inequalities in the contract's favor, with a few wei of accepted dust.
+
 A fresh session can implement from the related spec without reconstructing this conversation. Until that lands, the deployed contracts still behave as 0013 plus 0024.
 
-Pool-1 donors, not a stuck balance, hold the principal after a scout is reimbursed. They get it back only if the recipient never takes the pot. That is still at-cost: nobody receives more than they put in, and there is still no choice of counterparty or price.
+Pool-1 donors, not a stuck balance, hold the principal after a scout is reimbursed. They get it back only if the recipient never takes the pot. Pool-1 tokens bought after the claim carry no redemption; that purchase is purely a donation that reimburses scouts. That is still at-cost: nobody receives more than they put in, and there is still no choice of counterparty or price.
 
 Revisit the pool-2 cap only when we want later donors to reimburse earlier reimbursers, and only together with an explicit freeze on new pool-0 purchases. Revisit the no-transfer rule only through counsel and a new ADR superseding 0003 where needed.
