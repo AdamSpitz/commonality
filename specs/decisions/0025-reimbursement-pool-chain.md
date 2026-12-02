@@ -29,7 +29,11 @@ The living rules, invariants, and tests are in the related spec.
 
 ## Consequences
 
-Lazy rounding cannot be allocated exactly in O(1), so conservation is stated as inequalities in the contract's favor, with a few wei of accepted dust.
+Lazy rounding cannot be allocated exactly in O(1), so conservation is stated as inequalities in the contract's favor, with a few wei of accepted dust. Rounding and precision can at worst leave dust or make a call revert; they can never overpay anyone or pay one holder with another's money.
+
+The running product loses precision as it shrinks, and with no minimum contribution anyone can shrink it cheaply. A floor that refused further partial reimbursements would let that block reimbursement, so the design uses a scale counter (as in Liquity's stability pool) instead. A purchase that would leave only crumbs unsold buys the whole supply, so the unsold total actually reaches zero.
+
+The recipient claims once. After the claim, new scouting and normal donations are refused; only reimbursement and forgo remain. Today's contracts allow repeat claims within the window. That ends with this design.
 
 A fresh session can implement from the related spec without reconstructing this conversation. Until that lands, the deployed contracts still behave as 0013 plus 0024.
 
