@@ -17,6 +17,8 @@ The target accounting is [reimbursement pools](reimbursement-pools.md) ([ADR 002
 
 The revised integer accounting is a model-tested candidate ([proposed ADR 0026](../../../decisions/0026-preserve-fractional-reimbursement-through-forgo.md)). Run the [executable rational/integer models](reimbursement-pools.md#executable-models) before contract replacement; compare Solidity against them. The original rounding and forgo-baseline formulas have executable counterexamples.
 
+[ADR 0028](../../../decisions/0028-reimbursement-payment-guards.md) adds contract-level rejection when no scout exposure remains and a payer guard against a pending reimbursement losing its conditional redemption right through an intervening claim. Claim-window expiry takes effect before stored release is recorded. These remain target contract behavior; the models cover the exposure and claim-state guards, not timestamp expiry.
+
 LazyGiving still has no secondary market. Receipts stay non-transferable and still do not carry the reimbursement right. The generic `ERC1155SecondaryMarket` contract remains in the repository for legacy or non-LazyGiving uses, but it is not part of this product flow.
 
 ## SDK

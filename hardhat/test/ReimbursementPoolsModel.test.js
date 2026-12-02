@@ -150,7 +150,7 @@ describe("Reimbursement pools: economic oracle and integer candidate (no contrac
         const fraction = Model === IntegerPoolModel ? h.remainder : h.sold;
         assert.equal(m.unsold(0), 0n);
         assert.equal(m.forgoAll(0), 0n);
-        m.reimburse("donor", m.U);
+        m.reimburse("donor", m.U, { requirePotOpen: !claimed });
         assert.equal(m.withdraw(0), earned);
         assert.deepEqual(Model === IntegerPoolModel ? h.remainder : h.sold, fraction);
         if (!claimed) {
@@ -231,10 +231,22 @@ describe("Reimbursement pools: economic oracle and integer candidate (no contrac
       assert.throws(() => m.donate("normal", 1n));
       assert.throws(() => m.scout(0, 1n));
       m.forgo(0, 25n);
-      m.reimburse("late", 50n);
+      m.reimburse("late", 50n, { requirePotOpen: false });
       // Rounded-up share removal can surrender a fractional unit; it becomes
       // one whole cash unit of dust at full buyout in the integer candidate.
       assert.equal(m.withdraw(0), Model === ExactPoolModel ? 75n : 74n);
+      assert.throws(() => m.redeem("late"));
+      m.assertInvariants();
+    });
+
+    it("rejects a claim ordered ahead of reimbursement unless the payer opts in", function () {
+      const m = setup(Model, [100n]);
+      m.claim();
+      const before = [m.cash, m.totalPaid, m.U, m.owed, m.purchases];
+      assert.throws(() => m.reimburse("late", 40n), /pot already claimed/);
+      assert.deepEqual([m.cash, m.totalPaid, m.U, m.owed, m.purchases], before);
+      assert.equal(m.reimburse("late", 40n, { requirePotOpen: false }), 40n);
+      assert.equal(m.withdraw(0), 40n);
       assert.throws(() => m.redeem("late"));
       m.assertInvariants();
     });
@@ -259,6 +271,7 @@ describe("Reimbursement pools: economic oracle and integer candidate (no contrac
       assert.throws(() => m.reimburse("donor", 1n));
       m.release();
       assert.throws(() => m.reimburse("donor", 1n));
+      assert.throws(() => m.reimburse("donor", 1n, { requirePotOpen: false }));
       assert.throws(() => m.donate("donor", 1n));
       assert.throws(() => m.forgo(0, 1n));
       assert.throws(() => m.fail());
@@ -316,6 +329,10 @@ describe("Reimbursement pools: economic oracle and integer candidate (no contrac
     }
     assert.equal(m.totalShares, 0n);
     assert.equal(m.U, 1n);
+    const before = [m.cash, m.totalPaid, m.U, m.owed, m.P];
+    assert.throws(() => m.reimburse("late", 1n), /no scout exposure/);
+    assert.throws(() => m.reimburse("late", 1n, { requirePotOpen: false }), /no scout exposure/);
+    assert.deepEqual([m.cash, m.totalPaid, m.U, m.owed, m.P], before);
     m.release();
     for (const id of [0, 1, "donor"]) { m.redeem(id); m.withdraw(id); }
     assert.equal(m.pot, 1n);
@@ -338,11 +355,12 @@ describe("Reimbursement pools: economic oracle and integer candidate (no contrac
         if (action === 0) m.forgoAll(id);
         else if (action === 1 && amount > 0n) m.forgo(id, 1n + BigInt(random(Number(amount))));
         else if (action === 2) m.withdraw(id);
-        else m.reimburse("donor", 1n + BigInt(random(Number(m.U))));
+        else if (m.hasScoutExposure()) m.reimburse("donor", 1n + BigInt(random(Number(m.U))));
+        else assert.throws(() => m.reimburse("donor", 1n), /no scout exposure/);
         m.assertInvariants();
       }
       // Test closure both at full buyout and at partial reimbursement/release.
-      if (trial % 2 === 0 && m.U > 0n) m.reimburse("donor", m.U);
+      if (trial % 2 === 0 && m.U > 0n && m.hasScoutExposure()) m.reimburse("donor", m.U);
       const F = [0, 1, 2, 3].reduce((sum, id) => sum + m.holder(id).forgoCount, 0n);
       for (const id of [2, 0, 3, 1]) m.withdraw(id);
       assert(m.owed * SCALE < (F + 4n) * SCALE + m.purchases * MAX_TOTAL);
@@ -388,7 +406,7 @@ describe("Reimbursement pools: economic oracle and integer candidate (no contrac
           let op;
           if (available > 0n && random(3) === 0) op = ["forgo", id, 1n + BigInt(random(Number(available)))];
           else if (random(3) === 0) op = ["withdraw", id];
-          else op = ["reimburse", "donor", 1n + BigInt(random(Number(integer.U)))];
+          else op = ["reimburse", "donor", 1n + BigInt(random(Number(integer.U))), { requirePotOpen: integer.state === "open" }];
           trace.push(op);
           replay(exact, [op]);
           replay(integer, [op]);

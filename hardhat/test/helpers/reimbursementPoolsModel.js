@@ -89,9 +89,11 @@ class PoolBook {
     this.success = true;
   }
 
-  reimburse(id, maximum) {
+  reimburse(id, maximum, { requirePotOpen = true } = {}) {
     positive(maximum);
     assert(this.success && ["open", "claimed"].includes(this.state) && this.U > 0n, "reimbursement closed");
+    assert(!requirePotOpen || this.state === "open", "pot already claimed");
+    assert(this.hasScoutExposure(), "no scout exposure");
     const amount = maximum < this.U ? maximum : this.U;
     this.receive(amount);
     this.purchase(amount);
@@ -231,6 +233,7 @@ class PoolBook {
  * Iteration/unbounded rationals are intentional and cannot be ported on-chain.
  */
 export class ExactPoolModel extends PoolBook {
+  hasScoutExposure() { return [...this.holders.values()].some(h => this.hasExposure(h)); }
   hasExposure(h) { return h.remaining.n > 0n; }
   addScout(h, amount) { h.remaining = h.remaining.add(q(amount)); }
   unsold(id) { return this.holder(id).remaining.floor(); }
@@ -254,6 +257,7 @@ export class ExactPoolModel extends PoolBook {
  */
 export class IntegerPoolModel extends PoolBook {
   constructor() { super(); this.P = SCALE; this.totalShares = 0n; }
+  hasScoutExposure() { return this.totalShares > 0n && this.P > 0n; }
   hasExposure(h) { return h.shares > 0n && this.P > 0n; }
   addScout(h, amount) { h.shares += amount; this.totalShares += amount; }
   unsold(id) { return this.holder(id).shares * this.P / SCALE; }

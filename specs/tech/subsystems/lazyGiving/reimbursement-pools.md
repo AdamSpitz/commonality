@@ -6,6 +6,8 @@ A fresh implementation session should first run the [executable models](#executa
 
 Lifecycle and full-forgo decisions: [ADR 0027](/specs/decisions/0027-terminal-failure-and-full-forgo.md). The retained-remainder accounting here replaces ADR 0025's original per-settlement rounding description. Settlement adds no new rounding loss; pool 2 requires fresh design, not just a constant change.
 
+Payment guards and the retained token-precision policy: [ADR 0028](/specs/decisions/0028-reimbursement-payment-guards.md). These are target rules; the model covers the exposure and claim-state guards, while timestamp expiry still requires contract tests.
+
 ## Vocabulary
 
 - **Pool A (pool 0).** The project's pot. Scouts pay into it and receive for-sale tokens. The recipient may later take this cash. Later pools never add cash to it.
@@ -41,11 +43,15 @@ Before success is noted, a third-party project can still be vetoed through a rel
 
 **Failure is terminal.** Once the condition reports failure before recorded success, new purchases, normal donations, and success-dependent actions revert. An explicit `noteFailure` or the first receipt refund records permanent failure; later changes to the condition cannot revive the project. Only receipt refunds remain. A retry needs a new project. A passed deadline alone is not necessarily failure: use the condition's failure answer. Recorded success takes precedence over later live failure. These are target rules; the model represents the recording step with `fail()` and does not simulate live conditions.
 
+**Claim-window expiry is effective without a recording transaction.** For an open pot with recorded success, the claim window closes at `succeededAt + unclaimedProceedsWindow`, including the exact closing timestamp. At or after that timestamp, claim, scout purchase, normal donation, reimbursement, and partial/full forgo revert even if stored `potState` is still open. Views and SDK folds report the pot as effectively released. Anyone may record release after expiry; redemption records it first when needed, emits the pot-release event once, then redeems. Recording release does not require recipient authorization or a live success answer once success is recorded. A reverting funding call need not persist the release transition. Expiry never releases a pot already claimed: post-claim reimbursement and forgo remain available. The window starts when success is recorded, not from an inferred historical condition-success timestamp. Condition failure and the claim window are separate lifecycle rules.
+
 ## Unit and limits
 
 One token equals one smallest unit of the payment token. Pool 0, pool 1, donated tokens, Pool A cash, and withdrawals all use that unit. There is no share price and no display-price multiplier in the contract. A price other than one payment-unit was rejected: nothing here is allowed to trade at another price, and a multiplier adds rounding without a new right.
 
 Supported payment tokens: plain ERC-20s with any number of decimals and no transfer fees or rebasing (the existing assurance-contract assumption).
+
+The contract imposes no minimum decimal count. Dust bounds are in smallest payment units; for a zero-decimal token, one unit is a whole token. Product token selection is a separate policy, and clients must disclose potentially material rounding losses for supported low-decimal tokens. Decimal count alone does not establish the economic value of a smallest unit. This design does not introduce a token allowlist or a dust sweep.
 
 `MAX_TOTAL = 2^96`. Any purchase or donation that would push `pot`, or the total ever paid into the contract, above it reverts. That is about 79 billion whole tokens at 18 decimals, far above any real amount. It exists so the bounds in [Why the arithmetic stays simple](#why-the-arithmetic-stays-simple) are provable.
 
@@ -177,7 +183,7 @@ At the end of reimbursement (full buyout or release), let `H` be the number of s
 
 After every scout settles and withdraws, reimbursement cash left in `owed[0]` is less than `F_total + H + epsilon` for `H > 0`. This follows from `A − T = E + X − U`, `X − U <= epsilon`, and less than one unit of fractional earned cash per holder. At full buyout without forgo this dust is exactly zero. After release and all pot redemptions, pot dust is less than `F_total + H`: `U − X <= E`, and flooring remaining balances loses less than one unit per holder. Evaluate these identities at closure before redemption burns remove exposure. If there were no scouts, both forms of dust are zero.
 
-These are smallest payment-token units, not whole tokens. Low-decimal tokens can therefore have noticeable dust across many holders or forgoes. There is no sweep. Full forgo can leave a positive integer sale budget after every share has been burned; purchases against that residual budget would become dust. Clients must suppress reimbursement when `totalShares[0] == 0` or `P[0] == 0`, rather than offer a payment that reimburses nobody. The contract's integer sale budget remains governed by the existing rule.
+These are smallest payment-token units, not whole tokens. Low-decimal tokens can therefore have noticeable dust across many holders or forgoes. There is no sweep. Full forgo can leave a positive integer sale budget after every share has been burned; purchases against that residual budget would become dust. The contract rejects reimbursement when `totalShares[0] == 0` or `P[0] == 0`, before charging the payer. Clients suppress it as well. The residual integer sale budget remains recorded for accounting; it is not zeroed or redistributed. This guard also protects a pending reimbursement when the last scout forgoes before it executes. Nonzero exposure does not guarantee an immediate whole-unit credit: the existing rounding bounds still apply.
 
 ## Operations
 
@@ -190,6 +196,8 @@ These are smallest payment-token units, not whole tokens. Low-decimal tokens can
 **Forgo all.** Pool 0 only, under the same lifecycle rules as partial forgo. Settle first; let `amount = unsold(holder)`. Convert that amount to donated balance and subtract it strictly from `unsoldSupply[0]`, then burn all remaining shares and decrease `totalShares[0]` accordingly. Preserve fractional earned remainder, lifetime credited cash, and withdrawable cash; set checkpoint to current `P[0]`. This also works when the displayed unsold amount is zero but shares retain fractional exposure. It never divides by `P[0]`. Repeating it pays and converts nothing. No future reimbursement can accrue from the burned shares, but already-earned fractions remain recorded. Before success, a later scout purchase may create new exposure. With no future shares, a sub-unit earned remainder cannot itself become withdrawable. Partial forgo retains its existing amount-based semantics and can leave fractional exposure; the UI's “stop paying me back” action uses full forgo.
 
 **Reimburse.** After success, while `unsoldSupply[0] > 0`, and not after the pot has been released. **Allowed after the recipient claims**: that is the main retroactive case. The payer names a maximum, which is a hard maximum. The contract buys `allocated = min(maximum, unsoldSupply[0])` and charges exactly `allocated`. That is the only buyer, the only price, and the only allocation. The payer receives non-transferable pool-1 tokens of face value `allocated`. Their cash is `owed[0]`, not `pot`. Pool-1 tokens bought after the claim carry no pot redemption; the UI must present that purchase as a donation that reimburses scouts.
+
+Require `totalShares[0] > 0` and `P[0] > 0`. The payer also supplies `requirePotOpen`: if true, execution requires the pot still to be open and its claim window unexpired. If false, reimbursement may execute before or after a claim, but never after effective release. SDK and UI default to true before the claim. After the claim, they explain that reimbursement is an irrevocable donation and submit false only with that intent; callers can also explicitly choose false before the claim. There is no automatic retry with false when the guard rejects a payment. A creator claim ordered ahead of a protected reimbursement therefore causes a revert without charging the payer, rather than silently removing the payment's conditional redemption right. The contract checks these guards before token transfer; a sponsored purchase still uses the payer's guard and assigns rights to `buyer`.
 
 **Withdraw.** Settle the named pool, then pull that pool's withdrawable cash, sent to the holder, decreasing `totalWithdrawable[N]` by the same amount. This does not restore tokens and does not decrease `pot`.
 
@@ -234,6 +242,8 @@ Emit enough to reconstruct, without reading stale storage:
 - token redemption (holder, pool id or donated, amount paid)
 
 Reuse existing receipt events for the ERC-1155 itself.
+
+Success recording must also expose `succeededAt` (reuse the existing `SuccessNoted` event) so clients can derive effective release at the claim-window boundary without waiting for a release event. Publish the window through the contract's immutable configuration. Event folds must retain computed effective state separately from the last stored transition and must refresh time-dependent state as the chain timestamp advances.
 
 SDK folds that assume claim shares, generations, or a `grossContributions` reclaim have to follow these events. A client can compute any holder's settled balance and credit from the purchase and forgo events using the same `P` formula and rounding. The UI must not show a voided or sold claim as collectible. Copy does not need to explain pools. Full-forgo events must include the shares burned even when the whole amount converted is zero; clients cannot reconstruct the exposure change from the whole amount alone.
 
@@ -288,6 +298,10 @@ Compare the eventual contract against the economic oracle and integer candidate.
   - the release cap at `pot` never binds.
 - `totalWithdrawable[N]` always equals the sum of holders' pool-N withdrawable cash.
 - A purchase or donation pushing totals above `MAX_TOTAL` reverts.
+- A pending reimbursement reverts without charging or changing accounting if the last scout fully forgoes first, even when the integer sale budget remains positive. Exercise the same contract guard through direct calls, independently of UI suppression.
+- A creator claim ordered before a reimbursement with `requirePotOpen = true` causes a revert without charging. Explicit false allows reimbursement before or after claim, but never after release; SDK/UI defaults protect pre-claim payments and never automatically weaken the guard on retry.
+- At the exact claim-window closing timestamp and afterward, with release still unrecorded, claim, scouting, normal donation, reimbursement (with either guard value), and partial/full forgo revert. Permissionless release and redemption can record release once; redemption remains available. Repeat after stored release, and verify an already-claimed pot remains eligible for reimbursement and forgo after the original window expires.
+- Replay contract events through SDK folds and compare reconstructed balances with contract views and the integer model. Include zero-amount full forgo, partial receipt refunds, redemption before withdrawal, sponsored purchases, and claim-state-guard reverts. Check effective expiry using chain timestamps before any release event, and retained receipt events plus position events for every balance-changing path.
 - Failure is terminal: after `noteFailure` or the first refund, changing the condition cannot reopen scouting, donations, success, or claims. Live failure blocks those operations before recording as well; recorded success still takes precedence.
 - Full forgo removes fractional exposure before and after the claim, preserves earned fractions, supports zero displayed unsold value, and is idempotent. Before success, a later failure still refunds the full receipt value. Check aggregate dust bounds and total-share tracking with randomized full-forgo histories.
 - Pool 2 cannot be minted.
