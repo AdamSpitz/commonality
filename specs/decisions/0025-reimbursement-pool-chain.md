@@ -13,7 +13,7 @@ The conservation story we actually wanted is simple. Scouts hold for-sale tokens
 
 ## Decision
 
-Replace the claim-share ERC-20 with internal face-value balances in the assurance contract. One token equals one payment-token unit. Pool 0 is the recipient's pot. Pool 1 is the only buyer of unsold pool-0 tokens, at face value, pro rata, in O(1), before or after the recipient claims. Because each purchase sells a fraction of what is still unsold, the lazy sale uses a multiplicative scale factor with an epoch reset on a full buyout, not an additive per-token accumulator. Its payment is a withdrawal owed to those holders, not cash the recipient can claim. Donated tokens are a side balance, not a pool. The sale rule is written as pool N to pool N+1, with `MAX_POOL_ID` fixed at 1.
+Replace the claim-share ERC-20 with internal face-value balances in the assurance contract. One token equals one payment-token unit. Pool 0 is the recipient's pot. Pool 1 is the only buyer of unsold pool-0 tokens, at face value, pro rata, in O(1), before or after the recipient claims. Because each purchase sells a fraction of what is still unsold, the lazy sale uses one multiplicative running product per pool, not an additive per-token accumulator. Scouting closes at success, so the set of scouts is frozen before any reimbursement; that bounds how small the running product can get and removes any need for a scale counter or epoch reset. Its payment is a withdrawal owed to those holders, not cash the recipient can claim. Donated tokens are a side balance, not a pool. The sale rule is written as pool N to pool N+1, with `MAX_POOL_ID` fixed at 1.
 
 The living rules, invariants, and tests are in the related spec.
 
@@ -29,14 +29,14 @@ The living rules, invariants, and tests are in the related spec.
 
 ## Consequences
 
-Lazy rounding cannot be allocated exactly in O(1), so conservation is stated as inequalities in the contract's favor, with a few wei of accepted dust. Rounding and precision can at worst leave dust or make a call revert; they can never overpay anyone or pay one holder with another's money.
+Lazy rounding cannot be allocated exactly in O(1). Every rounding step therefore treats holders as having sold slightly less. As a result, reimbursement cash always covers every withdrawal in any order. The shortfall of at most one unit per rounded-up settlement falls on the pot, and it matters only if the pot is released. Rounding can never overpay anyone or make one scout's reimbursement depend on another's timing.
 
-The running product loses precision as it shrinks, and with no minimum contribution anyone can shrink it cheaply. A floor that refused further partial reimbursements would let that block reimbursement, so the design uses a scale counter (as in Liquity's stability pool) instead. A purchase that would leave only crumbs unsold buys the whole supply, so the unsold total actually reaches zero.
+Scouting closes at success, and normal donations stay open until the claim. Late money carries no reimbursement right that competes with the scouts who took the early risk, and popular projects can still be overfunded for the creator. Reopening scouting after success would bring back a cheap attack on the running product's precision, and with it the need for a scale counter.
 
-The recipient claims once. After the claim, new scouting and normal donations are refused; only reimbursement and forgo remain. Today's contracts allow repeat claims within the window. That ends with this design.
+The recipient claims once. After the claim, only reimbursement and forgo remain, so the creator cannot receive more through this project. Today's contracts allow repeat claims within the window. That ends with this design.
 
 A fresh session can implement from the related spec without reconstructing this conversation. Until that lands, the deployed contracts still behave as 0013 plus 0024.
 
 Pool-1 donors, not a stuck balance, hold the principal after a scout is reimbursed. They get it back only if the recipient never takes the pot. Pool-1 tokens bought after the claim carry no redemption; that purchase is purely a donation that reimburses scouts. That is still at-cost: nobody receives more than they put in, and there is still no choice of counterparty or price.
 
-Revisit the pool-2 cap only when we want later donors to reimburse earlier reimbursers, and only together with an explicit freeze on new pool-0 purchases. Revisit the no-transfer rule only through counsel and a new ADR superseding 0003 where needed.
+Revisit the pool-2 cap only when we want later donors to reimburse earlier reimbursers, and only after solving the leftover-crumbs problem and freezing pool-1 purchases before pool 2 opens (see the spec). Revisit the no-transfer rule only through counsel and a new ADR superseding 0003 where needed.

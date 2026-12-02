@@ -1656,6 +1656,89 @@ describe("ContentFunding", function () {
       expect(await contentRegistry.isRegistered(contentId)).to.be.true;
     });
 
+    async function succeededThirdPartyContract(label) {
+      await mockVerifier.setValid(true);
+      const channelCanonicalId = `twitter:uid:lock-${label}`;
+      const channelId = channelIdFromCanonical(channelCanonicalId);
+      const contentSuffix = "7511";
+      const contentId = contentIdFromParts(channelCanonicalId, contentSuffix);
+      const latestBlock = await ethers.provider.getBlock("latest");
+      const deadline = latestBlock.timestamp + 86400;
+
+      await beneficiaryRegistry.verifyBeneficiary(
+        channelId, alice.address, ethers.id(`nonce-lock-${label}`), deadline, proofHash, "0x"
+      );
+      const tx = await createContentFundingContract({
+        factory,
+        signer: thirdParty,
+        channelCanonicalId,
+        contentSuffixes: [contentSuffix],
+        supplies: [100],
+        prices: [ethers.parseEther("0.1")],
+        threshold: ethers.parseEther("1.0"),
+        deadline,
+        metadataCid: "ipfs://QmThirdParty",
+        erc1155MetadataUri: "https://meta/{id}.json",
+        erc1155ContractUri: "ipfs://QmContract",
+        isThirdParty: true,
+        initialPurchaseContentSuffixes: [contentSuffix],
+        initialPurchaseCounts: [1],
+        initialPurchaseValue: ethers.parseEther("0.1"),
+      });
+      const receipt = await tx.wait();
+      const event = receipt.logs.find((log) => log.fragment?.name === "CreatorContractCreatedV2");
+      const contractAddr = event.args.contractAddress;
+      const ac = await ethers.getContractAt("CreatorAssuranceContract", contractAddr);
+      await approveAssuranceSpend(charlie, ac, ethers.parseEther("0.9"));
+      await ac.connect(charlie).buyERC1155(
+        charlie.address, await factory.contractERC1155(contractAddr), [contentId], [9], "0x"
+      );
+      const condition = await ethers.getContractAt("CancellableCondition", await factory.contractCondition(contractAddr));
+
+      await beneficiaryRegistry.connect(alice).takeBeneficiaryControl(channelId);
+      const vetoWindowDuration = await contentVeto.vetoWindowDuration();
+      await ethers.provider.send("evm_increaseTime", [Number(vetoWindowDuration) + 1]);
+      await ethers.provider.send("evm_mine");
+      expect(await condition.hasSucceeded()).to.be.true;
+      return { channelId, contentId, contractAddr, ac, condition };
+    }
+
+    it("Should keep success final once noted, even if the creator releases and retakes control", async function () {
+      const { channelId, contentId, contractAddr, ac, condition } = await succeededThirdPartyContract("retake");
+
+      await ac.noteSuccess();
+      expect(await condition.successLocked()).to.be.true;
+
+      await beneficiaryRegistry.connect(alice).releaseBeneficiaryControl(channelId);
+      expect(await condition.hasSucceeded()).to.be.true;
+      expect(await condition.hasFailed()).to.be.false;
+
+      await beneficiaryRegistry.connect(alice).takeBeneficiaryControl(channelId);
+      await expect(contentVeto.connect(alice).vetoContract(contractAddr))
+        .to.be.revertedWithCustomError(condition, "ConditionAlreadySucceeded");
+      expect(await condition.hasSucceeded()).to.be.true;
+      expect(await contentRegistry.isRegistered(contentId)).to.be.true;
+    });
+
+    it("Should keep success final once noted, even if the veto window is lengthened", async function () {
+      const { channelId, contractAddr, ac, condition } = await succeededThirdPartyContract("lengthen");
+
+      await ac.noteSuccess();
+      await contentVeto.setVetoWindowDuration(30n * 86400n);
+      expect(await condition.hasSucceeded()).to.be.true;
+      await expect(contentVeto.connect(alice).vetoContract(contractAddr))
+        .to.be.revertedWithCustomError(condition, "ConditionAlreadySucceeded");
+      expect(channelId).to.not.equal(ethers.ZeroHash);
+    });
+
+    it("Should not let anyone lock success before the condition has succeeded", async function () {
+      const { channelId, condition } = await succeededThirdPartyContract("early-lock");
+      await beneficiaryRegistry.connect(alice).releaseBeneficiaryControl(channelId);
+      expect(await condition.hasSucceeded()).to.be.false;
+      await expect(condition.lockSuccess())
+        .to.be.revertedWithCustomError(condition, "ConditionNotSucceeded");
+    });
+
     it("Should free vetoed content for re-registration", async function () {
       await mockVerifier.setValid(true);
       const channelCanonicalId = "twitter:uid:veto-reregister-channel";

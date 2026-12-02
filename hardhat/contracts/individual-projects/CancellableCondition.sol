@@ -1,7 +1,7 @@
 //SPDX-License-Identifier: MIT
 pragma solidity 0.8.33;
 
-import {IAssuranceCondition} from "./IAssuranceCondition.sol";
+import {IAssuranceCondition, ISuccessLockable} from "./IAssuranceCondition.sol";
 
 /**
  * @title ICancellableCondition
@@ -30,8 +30,11 @@ interface IThirdPartySuccessGate {
  * @dev Third-party content-funding contracts are gated until creator control plus veto-window
  *      expiry, so the creator can cancel even if the funding threshold was reached earlier.
  *      Once cancelled, hasSucceeded() always returns false and hasFailed() always returns true.
+ *      The success gate reads live registry state (control can be released and retaken, and the
+ *      veto window can be lengthened), so success alone could later flip back and reopen a veto.
+ *      lockSuccess() freezes success; the assurance contract calls it before money moves.
  */
-contract CancellableCondition is IAssuranceCondition, ICancellableCondition {
+contract CancellableCondition is IAssuranceCondition, ICancellableCondition, ISuccessLockable {
     error InvalidBaseConditionAddress();
     error InvalidCancellerAddress();
     error OnlyCancellerCanCancel();
@@ -39,10 +42,13 @@ contract CancellableCondition is IAssuranceCondition, ICancellableCondition {
     error ConditionAlreadySucceeded();
     error InvalidSuccessGateAddress();
     error InvalidChannelId();
+    error ConditionNotSucceeded();
 
     /// @notice Emitted when the condition is cancelled
     /// @param canceller The address that cancelled the condition
     event ConditionCancelled(address indexed canceller);
+    /// @notice Emitted when success becomes permanent
+    event SuccessLocked();
 
     /// @notice The wrapped base condition
     IAssuranceCondition public immutable baseCondition;
@@ -54,6 +60,8 @@ contract CancellableCondition is IAssuranceCondition, ICancellableCondition {
     bytes32 public immutable channelId;
     /// @notice Whether this condition has been cancelled
     bool public isCancelled;
+    /// @notice Whether success has been made permanent
+    bool public successLocked;
 
     /**
      * @notice Initializes the cancellable wrapper around a base condition
@@ -82,8 +90,17 @@ contract CancellableCondition is IAssuranceCondition, ICancellableCondition {
         emit ConditionCancelled(msg.sender);
     }
 
+    /// @inheritdoc ISuccessLockable
+    function lockSuccess() external {
+        if (successLocked) return;
+        if (!this.hasSucceeded()) revert ConditionNotSucceeded();
+        successLocked = true;
+        emit SuccessLocked();
+    }
+
     /// @inheritdoc IAssuranceCondition
     function hasSucceeded() external view override(IAssuranceCondition, ICancellableCondition) returns (bool) {
+        if (successLocked) return true;
         if (isCancelled) return false;
         if (!successGate.canThirdPartyContractSucceed(channelId)) return false;
         return baseCondition.hasSucceeded();
@@ -91,6 +108,7 @@ contract CancellableCondition is IAssuranceCondition, ICancellableCondition {
 
     /// @inheritdoc IAssuranceCondition
     function hasFailed() external view override returns (bool) {
+        if (successLocked) return false;
         return isCancelled || baseCondition.hasFailed();
     }
 }

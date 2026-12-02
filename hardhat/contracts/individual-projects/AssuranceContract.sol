@@ -3,7 +3,7 @@ pragma solidity 0.8.33;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {IAssuranceCondition} from "./IAssuranceCondition.sol";
+import {IAssuranceCondition, ISuccessLockable} from "./IAssuranceCondition.sol";
 
 /**
  * @title AssuranceContract
@@ -57,6 +57,11 @@ abstract contract AssuranceContract {
 
     IAssuranceCondition internal _condition;
     bool private _conditionSet;
+    /// @dev Set the first time money moves because of success. After that, success is final
+    ///      for this contract even if the condition's live answer would change.
+    bool private _successLocked;
+    /// @dev Whether the condition implements ISuccessLockable (probed once in _setCondition).
+    bool private _conditionLockable;
 
     /**
      * @notice Initializes the assurance contract with the recipient and settlement token
@@ -78,6 +83,10 @@ abstract contract AssuranceContract {
         if (_conditionSet) revert ConditionAlreadySet();
         _condition = condition;
         _conditionSet = true;
+        (bool ok, bytes memory ret) = address(condition).staticcall(
+            abi.encodeCall(ISuccessLockable.successLocked, ())
+        );
+        _conditionLockable = ok && ret.length == 32;
         emit AssuranceContractInitialized(_recipient, address(condition));
     }
 
@@ -105,7 +114,7 @@ abstract contract AssuranceContract {
     }
 
     function _hasSucceeded() internal view returns (bool) {
-        return _conditionSet && _condition.hasSucceeded();
+        return _successLocked || (_conditionSet && _condition.hasSucceeded());
     }
 
     function withdrawableRecipientBalance() internal view virtual returns (uint256) {
@@ -115,9 +124,14 @@ abstract contract AssuranceContract {
     /**
      * @notice Reverts if the assurance contract has not succeeded
      */
-    function requireAssuranceContractHasSucceeded() internal view {
+    function requireAssuranceContractHasSucceeded() internal {
+        if (_successLocked) return;
         if (!_conditionSet) revert ConditionNotSet();
         if (!_condition.hasSucceeded()) revert ConditionNotMet();
+        _successLocked = true;
+        // Conditions whose success could be undone (e.g. CancellableCondition) are locked too,
+        // so every other reader of the condition sees the same final answer.
+        if (_conditionLockable) ISuccessLockable(address(_condition)).lockSuccess();
     }
 
     /**
@@ -125,6 +139,7 @@ abstract contract AssuranceContract {
      */
     function requireAssuranceContractHasFailed() internal view {
         if (!_conditionSet) revert ConditionNotSet();
+        if (_successLocked) revert ConditionNotFailed();
         if (!_condition.hasFailed()) revert ConditionNotFailed();
     }
 
@@ -132,6 +147,7 @@ abstract contract AssuranceContract {
      * @notice Reverts if the assurance contract has already failed
      */
     function requireAssuranceContractHasNotFailed() internal view {
+        if (_successLocked) return;
         if (_conditionSet && _condition.hasFailed()) revert ConditionHasFailed();
     }
 }

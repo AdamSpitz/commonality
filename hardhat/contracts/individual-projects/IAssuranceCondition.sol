@@ -19,3 +19,16 @@ interface IAssuranceCondition {
      */
     function hasFailed() external view returns (bool);
 }
+
+/**
+ * @title ISuccessLockable
+ * @notice Optional extension for conditions whose success could otherwise be undone later
+ *         (for example, by a gate that changes state). Once locked, hasSucceeded() stays true
+ *         and hasFailed() stays false forever.
+ * @dev Assurance contracts call this before any money moves because of success. It must
+ *      revert unless the condition has currently succeeded, and be a no-op once locked.
+ */
+interface ISuccessLockable {
+    function lockSuccess() external;
+    function successLocked() external view returns (bool);
+}
