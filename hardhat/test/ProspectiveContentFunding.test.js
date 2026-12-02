@@ -97,7 +97,8 @@ describe("Prospective content funding", function () {
     expect(await materialized.balanceOf(ctx.alice.address, id)).to.equal(10n);
     expect(await materialized.claimedAmount(id, ctx.alice.address)).to.equal(10n);
     await expect(materialized.connect(ctx.alice).claim(id)).to.be.revertedWithCustomError(materialized, "ContentTokenAlreadyClaimed");
-    await buy(ctx, 2n);
+    await ctx.payment.connect(ctx.alice).approve(ctx.roundAddress, 2n);
+    await ctx.round.connect(ctx.alice).donateNormallyERC1155(ctx.alice.address, ctx.receipt.target, [tokenId], [2n], "0x");
     await materialized.connect(ctx.alice).claim(id);
     expect(await materialized.balanceOf(ctx.alice.address, id)).to.equal(12n);
     expect(await materialized.claimedAmount(id, ctx.alice.address)).to.equal(12n);
@@ -140,9 +141,9 @@ describe("Prospective content funding", function () {
 
     const success = await fixture();
     await buy(success, 10n);
-    expect(await success.round.earlyContributions(success.alice.address)).to.equal(10n);
+    expect(await success.round.unsold(success.alice.address, 0)).to.equal(10n);
     await success.receipt.connect(success.alice).burn(success.alice.address, tokenId, 4);
-    expect(await success.round.earlyContributions(success.alice.address)).to.equal(10n);
+    expect(await success.round.unsold(success.alice.address, 0)).to.equal(10n);
     const materialized = await materialize(success);
     await materialized.connect(success.creator).addContent("post-b");
     const id = ethers.toBigInt(ethers.id(`${canonicalChannel}:post-b`));

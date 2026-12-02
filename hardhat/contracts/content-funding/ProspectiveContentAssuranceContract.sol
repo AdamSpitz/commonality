@@ -27,10 +27,6 @@ contract ProspectiveContentAssuranceContract is MultiERC1155AssuranceContract {
         channelId = _channelId;
     }
 
-    function hasSucceeded() external view returns (bool) {
-        return address(_condition) != address(0) && _condition.hasSucceeded();
-    }
-
     function setMaterializedContentTokens(address tokenContract) external {
         if (msg.sender != prospectiveRoundFactory) revert OnlyProspectiveRoundFactory();
         if (tokenContract == address(0)) revert InvalidMaterializedContentTokens();

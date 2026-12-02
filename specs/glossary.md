@@ -34,7 +34,7 @@ wrong (or this file is out of date and needs an ADR — see
 |---|---|
 | **Project** | A crowdfunding effort run as an assurance contract. Its assurance-contract address *is* its ID |
 | **Deployer** | The account that calls the project factory (`msg.sender`). `ProjectCreated` indexes this account. The gas tank (`DeployerGasTank`, `deployerOf`) is keyed to the deployer. Not the project owner, recipient, or beneficiary. Retired names for this role: creator, runner |
-| **Project owner** | The Ownable admin of the assurance contract (`owner` / `owner()`). Can change prices and transfer that admin role. Not the success payout and not the gas-tank key |
+| **Project owner** | The Ownable admin of the assurance contract (`owner` / `owner()`). Can set initial immutable receipt prices and transfer that admin role. Not the success payout and not the gas-tank key |
 | **Recipient** | The wallet paid if the project succeeds and no beneficiary id is set |
 | **Beneficiary** | An identity id (`beneficiaryId`). Success pays that identity's current controller, not `recipient`. Not a synonym for project owner or recipient |
 | **Work item** | A particular unit of work a project requests funding for, independent of that project's funding request. One project may fund several items. Within a registry's scope, an item can have at most one active funding request and can be successfully funded once; failed attempts remain in its history. See [structured fundable work](./product/structured-fundable-work.md). A funding request here is the project's assurance-contract attempt, not a [project request](./product/fundable-work-requests.md). |
@@ -48,11 +48,15 @@ wrong (or this file is out of date and needs an ADR — see
 | **Work identity convention** | A voluntary convention for constructing consistent work item IDs, including any normalization rules. "Canonical" means canonical within that convention. No closed catalog or registered schema is required. |
 | **Content item** | A work item consisting of a particular piece of content. Content funding's canonical content IDs are a domain-specific instance of work item IDs in the structured-work direction. |
 | **Assurance contract** | The escrow mechanism underneath a project: funds held until threshold-or-deadline, refunded otherwise. The mechanism; "project" is the thing users see |
-| **Contribution** | Money going into a project *before* it succeeds, in exchange for receipts. Refundable if the threshold isn't met |
-| **Contributor** | Someone who made a contribution. The one word for the money-giver role pre-success |
+| **Contribution** | Money funding the recipient's project pot in exchange for recognition receipts. Scout funding closes at success; normal donations remain open until the recipient claims. Refundable on failure, or redeemable if successful proceeds are released |
+| **Contributor** | Someone who funded a project. A scout is the subset retaining an at-cost reimbursement right |
+| **Scout / scout funding** | A contributor taking project risk before success while retaining the right to at-cost pro-rata reimbursement by later donors |
+| **Normal donation** | Money for the recipient's project pot without a reimbursement right. Still refundable on failure, or redeemable if successful proceeds are released |
 | **Receipt** | The non-transferable ERC-1155 token you get for contributing. Recognition, not equity, not a reward |
-| **Retroactive donation** | Money going into a *successful* project's reimbursement flow, after the fact. Buys nothing; it repays early contributors |
+| **Retroactive donation** | Money going into a *successful* project's reimbursement flow, after the fact. Repays scouts at cost. In pool markets, the payer's named buyer holds the replacement principal's conditional redemption right until the recipient claims; post-claim reimbursement is irrevocable |
 | **Reimbursement** | What a retroactive donation pays out to an early contributor — at cost, no upside |
+| **Forgo** | Give up future scout reimbursement exposure while keeping recognition receipts and already-earned cash. Full forgo removes even fractional exposure; partial forgo converts only the named whole amount |
+| **Reimbursement pool** | Internal, non-transferable face-value accounting for scout and reimburser positions. One recipient pot, separate earned cash. Pool ids stay out of UI copy. See [reimbursement pools](tech/subsystems/lazyGiving/reimbursement-pools.md) |
 | **Note** | A `DelegatableNote`: a bucket of deposited funds whose spending authority can be delegated down a chain, revocably. The unit of delegated giving |
 | **Takeback** | The donor taking delegated authority back. The confirm list starts with every note still delegated in that note's closure. Still `revoke` / `revokeMany`. His handing a note back is the same call and is not a takeback |
 | **Partial takeback** | The donor taking an amount back from a delegated note. The delegate keeps the rest under the same rules. She pays from the note she then holds. Not an approval of his spend. See [partial takeback](tech/subsystems/delegation/partial-takeback.md) |

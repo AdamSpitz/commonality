@@ -1,12 +1,18 @@
 # Reimbursement pools
 
-Status: economic design accepted, not yet implemented. The integer accounting below is a model-tested candidate ([ADR 0026](/specs/decisions/0026-preserve-fractional-reimbursement-through-forgo.md)), not deployed contract behavior. The contracts still use the [ADR 0013](/specs/decisions/0013-checkpointed-reimbursement-claim-tokens.md) claim-share machine. Why pools: [ADR 0025](/specs/decisions/0025-reimbursement-pool-chain.md). Legal posture that this does not change: [ADR 0003](/specs/decisions/0003-reimbursement-only-retroactive-funding.md).
+Status: implemented in source, not deployed by this change. Contracts, SDK folds/actions,
+indexer event registration and UI use the retained-remainder accounting below
+([ADR 0026](/specs/decisions/0026-preserve-fractional-reimbursement-through-forgo.md)).
+Existing immutable deployments retain the [ADR 0013](/specs/decisions/0013-checkpointed-reimbursement-claim-tokens.md)
+machine and are read through the legacy event/ABI path. Why pools:
+[ADR 0025](/specs/decisions/0025-reimbursement-pool-chain.md). Legal posture unchanged:
+[ADR 0003](/specs/decisions/0003-reimbursement-only-retroactive-funding.md).
 
-A fresh implementation session should first run the [executable models](#executable-models), then implement and compare the contracts against them. Do not preserve the old share price, claim-share ERC-20, or `grossContributions` reclaim beside it. The lazy sale needs one running product per pool (see [Lazy sale](#lazy-sale)); that is not the old generation retirement and must not be bolted onto it. Closing scouting bounds the product without an epoch or scale counter. Integer rounding still leaves explicitly bounded dust.
+When changing accounting, first run the [executable models](#executable-models), then compare the contracts against them. Do not reintroduce the old share price, claim-share ERC-20, or `grossContributions` reclaim beside it. The lazy sale needs one running product per pool (see [Lazy sale](#lazy-sale)); that is not the old generation retirement and must not be bolted onto it. Closing scouting bounds the product without an epoch or scale counter. Integer rounding still leaves explicitly bounded dust.
 
 Lifecycle and full-forgo decisions: [ADR 0027](/specs/decisions/0027-terminal-failure-and-full-forgo.md). The retained-remainder accounting here replaces ADR 0025's original per-settlement rounding description. Settlement adds no new rounding loss; pool 2 requires fresh design, not just a constant change.
 
-Payment guards and the retained token-precision policy: [ADR 0028](/specs/decisions/0028-reimbursement-payment-guards.md). These are target rules; the model covers the exposure and claim-state guards, while timestamp expiry still requires contract tests.
+Payment guards and the retained token-precision policy: [ADR 0028](/specs/decisions/0028-reimbursement-payment-guards.md). Executable models cover exposure and claim-state guards; Solidity tests also cover timestamp expiry.
 
 ## Vocabulary
 
@@ -189,7 +195,7 @@ These are smallest payment-token units, not whole tokens. Low-decimal tokens can
 
 **Scout purchase.** Before success only (and under the existing buying rules). Settles any existing pool-0 position first (a no-op, since nothing can have been bought yet), then adds to its `shares`. Increases `pot` and `unsoldSupply[0]`. `P[0]` is still `SCALE`, so shares equal face value. The recognition receipt is unchanged and still carries no claim.
 
-**Normal donation.** Before success, and after success until the recipient claims, acceptance closes, or the claim window closes. Increases `pot` and that buyer's donated balance. Does not mint pool-0 tokens and does not pass through forgo. (Today's contracts let people keep paying in after a claim and let the recipient claim again. That ends here.)
+**Normal donation.** Before success, and after success until the recipient claims, acceptance closes, or the claim window closes. Increases `pot` and that buyer's donated balance. Does not mint pool-0 tokens and does not pass through forgo. Legacy deployments allowed contributions and repeat claims after a first claim; pool markets close those paths.
 
 **Forgo.** Pool 0 only. Allowed before success, after success, and after the recipient claims; reverts once the pot is released or the project has failed. Require a positive `amount <= unsold(holder)` and settle first. Add `amount` to the donated balance and `donatedSupply`, remove `ceil(amount × SCALE / P[0])` shares, and decrease `unsoldSupply[0]` by `amount`. The amount check proves that share removal cannot exceed the holder's shares; use strict subtraction. Preserve `remainder`, `checkpoint`, lifetime `credited`, and withdrawable cash. Do not reset a floored credit baseline. Rounding up share removal can surrender less than one extra unsold payment unit per call, which may become cash dust on later reimbursement. After the claim, forgoing means "stop paying me back": the donated balance redeems nothing. Forgo at pool 1 reverts; that right is not specified here.
 
@@ -228,6 +234,68 @@ Pool C, if ever added, reimburses pool-B holders the same way pool B reimbursed 
 
 ## Events and clients
 
+### Integration contract
+
+Early refusal remains supported: an authorized recipient refusing before recorded
+success closes acceptance permanently and enables receipt refunds immediately,
+without waiting for live condition failure. If the condition already succeeds,
+refusal records success and releases the pot instead. Early refusal records
+terminal failure; it cannot subsequently become a successful project.
+
+All concrete assurance markets use the same one-claim lifecycle, including
+prospective-content rounds and direct markets. Identity-held projects retain
+their configured immutable claim window and payout authorization/waiting period.
+Direct markets use a fixed 365-day window from recorded success. The base owns
+success time, failure, pot state, and expiry; identity-specific subclasses only
+resolve and authorize payout. No subclass may pay the raw ERC-20 balance.
+
+Delegated notes retain partial reimbursement withdrawals to their custody address.
+Each scout receipt note owns original-unit shares equal to its purchase cost;
+notes can only be created before scouting closes. With no custody-level forgo,
+its cumulative earned reimbursement before any split is `floor(contribution * (SCALE-P) / SCALE)`.
+Track withdrawals per note; never reuse the old global contribution-ratio formula
+for a pool market. Before splitting, settle the note with a product checkpoint and
+retained remainder. Partition its shares, whole unwithdrawn credit and remainder;
+the source retains division residuals. Partitioning lifetime withdrawals alone is
+unsound: a rounded withdrawal can otherwise be claimed again after a split.
+Released-pot recovery burns that note's original shares,
+pays `floor(contribution * P / SCALE)` into a new settlement-token note, and retains
+its already-earned reimbursement exit. Receipt recognition remains intact.
+Each note's flooring can leave additional bounded custody dust; it must never
+increase another note's entitlement. Legacy markets retain their legacy adapter.
+An immutable, per-deployment `PoolNoteAccounting` companion holds this note ledger
+and no funds. Only its notes contract may mutate the ledger. Its storage-free
+refund/payment routines execute by delegatecall inside the guarded notes facade;
+they check the immutable custody address and never access accounting storage in
+that context. There is no configurable delegatecall target or upgrade mechanism.
+
+New deployments expose `reimbursementAccountingVersion() == 2`. SDK actions and
+folds distinguish this capability/event family from legacy projects. Old immutable
+projects remain readable and their refund/reclaim/withdraw paths stay usable.
+The compatibility view `outstandingReimbursementTotal()` reports available future
+reimbursement (zero after release/failure or when no scout exposure remains).
+Use `unsoldSupply(0)` for the raw residual budget; funding boards must not solicit
+payments against that dust.
+Deploy new factories alongside old factories; never reinterpret old logs as pool
+events. A local reset is permitted but is not the deployment migration strategy.
+Keep old and new factory/notes addresses and their start blocks in the deployment
+manifest consumed by the indexer. Pool markets require the new notes deployment:
+do not authorize pool factories on immutable legacy notes whose reimbursement
+adapter only understands global contribution ratios. Existing notes and projects
+keep their own exits; moving funds to the new custody deployment is an explicit
+withdraw/redeposit, not an automatic migration of delegation chains.
+
+Pool events use distinct names (`PoolInitialized`, `PoolScoutPurchased`, `PoolNormalDonation`,
+`PoolPurchased`, `PoolForgone`, `PoolSettled`, `PoolWithdrawal`, `PoolClaimed`,
+`PoolReleased`, `PoolFailureRecorded`, `PoolReceiptRefund`, `PoolRedeemed`). Every
+position mutation includes its holder and updated shares/balance, or the exact
+delta needed to reconstruct it; full forgo includes shares burned even at zero
+whole conversion. Receipt refunds identify scout and donated amounts burned.
+Redemptions identify the position kind and shares burned, separately from cash
+paid. Settlement events include whole cash credited and retained remainder.
+`SuccessNoted` supplies the success timestamp. These events supplement receipt
+events, which continue to describe recognition rather than reimbursement rights.
+
 Emit enough to reconstruct, without reading stale storage:
 
 - scout purchase
@@ -262,7 +330,7 @@ Choices the UI offers follow the [Timeline](#timeline):
 
 Run `npx hardhat test --no-compile test/ReimbursementPoolsModel.test.js` from `hardhat/`. These tests also run in the ordinary Hardhat suite. [The model module](/hardhat/test/helpers/reimbursementPoolsModel.js) provides an eager exact-rational economic oracle and an independent lazy integer candidate. [The tests](/hardhat/test/ReimbursementPoolsModel.test.js) preserve the rejected baseline counterexample, check the replacement's bounds, and replay deterministic randomized histories with invariants after every step. Model holders may be iterated for verification; the candidate's purchase and settlement algorithms do not iterate them.
 
-The harness models accounting, explicit success, claim/release/failure, and aggregate receipt-value refunds. It does not model live conditions, claim-window timing, ERC-20 calls, ERC-1155 transfer authorization, events, or gas. Those still require contract tests. No Solidity implementation of this candidate has been validated yet.
+The harness models accounting, explicit success, claim/release/failure, and aggregate receipt-value refunds. It does not model live conditions, claim-window timing, ERC-20 calls, ERC-1155 transfer authorization, events, or gas. Those are covered separately by [Solidity pool tests](/hardhat/test/ReimbursementPools.test.js), the existing assurance/content/security suites, and delegated-note tests. The pool tests compare actual contracts against both models and replay contract logs through the SDK, including effective expiry without a release event.
 
 Compare the eventual contract against the economic oracle and integer candidate. The important property is each participant's entitlement, not only total cash conservation.
 

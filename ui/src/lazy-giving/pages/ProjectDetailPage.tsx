@@ -301,6 +301,16 @@ export function ProjectDetailPage({
     await loadProjectData()
   }, [loadProjectData, reloadProject])
 
+  useEffect(() => {
+    if (!publicClient || reimbursementState?.potState !== 'open' || !reimbursementState.succeededAt || !reimbursementState.claimWindow) return
+    const expires = BigInt(reimbursementState.succeededAt) + BigInt(reimbursementState.claimWindow)
+    if (BigInt(reimbursementState.succeededAt) === 0n) return
+    return publicClient.watchBlockNumber({ pollingInterval: 15_000, onBlockNumber: async () => {
+      const block = await publicClient.getBlock()
+      if (block.timestamp >= expires) await loadProjectData()
+    } })
+  }, [publicClient, reimbursementState?.potState, reimbursementState?.succeededAt, reimbursementState?.claimWindow, loadProjectData])
+
   // Scroll to reimbursement when linked via ?closeTheLoop=1 or #close-the-loop.
   // ReimbursementSection only mounts for succeeded + connected projects with state.
   useEffect(() => {
@@ -428,7 +438,7 @@ export function ProjectDetailPage({
         </Alert>
       )}
 
-      {status === 'active' && tokens.length > 0 && (isConnected || cardOnrampSupported) && (
+      {(status === 'active' || (status === 'succeeded' && reimbursementState?.potState === 'open')) && tokens.length > 0 && (isConnected || cardOnrampSupported) && (
         <BuyTokensSection
           project={project}
           tokens={tokens}
@@ -437,6 +447,7 @@ export function ProjectDetailPage({
           tokenImages={tokenImages}
           tokenLabels={tokenLabels}
           preferredMoneySourceKey={preferredMoneySourceKey}
+          donationOnly={status === 'succeeded'}
         />
       )}
 
@@ -486,6 +497,8 @@ export function ProjectDetailPage({
           address={address}
           succeeded={status === 'succeeded'}
           hasBeneficiaryId={beneficiaryBinding.status !== 'none'}
+          potState={reimbursementState?.potState}
+          redeemableAmount={contributorReimbursementState?.redeemableAmount}
           onRefresh={handleRefresh}
         />
       )}

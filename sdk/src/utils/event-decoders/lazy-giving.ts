@@ -179,12 +179,12 @@ export function decodeAssuranceContractWithdrawalEvent(
   transactionHash: `0x${string}`;
   logIndex: number;
 } | null {
-  if (rawEvent.eventName !== 'AssuranceContractWithdrawal') return null;
+  if (rawEvent.eventName !== 'AssuranceContractWithdrawal' && rawEvent.eventName !== 'PoolClaimed') return null;
   const args = decodeRawEventArgs(rawEvent, AssuranceContractAbi);
   if (!args) return null;
   return {
-    recipient: args.recipient as `0x${string}`,
-    value: args.value as bigint,
+    recipient: (args.recipient ?? args.to) as `0x${string}`,
+    value: (args.value ?? args.amount) as bigint,
     ...decodedLogMeta(rawEvent),
   };
 }

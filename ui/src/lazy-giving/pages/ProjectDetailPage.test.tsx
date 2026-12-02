@@ -593,7 +593,7 @@ describe('ProjectDetailPage', () => {
       render(<ProjectDetailPage />)
 
       await waitFor(() => {
-        expect(screen.getByText(/each contributor can take back what they paid/i)).toBeInTheDocument()
+        expect(screen.getByText(/holders can redeem their remaining principal/i)).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Take back what I paid' })).toBeInTheDocument()
       })
       expect(screen.getByRole('heading', { name: 'Project proceeds' })).toBeInTheDocument()
@@ -872,7 +872,7 @@ describe('ProjectDetailPage', () => {
       await waitFor(() => {
         expect(screen.getByText('Funding')).toBeInTheDocument()
       })
-      expect(screen.getByText(/90 days after success is noted/i)).toBeInTheDocument()
+      expect(screen.getByText(/claim window expires/i)).toBeInTheDocument()
     })
 
     it('calls claimIdentityProceeds when Claim button clicked', async () => {

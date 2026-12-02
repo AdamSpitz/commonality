@@ -1,6 +1,7 @@
 import { Alert, Button, Paper, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import {
+  type ProjectReimbursementState,
   claimIdentityProceeds,
   noteIdentityProceedsSuccess,
   reclaimUnclaimedProceeds,
@@ -13,18 +14,24 @@ export function BeneficiaryProceedsSection({
   address,
   succeeded,
   hasBeneficiaryId,
+  potState,
+  redeemableAmount,
   onRefresh,
 }: {
   projectAddress: `0x${string}`
   address: string | undefined
   succeeded: boolean
   hasBeneficiaryId: boolean
+  potState?: ProjectReimbursementState['potState']
+  redeemableAmount?: string
   onRefresh: () => void
 }) {
   const writeClients = useWriteClients(address)
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const closed = potState === 'claimed' || potState === 'released' || potState === 'failed'
+  const canRedeem = potState === undefined || (potState === 'released' && BigInt(redeemableAmount ?? '0') > 0n)
 
   const run = async (label: string, action: () => Promise<unknown>, success: string) => {
     if (!writeClients || !address) return
@@ -52,18 +59,19 @@ export function BeneficiaryProceedsSection({
         {hasBeneficiaryId
           ? 'For an unclaimed name, the current verified payout address can do that. For a name already verified when this project was created, the payout address was fixed at creation.'
           : 'The recipient address chosen when this project was created can do that.'}{' '}
-        If the recipient refuses, or nobody claims within 90 days after success is noted, each
-        contributor can take back what they paid.
+        If the recipient refuses after success, or the claim window expires, holders can redeem their remaining principal.
+        Reimbursement already earned remains separately withdrawable.
       </Typography>
+      {potState !== undefined && <Alert severity="warning" sx={{ mb: 2 }}>Taking these funds closes donations to you for this project; later payments can only reimburse scouts.</Alert>}
       {succeeded && (
         <Button
           sx={{ mb: 2 }}
           variant="outlined"
-          disabled={!address || pending !== null}
+          disabled={!address || pending !== null || closed}
           onClick={() => run(
             'note',
             () => noteIdentityProceedsSuccess(writeClients!, projectAddress),
-            'Success noted. The 90-day unclaimed window has started.',
+            'Success noted. The unclaimed window has started.',
           )}
         >
           {pending === 'note' ? 'Noting...' : 'Note success and start the unclaimed window'}
@@ -72,7 +80,7 @@ export function BeneficiaryProceedsSection({
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
         <Button
           variant="contained"
-          disabled={!address || pending !== null}
+          disabled={!address || pending !== null || closed}
           onClick={() => run(
             'claim',
             () => claimIdentityProceeds(writeClients!, projectAddress),
@@ -84,7 +92,7 @@ export function BeneficiaryProceedsSection({
         <Button
           variant="outlined"
           color="warning"
-          disabled={!address || pending !== null}
+          disabled={!address || pending !== null || closed}
           onClick={() => run(
             'refuse',
             () => refuseIdentityProceeds(writeClients!, projectAddress),
@@ -95,14 +103,14 @@ export function BeneficiaryProceedsSection({
         </Button>
         <Button
           variant="text"
-          disabled={!address || pending !== null}
+          disabled={!address || pending !== null || !canRedeem}
           onClick={() => run(
             'reclaim',
             () => reclaimUnclaimedProceeds(writeClients!, projectAddress),
-            'What you paid into this project was returned.',
+            'Your remaining redeemable principal was returned.',
           )}
         >
-          {pending === 'reclaim' ? 'Returning...' : 'Take back what I paid'}
+          {pending === 'reclaim' ? 'Returning...' : potState === undefined ? 'Take back what I paid' : 'Take back remaining principal'}
         </Button>
       </Stack>
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}

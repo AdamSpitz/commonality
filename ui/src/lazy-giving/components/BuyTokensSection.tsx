@@ -29,6 +29,7 @@ interface BuyTokensSectionProps {
   tokenImages?: Record<string, string>
   tokenLabels?: Record<string, string>
   preferredMoneySourceKey?: string
+  donationOnly?: boolean
 }
 
 function getDelegatableNotesContract(address?: string) {
@@ -37,7 +38,7 @@ function getDelegatableNotesContract(address?: string) {
   return { address: addr as `0x${string}`, abi: DelegatableNotesAbi }
 }
 
-export function BuyTokensSection({ project, tokens, address, onProjectRefresh, tokenImages = {}, tokenLabels = {}, preferredMoneySourceKey }: BuyTokensSectionProps) {
+export function BuyTokensSection({ project, tokens, address, onProjectRefresh, tokenImages = {}, tokenLabels = {}, preferredMoneySourceKey, donationOnly = false }: BuyTokensSectionProps) {
   const writeClients = useWriteClients(address)
   const machinery = useMachinery()
 
@@ -48,7 +49,8 @@ export function BuyTokensSection({ project, tokens, address, onProjectRefresh, t
   const [buyError, setBuyError] = useState<string | null>(null)
   const [buySuccess, setBuySuccess] = useState<string | null>(null)
   const [buyTxUrl, setBuyTxUrl] = useState<string | null>(null)
-  const [contributionKind, setContributionKind] = useState<'scout' | 'donation'>('scout')
+  const [selectedKind, setContributionKind] = useState<'scout' | 'donation'>('scout')
+  const contributionKind = donationOnly ? 'donation' : selectedKind
   const [refreshingContributionStatus, setRefreshingContributionStatus] = useState(false)
   const [onrampLoading, setOnrampLoading] = useState(false)
   const [onrampPolling, setOnrampPolling] = useState(false)
@@ -59,7 +61,8 @@ export function BuyTokensSection({ project, tokens, address, onProjectRefresh, t
   const [onrampBalanceRaw, setOnrampBalanceRaw] = useState<bigint | null>(null)
 
   // "Fund with delegatable note" state
-  const [useNote, setUseNote] = useState(Boolean(preferredMoneySourceKey))
+  const [selectedUseNote, setUseNote] = useState(Boolean(preferredMoneySourceKey))
+  const useNote = !donationOnly && selectedUseNote
   const [notes, setNotes] = useState<Note[]>([])
   const [notesLoading, setNotesLoading] = useState(false)
   const [selectedNoteId, setSelectedNoteId] = useState<string>('')
@@ -407,6 +410,7 @@ export function BuyTokensSection({ project, tokens, address, onProjectRefresh, t
           control={
             <Switch
               checked={useNote}
+              disabled={donationOnly}
               onChange={(e) => {
                 setUseNote(e.target.checked)
                 setBuyError(null)
@@ -512,7 +516,7 @@ export function BuyTokensSection({ project, tokens, address, onProjectRefresh, t
             <FormControl>
               <Typography variant="subtitle2">If the project succeeds, should later donations be able to repay you?</Typography>
               <RadioGroup value={contributionKind} onChange={(event) => setContributionKind(event.target.value as 'scout' | 'donation')}>
-                <FormControlLabel value="scout" control={<Radio />} label="Yes — scout funding" />
+                <FormControlLabel value="scout" control={<Radio />} disabled={donationOnly} label="Yes — scout funding" />
                 <Typography variant="body2" color="text.secondary" sx={{ ml: 4, mb: 1 }}>
                   Later donors may repay up to what you gave. Repayment is not guaranteed, and you can never receive more than your contribution.
                 </Typography>

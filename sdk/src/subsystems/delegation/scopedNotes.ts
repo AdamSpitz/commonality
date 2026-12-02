@@ -210,7 +210,7 @@ function noteIdsMentioned(events: RawEventFromCache[]): bigint[] {
     } else if (raw.eventName === 'RefundedIntoNote') {
       const decoded = decodeRefundedIntoNoteEvent(raw);
       if (decoded) ids.push(decoded.inputNoteId, decoded.outputNoteId);
-    } else if (raw.eventName === 'ReimbursementClaimedIntoNote') {
+    } else if (raw.eventName === 'ReimbursementClaimedIntoNote' || raw.eventName === 'PoolPrincipalRedeemedIntoNote') {
       const decoded = decodeReimbursementClaimedIntoNoteEvent(raw);
       if (decoded) ids.push(decoded.receiptNoteId, decoded.reimbursementNoteId);
     } else {
@@ -306,6 +306,7 @@ export async function fetchPurchaseLifecycleEvents(
     'ERC1155Purchased',
     'RefundedIntoNote',
     'ReimbursementClaimedIntoNote',
+    'PoolPrincipalRedeemedIntoNote',
   ]);
 }
 

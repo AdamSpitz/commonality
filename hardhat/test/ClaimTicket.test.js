@@ -164,7 +164,7 @@ describe('claim tickets', function () {
     await live.ac.connect(bob).refuse();
     await expect(live.ac.connect(await asSender(liveTransit)).claim()).to.be.revertedWithCustomError(live.ac, 'NotPayoutAddress');
     expect(await paymentToken.balanceOf(bob.address)).to.equal(0n);
-    expect(await live.ac.accumulatedReimbursementPerClaimShare()).to.equal(0n);
+    expect(await live.ac.P(0)).to.equal(10n ** 76n);
   });
 
   it('rejects a signature from another chain, contract, or competing stolen-code destination', async function () {
@@ -226,14 +226,14 @@ describe('claim tickets', function () {
     );
     await fund(paymentToken, alice, later.ac, later.token, 5n);
     await fund(paymentToken, alice, later.ac, later.token, 7n, 2n);
-    const reservesBefore = await later.ac.accumulatedReimbursementPerClaimShare();
+    const reservesBefore = await later.ac.P(0);
     await factory.connect(bob).acceptWorkProject(later.ac.target);
     expect(await later.condition.VETO_WINDOW()).to.equal(7n * BigInt(DAY));
     await ethers.provider.send('evm_increaseTime', [7 * DAY + 1]);
     await ethers.provider.send('evm_mine', []);
     const noted = await (await later.ac.noteSuccess()).wait();
     const succeededAt = BigInt((await ethers.provider.getBlock(noted.blockNumber)).timestamp);
-    expect(await later.ac.accumulatedReimbursementPerClaimShare()).to.equal(reservesBefore);
+    expect(await later.ac.P(0)).to.equal(reservesBefore);
     await expect(later.ac.reclaimUnclaimedShare()).to.be.revertedWithCustomError(later.ac, 'ClaimWindowStillOpen');
     const window = await later.ac.unclaimedProceedsWindow();
     await ethers.provider.send('evm_setNextBlockTimestamp', [Number(succeededAt + window - 1n)]);
@@ -257,7 +257,7 @@ describe('claim tickets', function () {
     const closedNote = await (await closed.ac.noteSuccess()).wait();
     const closedAt = BigInt((await ethers.provider.getBlock(closedNote.blockNumber)).timestamp) + await closed.ac.unclaimedProceedsWindow();
     await ethers.provider.send('evm_setNextBlockTimestamp', [Number(closedAt)]);
-    await expect(closed.ac.connect(bob).claim()).to.be.revertedWithCustomError(closed.ac, 'ClaimWindowElapsed');
+    await expect(closed.ac.connect(bob).claim()).to.be.revertedWithCustomError(closed.ac, 'PoolClosed');
     const beforeReclaim = await paymentToken.balanceOf(alice.address);
     await closed.ac.connect(alice).reclaimUnclaimedShare();
     expect(await paymentToken.balanceOf(alice.address)).to.equal(beforeReclaim + 5n);

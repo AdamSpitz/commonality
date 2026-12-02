@@ -738,6 +738,7 @@ const DELEGATION_EVENT_NAMES = [
   'ERC1155Purchased',
   'RefundedIntoNote',
   'ReimbursementClaimedIntoNote',
+  'PoolPrincipalRedeemedIntoNote',
 ] as const;
 
 export async function fetchAllDelegationEvents(

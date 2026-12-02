@@ -379,7 +379,7 @@ describe("AssuranceContract - Property/Invariant Tests", function () {
 
       await expect(
         ac.connect(recipient).withdraw()
-      ).to.be.revertedWithCustomError(ac, "ConditionNotMet");
+      ).to.be.revertedWithCustomError(ac, "ConditionHasFailed");
     });
   });
 
@@ -418,7 +418,7 @@ describe("AssuranceContract - Property/Invariant Tests", function () {
     it("oracle success (1) enables withdrawal", async function () {
       const MockOracle = await ethers.getContractFactory("MockOracle");
       const oracle = await MockOracle.deploy();
-      await oracle.setResult(1); // success
+      // Buy while undecided; scouting closes on live success.
 
       const OracleCondition = await ethers.getContractFactory("OracleCondition");
       const condition = await OracleCondition.deploy(await oracle.getAddress());
@@ -435,6 +435,7 @@ describe("AssuranceContract - Property/Invariant Tests", function () {
       await ac.connect(owner).setPricesERC1155([1], [ethers.parseEther("1.0")]);
 
       await buy(ac, alice, [1], [5], ethers.parseEther("5.0"));
+      await oracle.setResult(1);
 
       await expect(ac.connect(recipient).withdraw()).to.not.be.reverted;
     });

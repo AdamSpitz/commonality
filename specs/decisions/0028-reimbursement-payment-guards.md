@@ -1,6 +1,6 @@
 # 0028. Reimbursement payments preserve the payer's intended rights
 
-- **Status:** Accepted; specified and partially model-tested, not implemented in contracts
+- **Status:** Accepted; implemented and tested in source, not deployed by this change
 - **Date:** 2026-12-02
 - **Amends:** the client-only residual-budget guard in [0027](./0027-terminal-failure-and-full-forgo.md)
 - **Related spec:** [Reimbursement pools](../tech/subsystems/lazyGiving/reimbursement-pools.md)

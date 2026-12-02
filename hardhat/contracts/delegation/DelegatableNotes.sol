@@ -8,8 +8,9 @@ import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155
 import {Context} from "@openzeppelin/contracts/utils/Context.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {IFundingMarket, IRefundableFundingMarket} from "./IFundingMarket.sol";
-import {AssuranceReimbursement} from "./AssuranceReimbursement.sol";
+import {IFundingMarket} from "./IFundingMarket.sol";
+import {PoolNoteAccounting} from "./PoolNoteAccounting.sol";
+import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 
 interface IPrimaryMarketFactory {
   function isDeployedPrimaryMarket(address primaryMarket) external view returns (bool);
@@ -132,6 +133,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   uint256 public nextScheduleNonce = 1;
   mapping(uint256 => Note) public notes;
   mapping(uint256 => ReimbursementClaim) public reimbursementClaims;
+  PoolNoteAccounting private immutable poolNotes = new PoolNoteAccounting();
   mapping(uint256 => SpendPolicy) public spendPolicies;
   mapping(uint256 => PendingSpend) public pendingSpends;
   // Standing-delay edits affect future schedules only, including an implicit U clamp.
@@ -337,6 +339,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 amount,
     uint256 reimbursementNoteId
   );
+  event PoolPrincipalRedeemedIntoNote(address indexed caller, address indexed primaryMarket,
+    uint256 indexed receiptNoteId, uint256 amount, uint256 outputNoteId);
 
   event PrimaryMarketFactoryAuthorizationSet(address indexed primaryMarketFactory, bool authorized);
 
@@ -709,6 +713,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     ReimbursementClaim storage originalClaim = reimbursementClaims[fromNoteId];
     if (originalClaim.primaryMarket == address(0)) return;
     uint256 noteAmount = notes[fromNoteId].amount;
+    poolNotes.split(fromNoteId, toNoteId, originalClaim.primaryMarket, originalClaim.contribution, amount, noteAmount);
     uint256 movedContribution = originalClaim.contribution * amount / noteAmount;
     uint256 movedWithdrawn = originalClaim.withdrawn * amount / noteAmount;
     reimbursementClaims[toNoteId] = ReimbursementClaim({
@@ -1383,27 +1388,12 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   ) external nonReentrant returns (uint256 refundNoteId) {
     if (!isAuthorizedPrimaryMarket(primaryMarket)) revert UnauthorizedMarket();
 
-    Note storage note = notes[noteId];
-    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
-
-    bytes32 expectedHash = _verifyAndComputeChainHash(chain);
-    if (note.chainHash != expectedHash) revert InvalidChain();
-    if (chain[0] != _msgSender()) revert NotNoteOwner();
-    if (chain.length > 2) revert DelegationHopLimit();
-    if (note.tokenType != TokenType.ERC1155) revert NoteIsNotReceiptToken();
-    if (reimbursementClaims[noteId].primaryMarket != primaryMarket) revert WrongPrimaryMarket();
+    Note storage note = _requireReceiptNote(noteId, chain, primaryMarket);
 
     address erc1155Contract = note.token;
     uint256 tokenId = note.tokenId;
     uint256 count = note.amount;
     bytes32 chainHash = note.chainHash;
-
-    address paymentToken = IFundingMarket(primaryMarket).paymentToken();
-
-    uint256[] memory ids = new uint256[](1);
-    uint256[] memory counts = new uint256[](1);
-    ids[0] = tokenId;
-    counts[0] = count;
 
     // Effects: consume the receipt note before any external call (checks-effects-interactions).
     delete notes[noteId];
@@ -1414,17 +1404,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     // tokens. Approval is granted transiently and revoked immediately, mirroring the
     // forceApprove(..., 0) cleanup used on the purchase path. The balance delta is the
     // authoritative refund amount.
-    uint256 balanceBefore = IERC20(paymentToken).balanceOf(address(this));
-    IERC1155(erc1155Contract).setApprovalForAll(primaryMarket, true);
-    IRefundableFundingMarket(primaryMarket).refundERC1155(
-      address(this),
-      erc1155Contract,
-      ids,
-      counts,
-      ""
-    );
-    IERC1155(erc1155Contract).setApprovalForAll(primaryMarket, false);
-    uint256 refundValue = IERC20(paymentToken).balanceOf(address(this)) - balanceBefore;
+    (address paymentToken, uint256 refundValue) = abi.decode(Address.functionDelegateCall(address(poolNotes),
+      abi.encodeCall(PoolNoteAccounting.refundReceipt, (primaryMarket, erc1155Contract, tokenId, count))), (address, uint256));
 
     // Mint a new settlement-token note rooted at the same delegation chain.
     refundNoteId = nextNoteId++;
@@ -1466,24 +1447,30 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     address[] calldata chain,
     address primaryMarket
   ) external nonReentrant returns (uint256 reimbursementNoteId) {
-    Note storage receiptNote = notes[receiptNoteId];
-    if (receiptNote.chainHash == bytes32(0)) revert NoteDoesNotExist();
-    if (receiptNote.tokenType != TokenType.ERC1155) revert NoteIsNotReceiptToken();
-    if (receiptNote.chainHash != _verifyAndComputeChainHash(chain)) revert InvalidChain();
-    if (chain[0] != _msgSender()) revert NotNoteOwner();
-    if (chain.length > 2) revert DelegationHopLimit();
+    return _claimPoolIntoNote(receiptNoteId, chain, primaryMarket, false);
+  }
+
+  function redeemPoolIntoNote(uint256 receiptNoteId, address[] calldata chain, address primaryMarket)
+    external nonReentrant returns (uint256)
+  {
+    return _claimPoolIntoNote(receiptNoteId, chain, primaryMarket, true);
+  }
+
+  function _claimPoolIntoNote(uint256 receiptNoteId, address[] calldata chain, address primaryMarket, bool principal)
+    private returns (uint256 reimbursementNoteId)
+  {
+    Note storage receiptNote = _requireReceiptNote(receiptNoteId, chain, primaryMarket);
 
     ReimbursementClaim storage claim = reimbursementClaims[receiptNoteId];
-    if (claim.primaryMarket == address(0)) revert NoteHasNoReimbursementClaim();
-    if (claim.primaryMarket != primaryMarket) revert WrongPrimaryMarket();
 
-    uint256 earned = AssuranceReimbursement.earned(primaryMarket, claim.contribution);
-    if (earned <= claim.withdrawn) revert NoReimbursementAvailable();
-    uint256 amount = earned - claim.withdrawn;
-    claim.withdrawn = earned;
-
-    address paymentToken = IFundingMarket(primaryMarket).paymentToken();
-    AssuranceReimbursement.withdraw(primaryMarket, address(this), amount);
+    uint256 amount = poolNotes.prepare(receiptNoteId, primaryMarket, claim.contribution, claim.withdrawn, principal);
+    if (!principal) {
+      if (amount == 0) revert NoReimbursementAvailable();
+      claim.withdrawn += amount;
+    }
+    address paymentToken;
+    (paymentToken, amount) = abi.decode(Address.functionDelegateCall(address(poolNotes),
+      abi.encodeCall(PoolNoteAccounting.receivePayment, (primaryMarket, claim.contribution, amount, principal))), (address, uint256));
 
     reimbursementNoteId = nextNoteId++;
     notes[reimbursementNoteId] = Note({
@@ -1493,13 +1480,24 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
       tokenType: TokenType.ERC20,
       tokenId: 0
     });
+    _copySpendPolicy(receiptNoteId, reimbursementNoteId, chain.length > 1 ? chain[0] : address(0));
     emit NoteCreated(reimbursementNoteId, chain[0], amount, paymentToken, TokenType.ERC20, 0);
-    emit ReimbursementClaimedIntoNote(
-      _msgSender(), primaryMarket, receiptNoteId, amount, reimbursementNoteId
-    );
+    if (principal) emit PoolPrincipalRedeemedIntoNote(_msgSender(), primaryMarket, receiptNoteId, amount, reimbursementNoteId);
+    else emit ReimbursementClaimedIntoNote(_msgSender(), primaryMarket, receiptNoteId, amount, reimbursementNoteId);
   }
 
   // ============ Purchase Helpers ============
+
+  function _requireReceiptNote(uint256 id, address[] calldata chain, address market) private view returns (Note storage note) {
+    note = notes[id];
+    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
+    if (note.tokenType != TokenType.ERC1155) revert NoteIsNotReceiptToken();
+    if (note.chainHash != _verifyAndComputeChainHash(chain)) revert InvalidChain();
+    if (chain[0] != _msgSender()) revert NotNoteOwner();
+    if (chain.length > 2) revert DelegationHopLimit();
+    if (reimbursementClaims[id].primaryMarket == address(0)) revert NoteHasNoReimbursementClaim();
+    if (reimbursementClaims[id].primaryMarket != market) revert WrongPrimaryMarket();
+  }
 
   function _executeSharePurchase(
     PurchaseShare[] memory purchaseShares,

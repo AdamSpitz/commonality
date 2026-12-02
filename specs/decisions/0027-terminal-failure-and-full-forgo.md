@@ -1,6 +1,6 @@
 # 0027. Failure is terminal and full forgo removes all future exposure
 
-- **Status:** Accepted; specified and model-tested, not implemented in contracts
+- **Status:** Accepted; implemented and tested in source, not deployed by this change
 - **Date:** 2026-12-02
 - **Amends:** [0025](./0025-reimbursement-pool-chain.md); accounting candidate in [0026](./0026-preserve-fractional-reimbursement-through-forgo.md)
 - **Related spec:** [Reimbursement pools](../tech/subsystems/lazyGiving/reimbursement-pools.md)

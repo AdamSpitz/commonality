@@ -1,8 +1,8 @@
 # 0026. Preserve fractional reimbursement through forgo
 
-- **Status:** Proposed; executable-model validated, not implemented in contracts
+- **Status:** Accepted; implemented and tested in source, not deployed by this change
 - **Date:** 2026-12-02
-- **Amends if accepted:** the rounding/accounting consequences of [0025](./0025-reimbursement-pool-chain.md); its economic pool design stands
+- **Amends:** the rounding/accounting consequences of [0025](./0025-reimbursement-pool-chain.md); its economic pool design stands
 - **Related spec:** [reimbursement pools](../tech/subsystems/lazyGiving/reimbursement-pools.md)
 
 ## Context
@@ -17,7 +17,7 @@ The executable regressions are in
 [`ReimbursementPoolsModel.test.js`](../../hardhat/test/ReimbursementPoolsModel.test.js).
 They compare an eager exact-rational economic oracle with a separate integer candidate.
 
-## Proposed decision
+## Decision
 
 Keep original-unit shares and the multiplicative product. On settlement, accrue the
 product decrease against current shares, pay whole units, and preserve the fractional

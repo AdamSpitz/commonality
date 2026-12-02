@@ -18,6 +18,7 @@ abstract contract ERC1155PrimaryMarket is ReentrancyGuard, ERC1155Holder {
     using SafeERC20 for IERC20;
 
     error ZeroAddress();
+    error InvalidQuantities();
 
     /**
      * @notice Emitted when ERC1155 tokens are offered for sale at a specific price
@@ -69,6 +70,8 @@ abstract contract ERC1155PrimaryMarket is ReentrancyGuard, ERC1155Holder {
      */
     function requireBuyingAllowed() internal view virtual;
 
+    function requireNormalBuyingAllowed() internal view virtual { requireBuyingAllowed(); }
+
     /**
      * @notice Virtual function to check if refunds are currently allowed
      * @dev Must be implemented by concrete contract to define refund conditions
@@ -105,6 +108,8 @@ abstract contract ERC1155PrimaryMarket is ReentrancyGuard, ERC1155Holder {
     function setTotalReceivedValue(uint256 value) internal virtual;
 
     function recordPrimaryPurchase(address buyer, uint256 value) internal virtual {}
+
+    function recordNormalPurchase(address buyer, uint256 value) internal virtual {}
 
     function recordPrimaryRefund(address holder, uint256 value) internal virtual {}
 
@@ -164,7 +169,9 @@ abstract contract ERC1155PrimaryMarket is ReentrancyGuard, ERC1155Holder {
         bytes calldata data,
         bool recordContributionBasis
     ) internal returns (uint256 requiredValue) {
-        requireBuyingAllowed();
+        if (recordContributionBasis) requireBuyingAllowed();
+        else requireNormalBuyingAllowed();
+        if (ids.length != counts.length) revert InvalidQuantities();
         requiredValue = erc1155TotalCost(erc1155Addr, ids, counts);
         IERC20(settlementToken()).safeTransferFrom(
             msg.sender,
@@ -174,6 +181,8 @@ abstract contract ERC1155PrimaryMarket is ReentrancyGuard, ERC1155Holder {
         setTotalReceivedValue(getTotalReceivedValue() + requiredValue);
         if (recordContributionBasis) {
             recordPrimaryPurchase(buyer, requiredValue);
+        } else {
+            recordNormalPurchase(buyer, requiredValue);
         }
         IERC1155(erc1155Addr).safeBatchTransferFrom(
             address(this),
@@ -202,6 +211,7 @@ abstract contract ERC1155PrimaryMarket is ReentrancyGuard, ERC1155Holder {
         bytes calldata data
     ) external nonReentrant {
         requireRefundsAllowed();
+        if (ids.length != counts.length) revert InvalidQuantities();
         if (holder == address(0)) revert ZeroAddress();
         uint256 refundValue = erc1155TotalCost(erc1155Addr, ids, counts);
         setTotalReceivedValue(getTotalReceivedValue() - refundValue);

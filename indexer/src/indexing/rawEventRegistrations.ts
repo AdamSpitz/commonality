@@ -22,6 +22,11 @@ export function registerRawEvents(register: (name: string) => void): void {
     "RetroactiveDonationReceived",
     "ReimbursementWithdrawn",
     "ReimbursementForgone",
+    "SuccessNoted",
+    "PoolInitialized",
+    "PoolScoutPurchased", "PoolNormalDonation", "PoolPurchased", "PoolForgone",
+    "PoolSettled", "PoolWithdrawal", "PoolClaimed", "PoolReleased",
+    "PoolFailureRecorded", "PoolReceiptRefund", "PoolRedeemed",
   ] as const;
 
   for (const contractName of [
@@ -51,6 +56,7 @@ export function registerRawEvents(register: (name: string) => void): void {
   register("DelegatableNotes:ERC1155Purchased");
   register("DelegatableNotes:RefundedIntoNote");
   register("DelegatableNotes:ReimbursementClaimedIntoNote");
+  register("DelegatableNotes:PoolPrincipalRedeemedIntoNote");
   register("DelegatableNotes:SpendDelaySet");
   register("DelegatableNotes:UnsuspiciousDelaySet");
   register("DelegatableNotes:FineListSet");

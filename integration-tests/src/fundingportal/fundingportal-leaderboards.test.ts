@@ -274,7 +274,8 @@ describe('Funding Portal Contributor Leaderboards Tests (E3)', () => {
         contractURI: 'https://example.com/p/contract',
         owner: creator1Clients.account,
         recipient: creator1Clients.account,
-        threshold: parseUnits('5.0', 6),
+        // Keep scouting open for all three ranked contributors (8 total).
+        threshold: parseUnits('10.0', 6),
         deadline: BigInt(Math.floor(Date.now() / 1000) + 86400),
         projectMetadataCid: pMetadata,
         tokenIds: [1n],

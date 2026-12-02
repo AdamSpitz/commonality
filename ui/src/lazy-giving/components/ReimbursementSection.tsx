@@ -1,6 +1,6 @@
 import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import type { AssuranceContract, ContributorReimbursementState, Project, ProjectReimbursementState } from '@commonality/sdk/lazy-giving'
-import { donateRetroactive, forgoReimbursement, withdrawReimbursement } from '@commonality/sdk/lazy-giving'
+import { donateRetroactive, forgoReimbursement, forgoAllReimbursement, withdrawReimbursement } from '@commonality/sdk/lazy-giving'
 import { AssuranceContractAbi } from '@commonality/sdk/abis'
 import { parseUnits } from 'viem'
 import { useState } from 'react'
@@ -27,6 +27,9 @@ export function ReimbursementSection({ project, projectState, contributorState, 
   const reimbursable = BigInt(contributorState?.reimbursableAmount ?? '0')
   const remainingClaim = BigInt(contributorState?.futureReimbursementClaim ?? '0')
   const maxForgo = remainingClaim
+  const closed = projectState.potState === 'released' || projectState.potState === 'failed'
+  const claimed = projectState.potState === 'claimed'
+  const exposure = BigInt(contributorState?.scoutShares ?? contributorState?.futureReimbursementClaim ?? '0') > 0n
   const contract: AssuranceContract = { address: project.id as `0x${string}`, abi: AssuranceContractAbi }
 
   const run = async (kind: 'donate' | 'withdraw' | 'forgo', action: () => Promise<unknown>, message: string) => {
@@ -51,7 +54,7 @@ export function ReimbursementSection({ project, projectState, contributorState, 
     let amount: bigint
     try { amount = parseUnits(donationAmount, currency.decimals) } catch { setError('Enter a valid donation amount.'); return }
     if (amount <= 0n || amount > outstanding) { setError(`Enter an amount no greater than ${formatCurrencyAmount(outstanding, currency)}.`); return }
-    await run('donate', () => donateRetroactive(writeClients, contract, amount), 'Donation sent. Early contributors can now claim their pro-rata reimbursement.')
+    await run('donate', () => donateRetroactive(writeClients, contract, amount, { requirePotOpen: !claimed }), 'Donation sent. Early contributors can now claim their pro-rata reimbursement.')
   }
 
   const handleForgo = async () => {
@@ -68,21 +71,28 @@ export function ReimbursementSection({ project, projectState, contributorState, 
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         Early contributors are still out {formatCurrencyAmount(outstanding, currency)}. Donate to reimburse them pro-rata, at cost, so they can fund the next project.
       </Typography>
-      {outstanding > 0n ? (
+      {projectState.accountingVersion === 2 && <Alert severity="info" sx={{ mb: 2 }}>
+        This payment reimburses early backers; it does not go to the creator.
+        {claimed ? ' The creator has claimed the project funds. This reimbursement is an irrevocable donation.' : ' To give money to the creator, use the normal donation above.'}
+        {currency.decimals < 6 ? ' Rounding is in the payment token’s smallest units and can cause a material loss for small contributions.' : ''}
+      </Alert>}
+      {outstanding > 0n && !closed ? (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2 }}>
           <TextField label={`Donation (${currency.symbol})`} value={donationAmount} onChange={(event) => setDonationAmount(event.target.value)} size="small" />
           <Button variant="contained" onClick={handleDonate} disabled={!writeClients || pending !== null || !donationAmount}>Donate to close the loop</Button>
         </Stack>
-      ) : <Alert severity="success" sx={{ mb: 2 }}>The loop is closed: early contributors have been fully reimbursed.</Alert>}
+      ) : <Alert severity="info" sx={{ mb: 2 }}>No further scout reimbursement is available.</Alert>}
 
-      {contributorState && remainingClaim > 0n && (
+      {contributorState && (exposure || reimbursable > 0n) && (
         <Stack spacing={1} sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
           <Typography variant="h6">Your scout reimbursement</Typography>
           <Typography variant="body2">Available now: {formatCurrencyAmount(reimbursable, currency)} · Future claim: {formatCurrencyAmount(remainingClaim, currency)}</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <Button variant="outlined" onClick={() => writeClients && run('withdraw', () => withdrawReimbursement(writeClients, contract), 'Reimbursement withdrawn.')} disabled={!writeClients || reimbursable === 0n || pending !== null}>Withdraw reimbursement</Button>
             <TextField label={`Amount to forgo (${currency.symbol})`} value={forgoAmount} onChange={(event) => setForgoAmount(event.target.value)} size="small" disabled={maxForgo === 0n} />
-            <Button color="inherit" onClick={handleForgo} disabled={!writeClients || pending !== null || !forgoAmount || maxForgo === 0n}>Forgo reimbursement</Button>
+            <Button color="inherit" onClick={handleForgo} disabled={!writeClients || pending !== null || !forgoAmount || maxForgo === 0n || closed}>Forgo reimbursement</Button>
+            {projectState.accountingVersion === 2 && <Button color="inherit" disabled={!writeClients || pending !== null || !exposure || closed}
+              onClick={() => writeClients && run('forgo', () => forgoAllReimbursement(writeClients, contract), 'All future reimbursement forgone.')}>Stop paying me back</Button>}
           </Stack>
           <Typography variant="caption" color="text.secondary">Forgoing burns only your future claim. Reimbursement already earned and your recognition receipt are unchanged.</Typography>
         </Stack>

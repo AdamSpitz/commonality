@@ -149,6 +149,9 @@ function ChannelCard({ channel, state, projects, onWithdraw, onTakeControl, onVe
             >
               {withdrawing ? 'Claiming...' : 'Claim each project'}
             </Button>
+            <Typography variant="caption" display="block" sx={{ mt: 1 }}>
+              Claiming closes donations to you for each project. Later payments can only reimburse its early backers.
+            </Typography>
           </Box>
         )}
 

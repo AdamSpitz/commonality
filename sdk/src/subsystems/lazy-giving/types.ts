@@ -105,6 +105,12 @@ export interface Refund {
 
 /** Indexed reimbursement-waterfall state for one project. */
 export interface ProjectReimbursementState {
+  accountingVersion?: 2;
+  potState?: 'open' | 'claimed' | 'released' | 'failed';
+  pot?: string;
+  succeededAt?: string;
+  claimWindow?: string;
+  totalScoutShares?: string;
   projectAddress: string;
   currency: Currency;
   totalEarlyContributions: string;
@@ -116,6 +122,10 @@ export interface ProjectReimbursementState {
 
 /** Indexed reimbursement-waterfall state for one contributor in one project. */
 export interface ContributorReimbursementState {
+  scoutShares?: string;
+  donatedBalance?: string;
+  pool1Balance?: string;
+  redeemableAmount?: string;
   projectAddress: string;
   contributor: string;
   currency: Currency;
