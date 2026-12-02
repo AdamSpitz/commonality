@@ -1,6 +1,6 @@
 # 0024. Refused or unclaimed proceeds return to each payer
 
-- **Status:** Accepted
+- **Status:** Accepted; the leftover-principal consequence is superseded by [0025](./0025-reimbursement-pool-chain.md)
 - **Date:** 2026-12-02
 - **Supersedes:** the claim-share surplus sentence in [0015](./0015-per-project-beneficiary-proceeds.md)
 

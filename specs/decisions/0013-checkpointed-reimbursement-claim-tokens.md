@@ -1,6 +1,6 @@
 # 0013. Checkpointed reimbursement claim tokens
 
-- **Status:** Accepted
+- **Status:** Superseded by [0025](./0025-reimbursement-pool-chain.md)
 - **Date:** 2026-08-30
 - **Related specs:** [`specs/tech/subsystems/lazyGiving/README.md`](../tech/subsystems/lazyGiving/README.md), [`specs/product/legal/retroactive-funding-redesign.md`](../product/legal/retroactive-funding-redesign.md)
 
