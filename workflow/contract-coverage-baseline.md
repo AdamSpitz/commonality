@@ -28,7 +28,7 @@ are fully wired before ownership is relinquished.
 1. **Recurring pledges:** 47.06% branch / 81.82% line. Add cases around scheduler
    failure, note replacement, and authorization boundaries before enabling the
    production scheduler.
-2. **Sponsored gas:** `CreatorGasTank` is 65.48% branch and `GasTankFunder` is
+2. **Sponsored gas:** `DeployerGasTank` is 65.48% branch and `GasTankFunder` is
    43.75% branch. Line coverage is high, but malformed UserOps, cap boundaries,
    swap failure/slippage, and authorization branches deserve continued adversarial
    testing because these contracts spend pooled gas funds.

@@ -51,7 +51,7 @@ function makeCreatedEvent(overrides: Partial<AssuranceContractCreatedEvent> = {}
   return {
     contractAddress: PROJECT_ADDR,
     assuranceContract: PROJECT_ADDR,
-    creator: CREATOR,
+    deployer: CREATOR,
     blockNumber: 100n,
     blockTimestamp: 1700000000n,
     transactionHash: TX_HASH,

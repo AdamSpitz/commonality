@@ -2,7 +2,7 @@ import type { RawEvent } from '../events-common.js';
 
 export interface AssuranceContractCreatedEvent extends RawEvent {
   assuranceContract: `0x${string}`;
-  creator?: `0x${string}`;
+  deployer?: `0x${string}`;
 }
 
 export interface AssuranceContractInitializedEvent extends RawEvent {

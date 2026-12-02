@@ -4,13 +4,13 @@
 Current path: Base Account + ERC-7677, [wallet-without-privy-plan.md](/specs/tech/wallet-without-privy-plan.md).
 
 Closing out the last real obligation of the Privy+Pimlico spike: confirm that
-`CreatorGasTank`'s paymaster calldata decoder matches the calldata the **real**
+`DeployerGasTank`'s paymaster calldata decoder matches the calldata the **real**
 Privy+Pimlico smart-account stack actually emits. The provider/account setup spike
 is already done ([privy-pimlico-setup.md](privy-pimlico-setup.md)); this is the
 byte-level validation that was deferred until there was a deployed paymaster + a
 live UserOp to inspect.
 
-Deployed paymaster: `CREATOR_GAS_TANK_ADDRESS` in
+Deployed paymaster: `DEPLOYER_GAS_TANK_ADDRESS` in
 [deployments/base-sepolia.env](/deployments/base-sepolia.env)
 (`0x7F74e2Ad6A7A8947386513A59060F2eBD40a3B04`), EntryPoint v0.7
 (`0x0000000071727De22E5E9d8BAf0edAc6f37da032`).
@@ -32,8 +32,8 @@ This is the bug the confirmation existed to catch, found before any live capture
   the call type (`0x00` single, `0x01` batch); `executionCalldata` is
   **`abi.encodePacked(target, value, callData)`** for a single call, or an ABI-encoded
   `Execution[]` for a batch. It is *not* ABI-encoded head/tail for the single case.
-- `CreatorGasTank`'s decoder
-  ([hardhat/contracts/sponsored-gas/CreatorGasTank.sol](/hardhat/contracts/sponsored-gas/CreatorGasTank.sol),
+- `DeployerGasTank`'s decoder
+  ([hardhat/contracts/sponsored-gas/DeployerGasTank.sol](/hardhat/contracts/sponsored-gas/DeployerGasTank.sol),
   ~L240) keys on the **Kernel v2** selectors
   `execute(address,uint256,bytes,uint8)` = `0x51945447` and
   `executeBatch((address,uint256,bytes)[])` = `0x34fcd5be` (plus SimpleAccount
@@ -48,13 +48,13 @@ against the actually-configured wallet stack. Selectors verified with
 
 - [x] Determine the real Kernel version Privy uses (→ **v3 / ERC-7579**, EntryPoint v0.7).
 - [x] Prove the selector mismatch (`0xe9ae5c53` vs the decoder's v2 selectors).
-- [x] **Rewrite the decoder for Kernel v3 / ERC-7579.** Done: `CreatorGasTank` now
+- [x] **Rewrite the decoder for Kernel v3 / ERC-7579.** Done: `DeployerGasTank` now
       recognizes `execute(bytes32,bytes)` (`0xe9ae5c53`), branches on the `execMode[0]`
       CallType byte for single vs batch, parses the **packed** single `executionCalldata`
       (`target[20] || value[32] || callData`, via `_decodeErc7579SingleExecution`), and
       decodes the ABI-encoded batch `Execution[]`. SimpleAccount support retained for the
       reference tests.
-- [x] **Unit test with generated v3 calldata.** Done: `CreatorGasTank.test.js` encodes
+- [x] **Unit test with generated v3 calldata.** Done: `DeployerGasTank.test.js` encodes
       real Kernel v3 single + batch `execute` for `buyERC1155` and a batched
       `approve`+`buy`, asserts the decoder validates them, and adds a negative test that a
       non-sponsored inner call reverts. All 11 tests pass.

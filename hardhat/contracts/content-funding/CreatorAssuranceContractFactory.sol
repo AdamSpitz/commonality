@@ -17,8 +17,8 @@ import {CancellableCondition} from "../individual-projects/CancellableCondition.
 import {IAssuranceCondition} from "../individual-projects/IAssuranceCondition.sol";
 import {CreatorAssuranceVeto} from "./CreatorAssuranceVeto.sol";
 
-interface ICreatorGasTankEnrollment {
-    function enrollFor(address creator, address project) external;
+interface IDeployerGasTankEnrollment {
+    function enrollFor(address deployer, address project) external;
 }
 
 error ArrayLengthMismatch();
@@ -141,7 +141,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
     BeneficiaryEscrow public beneficiaryEscrow;
     uint256 public constant UNCLAIMED_PROCEEDS_WINDOW = 90 days;
     CreatorAssuranceDeployer public immutable assuranceDeployer;
-    address public creatorGasTank;
+    address public deployerGasTank;
 
     /// @notice Factory for creating ERC1155 token contracts
     PremintingERC1155Factory public immutable erc1155Factory;
@@ -249,10 +249,12 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         emit ProspectiveRoundFactoryAuthorizationSet(factory, authorized);
     }
 
-    /// @notice Allow another factory (ordinary projects) to reserve work in this registry.
-    function setCreatorGasTank(address tank) external onlyOwner {
-        creatorGasTank = tank;
+    /// @notice Tank that creation enrolls this factory's caller into. Zero skips enrollment.
+    function setDeployerGasTank(address tank) external onlyOwner {
+        deployerGasTank = tank;
     }
+
+    /// @notice Allow another factory (ordinary projects) to reserve work in this registry.
 
     function setWorkRegistrar(address registrar, bool allowed) external onlyOwner {
         if (registrar == address(0)) revert InvalidProspectiveRoundFactory();
@@ -441,8 +443,8 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         ac.setPricesERC1155(content.ids, params.prices);
         ac.setContentIds(content.ids);
         ac.setOwner(msg.sender);
-        if (creatorGasTank != address(0)) {
-            ICreatorGasTankEnrollment(creatorGasTank).enrollFor(msg.sender, address(ac));
+        if (deployerGasTank != address(0)) {
+            IDeployerGasTankEnrollment(deployerGasTank).enrollFor(msg.sender, address(ac));
         }
 
         erc1155.mintBatch(address(ac), content.ids, params.supplies);

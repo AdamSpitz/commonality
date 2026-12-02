@@ -22,11 +22,12 @@ interface IERC1155PrimaryMarketPricing {
 }
 
 /**
- * @title CreatorGasTank
- * @notice Per-creator ETH pot and sponsorship policy. Not a paymaster.
+ * @title DeployerGasTank
+ * @notice Per-deployer ETH pot and sponsorship policy. Not a paymaster.
+ *         The deployer is the factory caller, not the project owner or recipient.
  *         EntryPoint v0.6 / v0.7 adapters call into this vault on even footing.
  */
-contract CreatorGasTank is Ownable {
+contract DeployerGasTank is Ownable {
   bytes4 private constant ERC20_APPROVE_SELECTOR = IERC20.approve.selector;
   bytes4 private constant ERC1155_SET_APPROVAL_FOR_ALL_SELECTOR = IERC1155.setApprovalForAll.selector;
   bytes4 private constant BUY_ERC1155_SELECTOR =
@@ -44,10 +45,10 @@ contract CreatorGasTank is Ownable {
     uint192 sponsoredWei;
   }
 
-  mapping(address creator => uint256 balance) public tankBalance;
-  mapping(address project => address creator) public creatorOf;
+  mapping(address deployer => uint256 balance) public tankBalance;
+  mapping(address project => address deployer) public deployerOf;
   mapping(address factory => bool authorized) public isProjectFactory;
-  mapping(address creator => mapping(address wallet => WalletUsage usage)) public walletUsage;
+  mapping(address deployer => mapping(address wallet => WalletUsage usage)) public walletUsage;
   mapping(address face => bool isPaymaster) public isPaymaster;
   address[] public paymasterFaces;
 
@@ -56,21 +57,21 @@ contract CreatorGasTank is Ownable {
   uint256 public minSponsoredContributionAmount;
   uint256 public faceDepositFloor;
 
-  event TankFunded(address indexed funder, address indexed creator, uint256 amount);
-  event ProjectEnrolled(address indexed creator, address indexed project);
+  event TankFunded(address indexed funder, address indexed deployer, uint256 amount);
+  event ProjectEnrolled(address indexed deployer, address indexed project);
   event ProjectFactoryAuthorizationSet(address indexed factory, bool authorized);
   event SponsorshipConfigUpdated(uint192 maxSponsoredWeiPerWalletPerWindow, uint32 walletWindowSeconds);
   event MinSponsoredContributionAmountUpdated(uint256 minSponsoredContributionAmount);
-  event TankDebited(address indexed creator, address indexed wallet, uint256 amount);
+  event TankDebited(address indexed deployer, address indexed wallet, uint256 amount);
   event PaymasterFaceAdded(address indexed face, address indexed entryPoint);
   event FaceDepositFloorUpdated(uint256 floor);
 
   error EmptyTankFunding();
   error InvalidProject();
-  error ProjectAlreadyEnrolled(address creator);
+  error ProjectAlreadyEnrolled(address deployer);
   error ProjectNotEnrolled(address project);
   error NotProjectFactory();
-  error InvalidCreator();
+  error InvalidDeployer();
   error InsufficientTankBalance(uint256 balance, uint256 required);
   error WalletCapExceeded(uint256 alreadySponsored, uint256 requested, uint256 cap);
   error UnsupportedSponsoredCall(address target, bytes4 selector);
@@ -97,28 +98,28 @@ contract CreatorGasTank is Ownable {
 
   receive() external payable {}
 
-  function fundTank(address creator) external payable {
-    if (creator == address(0)) revert InvalidProject();
+  function fundTank(address deployer) external payable {
+    if (deployer == address(0)) revert InvalidProject();
     if (msg.value == 0) revert EmptyTankFunding();
-    tankBalance[creator] += msg.value;
-    emit TankFunded(msg.sender, creator, msg.value);
+    tankBalance[deployer] += msg.value;
+    emit TankFunded(msg.sender, deployer, msg.value);
     GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
   }
 
-  /// @notice First caller binds the project to their own tank. The project's owner may replace that binding.
+  /// @notice First caller binds the project to their own tank. The project owner may replace that binding with themselves.
   function enroll(address project) external {
     if (project == address(0)) revert InvalidProject();
-    address existingCreator = creatorOf[project];
-    if (existingCreator == address(0)) {
-      creatorOf[project] = msg.sender;
+    address existingDeployer = deployerOf[project];
+    if (existingDeployer == address(0)) {
+      deployerOf[project] = msg.sender;
       emit ProjectEnrolled(msg.sender, project);
       return;
     }
     if (project.code.length == 0 || msg.sender != IProjectOwner(project).owner()) {
-      revert ProjectAlreadyEnrolled(existingCreator);
+      revert ProjectAlreadyEnrolled(existingDeployer);
     }
-    if (msg.sender == existingCreator) return;
-    creatorOf[project] = msg.sender;
+    if (msg.sender == existingDeployer) return;
+    deployerOf[project] = msg.sender;
     emit ProjectEnrolled(msg.sender, project);
   }
 
@@ -128,13 +129,13 @@ contract CreatorGasTank is Ownable {
     emit ProjectFactoryAuthorizationSet(factory, authorized);
   }
 
-  /// @notice Creation-time enrollment. Overwrites a predicted-address squat. Creator must own the project.
-  function enrollFor(address creator, address project) external {
+  /// @notice Creation-time enrollment. Overwrites a predicted-address squat.
+  ///         The factory must pass its own caller. That account need not own the project.
+  function enrollFor(address deployer, address project) external {
     if (!isProjectFactory[msg.sender]) revert NotProjectFactory();
-    if (creator == address(0) || project == address(0)) revert InvalidProject();
-    if (IProjectOwner(project).owner() != creator) revert InvalidCreator();
-    creatorOf[project] = creator;
-    emit ProjectEnrolled(creator, project);
+    if (deployer == address(0) || project == address(0)) revert InvalidDeployer();
+    deployerOf[project] = deployer;
+    emit ProjectEnrolled(deployer, project);
   }
 
   function addPaymasterFace(address face) external onlyOwner {
@@ -178,32 +179,32 @@ contract CreatorGasTank is Ownable {
     GasTankEntryPointDeposits.topUp(face, target);
   }
 
-  function validateCreatorUserOp(
+  function validateDeployerUserOp(
     address project,
     address sender,
     bytes calldata callData,
     uint256 maxCost
   ) external view returns (bytes memory context) {
     if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
-    address creator = creatorOf[project];
-    if (creator == address(0)) revert ProjectNotEnrolled(project);
-    if (tankBalance[creator] < maxCost) revert InsufficientTankBalance(tankBalance[creator], maxCost);
+    address deployer = deployerOf[project];
+    if (deployer == address(0)) revert ProjectNotEnrolled(project);
+    if (tankBalance[deployer] < maxCost) revert InsufficientTankBalance(tankBalance[deployer], maxCost);
 
-    _validateWalletCap(creator, sender, maxCost);
+    _validateWalletCap(deployer, sender, maxCost);
     _validateAccountCall(project, callData);
-    return abi.encode(creator, sender);
+    return abi.encode(deployer, sender);
   }
 
-  function debitCreator(bytes calldata context, uint256 actualGasCost) external {
+  function debitDeployer(bytes calldata context, uint256 actualGasCost) external {
     if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
-    (address creator, address wallet) = abi.decode(context, (address, address));
+    (address deployer, address wallet) = abi.decode(context, (address, address));
     uint256 debit = actualGasCost;
-    if (tankBalance[creator] < debit) {
-      debit = tankBalance[creator];
+    if (tankBalance[deployer] < debit) {
+      debit = tankBalance[deployer];
     }
-    tankBalance[creator] -= debit;
-    _recordWalletUsage(creator, wallet, debit);
-    emit TankDebited(creator, wallet, debit);
+    tankBalance[deployer] -= debit;
+    _recordWalletUsage(deployer, wallet, debit);
+    emit TankDebited(deployer, wallet, debit);
   }
 
   function _setSponsorshipConfig(
@@ -227,11 +228,11 @@ contract CreatorGasTank is Ownable {
     emit FaceDepositFloorUpdated(floor);
   }
 
-  function _validateWalletCap(address creator, address wallet, uint256 requested) private view {
+  function _validateWalletCap(address deployer, address wallet, uint256 requested) private view {
     SponsorshipConfig memory config = sponsorshipConfig;
     if (config.maxSponsoredWeiPerWalletPerWindow == 0 || config.walletWindowSeconds == 0) return;
 
-    WalletUsage memory usage = walletUsage[creator][wallet];
+    WalletUsage memory usage = walletUsage[deployer][wallet];
     uint256 alreadySponsored = block.timestamp >= usage.windowStartedAt + config.walletWindowSeconds
       ? 0
       : usage.sponsoredWei;
@@ -240,11 +241,11 @@ contract CreatorGasTank is Ownable {
     }
   }
 
-  function _recordWalletUsage(address creator, address wallet, uint256 cost) private {
+  function _recordWalletUsage(address deployer, address wallet, uint256 cost) private {
     SponsorshipConfig memory config = sponsorshipConfig;
     if (config.maxSponsoredWeiPerWalletPerWindow == 0 || config.walletWindowSeconds == 0) return;
 
-    WalletUsage storage usage = walletUsage[creator][wallet];
+    WalletUsage storage usage = walletUsage[deployer][wallet];
     if (block.timestamp >= usage.windowStartedAt + config.walletWindowSeconds) {
       usage.windowStartedAt = uint64(block.timestamp);
       usage.sponsoredWei = uint192(cost);

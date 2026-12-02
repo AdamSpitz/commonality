@@ -4,20 +4,20 @@ pragma solidity 0.8.33;
 import {BasePaymaster} from "@account-abstraction/contracts/core/BasePaymaster.sol";
 import {PackedUserOperation} from "@account-abstraction/contracts/interfaces/PackedUserOperation.sol";
 import {IEntryPoint} from "@account-abstraction/contracts/interfaces/IEntryPoint.sol";
-import {CreatorGasTank} from "./CreatorGasTank.sol";
+import {DeployerGasTank} from "./DeployerGasTank.sol";
 
-/// @title CreatorGasTankPaymaster
+/// @title DeployerGasTankPaymaster
 /// @notice EntryPoint v0.7 adapter. Policy and ETH live on the vault.
-contract CreatorGasTankPaymaster is BasePaymaster {
+contract DeployerGasTankPaymaster is BasePaymaster {
   uint256 private constant PAYMASTER_HEADER_LENGTH = 52;
   uint256 private constant ADDRESS_BYTES = 20;
 
-  CreatorGasTank public immutable vault;
+  DeployerGasTank public immutable vault;
 
   error InvalidPaymasterDataLength(uint256 length);
   error InvalidVault();
 
-  constructor(IEntryPoint entryPoint_, CreatorGasTank vault_) BasePaymaster(entryPoint_) {
+  constructor(IEntryPoint entryPoint_, DeployerGasTank vault_) BasePaymaster(entryPoint_) {
     if (address(vault_) == address(0)) revert InvalidVault();
     vault = vault_;
   }
@@ -32,11 +32,11 @@ contract CreatorGasTankPaymaster is BasePaymaster {
     bytes32,
     uint256 maxCost
   ) internal override returns (bytes memory context, uint256 validationData) {
-    return (vault.validateCreatorUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
+    return (vault.validateDeployerUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
   }
 
   function _postOp(PostOpMode, bytes calldata context, uint256 actualGasCost, uint256) internal override {
-    vault.debitCreator(context, actualGasCost);
+    vault.debitDeployer(context, actualGasCost);
   }
 
   function _decodeProject(bytes calldata paymasterAndData) private pure returns (address project) {

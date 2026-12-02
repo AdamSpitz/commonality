@@ -176,7 +176,7 @@ export const ProjectFactoryAbi = [
       {
         "indexed": true,
         "internalType": "address",
-        "name": "creator",
+        "name": "deployer",
         "type": "address"
       },
       {

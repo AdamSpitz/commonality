@@ -32,8 +32,8 @@ interface IPaymentTokenRegistry {
   function isAllowed(address token) external view returns (bool);
 }
 
-interface ICreatorGasTankEnrollment {
-  function enrollFor(address creator, address project) external;
+interface IDeployerGasTankEnrollment {
+  function enrollFor(address deployer, address project) external;
 }
 
 error PaymentTokenNotAllowed(address token);
@@ -203,7 +203,7 @@ contract ProjectFactory {
   ///         New projects do not deposit here.
   address public immutable beneficiaryEscrow;
   ContentRegistry public immutable workRegistry;
-  address public creatorGasTank;
+  address public deployerGasTank;
   address public immutable enrollmentAdmin;
   ProjectCreationFinalizer public immutable creationFinalizer;
   uint256 public constant UNCLAIMED_PROCEEDS_WINDOW = 90 days;
@@ -219,7 +219,7 @@ contract ProjectFactory {
    *         contracts that make up a single project.
    */
   event ProjectCreated(
-    address indexed creator,
+    address indexed deployer,
     address indexed token,
     address indexed assuranceContract,
     address condition
@@ -258,9 +258,9 @@ contract ProjectFactory {
     creationFinalizer = new ProjectCreationFinalizer();
   }
 
-  function setCreatorGasTank(address tank) external {
+  function setDeployerGasTank(address tank) external {
     if (msg.sender != enrollmentAdmin) revert NotEnrollmentAdmin();
-    creatorGasTank = tank;
+    deployerGasTank = tank;
   }
 
   function _requirePaymentToken(address token) private view {
@@ -674,8 +674,8 @@ contract ProjectFactory {
     ac.setCondition(condition);
     ac.setPricesERC1155(params.ids, params.prices);
     ac.transferOwnership(params.owner);
-    if (creatorGasTank != address(0)) {
-      ICreatorGasTankEnrollment(creatorGasTank).enrollFor(params.owner, address(ac));
+    if (deployerGasTank != address(0)) {
+      IDeployerGasTankEnrollment(deployerGasTank).enrollFor(msg.sender, address(ac));
     }
 
     t.mintBatch(address(ac), params.ids, params.counts);

@@ -17,7 +17,7 @@ Three separate jobs got bundled together:
 
 | Job | What you picked | Proper name |
 | --- | --- | --- |
-| Who pays gas | Your own `CreatorGasTank` / statement tank. Commonality runs the service and does not fund it. Anyone can deposit for a statement or project. | **Paymaster** (ERC-4337). The HTTP shape is **ERC-7677** (`pm_getPaymasterStubData` / `pm_getPaymasterData`), served at `POST /sponsored-gas/paymaster`. |
+| Who pays gas | Your own `DeployerGasTank` / statement tank. Commonality runs the service and does not fund it. Anyone can deposit for a statement or project. | **Paymaster** (ERC-4337). The HTTP shape is **ERC-7677** (`pm_getPaymasterStubData` / `pm_getPaymasterData`), served at `POST /sponsored-gas/paymaster`. |
 | How the transaction is submitted | **Pimlico** | **Bundler**. It takes a **UserOperation** and puts it on-chain through the shared EntryPoint. |
 | The user's account | **Privy** email login creates an embedded key, which owns a **Kernel** smart account (`smartWalletType: kernel`). | **ERC-4337 smart account**. Kernel is ZeroDev's account implementation. |
 

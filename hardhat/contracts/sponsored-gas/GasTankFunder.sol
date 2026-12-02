@@ -5,8 +5,8 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-interface ICreatorGasTankFunding {
-  function fundTank(address creator) external payable;
+interface IDeployerGasTankFunding {
+  function fundTank(address deployer) external payable;
 }
 
 interface IWETH9 {
@@ -31,7 +31,7 @@ interface IUniswapV3SwapRouter {
 /**
  * @title GasTankFunder
  * @notice Pulls USDC from a caller, swaps it to WETH through a Uniswap-v3-compatible router,
- *         unwraps to ETH, and credits a creator's CreatorGasTank balance.
+ *         unwraps to ETH, and credits a deployer's DeployerGasTank balance.
  * @dev This deliberately knows nothing about assurance-contract proceeds. Callers must only fund
  *      with USDC they are allowed to spend: withdrawn proceeds, earmarked donations, or a dedicated
  *      gas-funding cause — never in-flight refundable backer funds.
@@ -42,12 +42,12 @@ contract GasTankFunder is ReentrancyGuard {
   IERC20 public immutable usdc;
   IWETH9 public immutable weth;
   IUniswapV3SwapRouter public immutable swapRouter;
-  ICreatorGasTankFunding public immutable gasTank;
+  IDeployerGasTankFunding public immutable gasTank;
   uint24 public immutable poolFee;
 
   event GasTankFundedWithUSDC(
     address indexed funder,
-    address indexed creator,
+    address indexed deployer,
     uint256 usdcAmount,
     uint256 ethAmount
   );
@@ -60,7 +60,7 @@ contract GasTankFunder is ReentrancyGuard {
     IERC20 usdc_,
     IWETH9 weth_,
     IUniswapV3SwapRouter swapRouter_,
-    ICreatorGasTankFunding gasTank_,
+    IDeployerGasTankFunding gasTank_,
     uint24 poolFee_
   ) {
     if (
@@ -79,12 +79,12 @@ contract GasTankFunder is ReentrancyGuard {
   receive() external payable {}
 
   function fundTankWithUSDC(
-    address creator,
+    address deployer,
     uint256 usdcAmount,
     uint256 minEthOut,
     uint256 deadline
   ) external nonReentrant returns (uint256 ethAmount) {
-    if (creator == address(0)) revert InvalidAddress();
+    if (deployer == address(0)) revert InvalidAddress();
     if (usdcAmount == 0) revert InvalidAmount();
 
     usdc.safeTransferFrom(msg.sender, address(this), usdcAmount);
@@ -103,8 +103,8 @@ contract GasTankFunder is ReentrancyGuard {
 
     if (ethAmount == 0) revert InvalidAmount();
     weth.withdraw(ethAmount);
-    gasTank.fundTank{value: ethAmount}(creator);
+    gasTank.fundTank{value: ethAmount}(deployer);
 
-    emit GasTankFundedWithUSDC(msg.sender, creator, usdcAmount, ethAmount);
+    emit GasTankFundedWithUSDC(msg.sender, deployer, usdcAmount, ethAmount);
   }
 }

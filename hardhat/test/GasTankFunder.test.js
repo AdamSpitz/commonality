@@ -28,8 +28,8 @@ describe("GasTankFunder", function () {
     const MockUniswapV3SwapRouter = await ethers.getContractFactory("MockUniswapV3SwapRouter");
     router = await MockUniswapV3SwapRouter.deploy();
 
-    const CreatorGasTank = await ethers.getContractFactory("CreatorGasTank");
-    gasTank = await CreatorGasTank.deploy(
+    const DeployerGasTank = await ethers.getContractFactory("DeployerGasTank");
+    gasTank = await DeployerGasTank.deploy(
       await usdc.getAddress(),
       ethers.parseEther("0.01"),
       3600,

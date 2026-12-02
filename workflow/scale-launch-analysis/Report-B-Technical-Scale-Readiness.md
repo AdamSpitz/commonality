@@ -45,7 +45,7 @@ Workspaces listed in root `package.json` (Node `>=24 <25`, npm 11, turbo).
 | `content-funding/` | Channels, escrow, creator factories, content registry | **Yes** | Verifier/factory owners |
 | `subjectiv/` | TrustRegistry, AccountAssertions | No | User-driven |
 | `nudger/` | Nudge publications | No | Publish path |
-| `sponsored-gas/` | CreatorGasTank, GasTankFunder | Gas subsidy | Parameter owners |
+| `sponsored-gas/` | DeployerGasTank, GasTankFunder | Gas subsidy | Parameter owners |
 | `utils/` | ERC1155/20 helpers, MutableRefUpdater, metadata | Varies | Some Ownable (e.g. mint) |
 
 ### 2.2 P0: Secondary market

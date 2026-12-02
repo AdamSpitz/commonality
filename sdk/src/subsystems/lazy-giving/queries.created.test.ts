@@ -16,14 +16,14 @@ const CONDITION = '0x6666666666666666666666666666666666666666' as const;
 const TX_HASH = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' as const;
 
 function makeProjectCreatedEvent(
-  creator: `0x${string}`,
+  deployer: `0x${string}`,
   assuranceContract: `0x${string}`,
   logIndex: number,
 ): RawEventFromCache {
   const topics = encodeEventTopics({
     abi: ProjectFactoryAbi,
     eventName: 'ProjectCreated',
-    args: { creator, token: TOKEN, assuranceContract },
+    args: { deployer, token: TOKEN, assuranceContract },
   });
   return {
     id: `${assuranceContract}-${logIndex}`,

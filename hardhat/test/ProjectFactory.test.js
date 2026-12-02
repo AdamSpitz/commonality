@@ -69,7 +69,7 @@ describe('ProjectFactory', function () {
       })
       .find((log) => log?.name === 'ProjectCreated');
 
-    expect(event.args.creator).to.equal(creator.address);
+    expect(event.args.deployer).to.equal(creator.address);
     const token = await ethers.getContractAt('PremintingERC1155', event.args.token);
     const assurance = await ethers.getContractAt(
       'FixedControllerAssuranceContract',
@@ -88,12 +88,12 @@ describe('ProjectFactory', function () {
     expect(await conditionFactory.isDeployedCondition(await condition.baseCondition())).to.equal(true);
   });
 
-  it('enrolls the project owner, not the caller, when a gas tank is configured', async function () {
+  it('enrolls the factory caller, not the project owner, when a gas tank is configured', async function () {
     const [deployer, owner, recipient, attacker] = await ethers.getSigners();
     const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
-    const gasTank = await ethers.deployContract('CreatorGasTank', [paymentToken.target, 1n, 3600, 0n]);
+    const gasTank = await ethers.deployContract('DeployerGasTank', [paymentToken.target, 1n, 3600, 0n]);
     await gasTank.connect(deployer).setProjectFactory(projectFactory.target, true);
-    await projectFactory.connect(deployer).setCreatorGasTank(gasTank.target);
+    await projectFactory.connect(deployer).setDeployerGasTank(gasTank.target);
     const deadline = BigInt((await ethers.provider.getBlock('latest')).timestamp + 3600);
 
     const receipt = await (await projectFactory.connect(attacker).createERC1155AndAssuranceContract(
@@ -103,7 +103,8 @@ describe('ProjectFactory', function () {
       .map((log) => { try { return projectFactory.interface.parseLog(log); } catch { return null; } })
       .find((log) => log?.name === 'ProjectCreated');
 
-    expect(await gasTank.creatorOf(event.args.assuranceContract)).to.equal(owner.address);
+    expect(await gasTank.deployerOf(event.args.assuranceContract)).to.equal(attacker.address);
+    expect(await gasTank.deployerOf(event.args.assuranceContract)).to.not.equal(owner.address);
   });
 
   it('lets a fixed recipient claim proceeds without a beneficiary registry', async function () {

@@ -25,7 +25,7 @@ function userOp(sender, callData, paymasterAndData) {
   };
 }
 
-describe("CreatorGasTank", function () {
+describe("DeployerGasTank", function () {
   let deployer, creator, wallet, attacker, project, settlementToken, entryPoint, gasTank, paymaster, mockMarket;
   let accountInterface, coinbaseInterface, kernelInterface, marketInterface, erc20Interface, erc1155Interface;
 
@@ -38,15 +38,15 @@ describe("CreatorGasTank", function () {
     const MockPrimaryMarket = await ethers.getContractFactory("MockPrimaryMarket");
     mockMarket = await MockPrimaryMarket.deploy();
 
-    const CreatorGasTank = await ethers.getContractFactory("CreatorGasTank");
-    gasTank = await CreatorGasTank.deploy(
+    const DeployerGasTank = await ethers.getContractFactory("DeployerGasTank");
+    gasTank = await DeployerGasTank.deploy(
       settlementToken.address,
       ethers.parseEther("0.01"),
       3600,
       0,
     );
-    const CreatorGasTankPaymaster = await ethers.getContractFactory("CreatorGasTankPaymaster");
-    paymaster = await CreatorGasTankPaymaster.deploy(await entryPoint.getAddress(), await gasTank.getAddress());
+    const DeployerGasTankPaymaster = await ethers.getContractFactory("DeployerGasTankPaymaster");
+    paymaster = await DeployerGasTankPaymaster.deploy(await entryPoint.getAddress(), await gasTank.getAddress());
     await gasTank.addPaymasterFace(await paymaster.getAddress());
 
     accountInterface = new ethers.Interface([
@@ -122,7 +122,7 @@ describe("CreatorGasTank", function () {
       .to.emit(gasTank, "ProjectEnrolled")
       .withArgs(creator.address, project.address);
 
-    expect(await gasTank.creatorOf(project.address)).to.equal(creator.address);
+    expect(await gasTank.deployerOf(project.address)).to.equal(creator.address);
     await expect(gasTank.connect(attacker).enroll(project.address))
       .to.be.revertedWithCustomError(gasTank, "ProjectAlreadyEnrolled")
       .withArgs(creator.address);
@@ -131,7 +131,7 @@ describe("CreatorGasTank", function () {
   it("lets the project owner replace a squatted enrollment", async function () {
     const owned = await ethers.deployContract("PaymentTokenRegistry", [creator.address]);
     await gasTank.connect(attacker).enroll(owned.target);
-    expect(await gasTank.creatorOf(owned.target)).to.equal(attacker.address);
+    expect(await gasTank.deployerOf(owned.target)).to.equal(attacker.address);
 
     await expect(gasTank.connect(wallet).enroll(owned.target))
       .to.be.revertedWithCustomError(gasTank, "ProjectAlreadyEnrolled")
@@ -139,7 +139,7 @@ describe("CreatorGasTank", function () {
     await expect(gasTank.connect(creator).enroll(owned.target))
       .to.emit(gasTank, "ProjectEnrolled")
       .withArgs(creator.address, owned.target);
-    expect(await gasTank.creatorOf(owned.target)).to.equal(creator.address);
+    expect(await gasTank.deployerOf(owned.target)).to.equal(creator.address);
   });
 
   it("lets an authorized factory overwrite a predicted-address squat", async function () {
@@ -149,12 +149,12 @@ describe("CreatorGasTank", function () {
 
     await expect(gasTank.connect(attacker).enrollFor(creator.address, owned.target))
       .to.be.revertedWithCustomError(gasTank, "NotProjectFactory");
+    await expect(gasTank.enrollFor(ethers.ZeroAddress, owned.target))
+      .to.be.revertedWithCustomError(gasTank, "InvalidDeployer");
     await expect(gasTank.enrollFor(wallet.address, owned.target))
-      .to.be.revertedWithCustomError(gasTank, "InvalidCreator");
-    await expect(gasTank.enrollFor(creator.address, owned.target))
       .to.emit(gasTank, "ProjectEnrolled")
-      .withArgs(creator.address, owned.target);
-    expect(await gasTank.creatorOf(owned.target)).to.equal(creator.address);
+      .withArgs(wallet.address, owned.target);
+    expect(await gasTank.deployerOf(owned.target)).to.equal(wallet.address);
   });
 
   it("validates a sponsored SimpleAccount buy call for an enrolled project", async function () {
@@ -329,8 +329,8 @@ describe("CreatorGasTank", function () {
   it("splits the deposit floor across v0.6 and v0.7 faces on fund, without moving ETH in validation", async function () {
     const MockEntryPoint = await ethers.getContractFactory("MockEntryPoint");
     const entryPointV06 = await MockEntryPoint.deploy();
-    const CreatorGasTankPaymasterV06 = await ethers.getContractFactory("CreatorGasTankPaymasterV06");
-    const paymasterV06 = await CreatorGasTankPaymasterV06.deploy(
+    const DeployerGasTankPaymasterV06 = await ethers.getContractFactory("DeployerGasTankPaymasterV06");
+    const paymasterV06 = await DeployerGasTankPaymasterV06.deploy(
       await entryPointV06.getAddress(),
       await gasTank.getAddress(),
     );

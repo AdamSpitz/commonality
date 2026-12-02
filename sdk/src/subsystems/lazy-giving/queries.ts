@@ -82,7 +82,7 @@ async function fetchAndDecodeProjectEvents(
             event: {
               ...d,
               assuranceContract: d.contractAddress,
-              creator: d.creator,
+              deployer: d.creator,
             },
           });
         }
@@ -507,7 +507,7 @@ export async function getProjectContributions(
 /**
  * Get assurance-contract addresses of LazyGiving projects created by a wallet.
  *
- * Filters indexed `ProjectFactory.ProjectCreated` by creator (topic1). Does not
+ * Filters indexed `ProjectFactory.ProjectCreated` by deployer (topic1). Does not
  * walk `eth_getLogs` from block 0.
  */
 export async function getUserCreatedProjects(

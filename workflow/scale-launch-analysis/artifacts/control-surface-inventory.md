@@ -36,7 +36,7 @@
 | `ChannelEscrow` withdraw only to verified owner | `content-funding/ChannelEscrow.sol` | Holds funds for unclaimed named channels |
 | Factory third-party limits | `CreatorAssuranceContractFactory.sol` `thirdPartyMinPurchase`, `thirdPartyMaxDuration`, `onlyOwner` setters | Economic gates; defaults noted as placeholders in `hardhat/README.md` |
 | `DelegatableNotes` factory authorizations | `delegation/DelegatableNotes.sol` (owner sets which markets notes may spend through) | Operator decides delegation spend rails |
-| `CreatorGasTank` / sponsored gas | `sponsored-gas/` | Subsidy allocation = in-kind support surface |
+| `DeployerGasTank` / sponsored gas | `sponsored-gas/` | Subsidy allocation = in-kind support surface |
 | Content registry ownership | Factory-owned after deploy (`security-recoverability.md`) | Protocol-internal |
 
 **Token assumptions (repeated in market + escrow natspec):** standard ERC-20 only (no fee-on-transfer, no rebase). MVP intended for **USDC only** (`hardhat/README.md`).

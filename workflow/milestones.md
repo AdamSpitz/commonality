@@ -38,7 +38,7 @@ Leftover: v2 step 14 (funding beyond the fixed purchase unit) is paused at 392/1
 
 **Status: not started.** Known blockers, consolidated here from TODO.md and inbox.md:
 
-- Gas-tank accounting: `CreatorGasTank` can be oversubscribed within one bundle ([TODO.md](../TODO.md)).
+- Gas-tank accounting: `DeployerGasTank` can be oversubscribed within one bundle ([TODO.md](../TODO.md)).
 - Gas-tank enrollment squatting, unauthenticated account implementations, and the Sybil abuse budget ([TODO.md](../TODO.md)).
 - 2-of-3 Safe for the contract-admin role, and the governance work it unblocks ([security-recoverability.md](./security-recoverability.md)).
 - Scoped-down external tokens (Cloudflare, Render, Pinata) and an OpenRouter spend limit ([inbox.md](../inbox.md)).

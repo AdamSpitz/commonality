@@ -95,15 +95,15 @@ describe('eventDecoder', () => {
   });
 
   describe('decodeProjectCreatedEvent', () => {
-    it('roundtrips ProjectCreated including indexed creator and assuranceContract', () => {
-      const creator = '0x1111111111111111111111111111111111111111' as const;
+    it('roundtrips ProjectCreated including indexed deployer and assuranceContract', () => {
+      const deployer = '0x1111111111111111111111111111111111111111' as const;
       const token = '0x2222222222222222222222222222222222222222' as const;
       const assuranceContract = '0x3333333333333333333333333333333333333333' as const;
       const condition = '0x4444444444444444444444444444444444444444' as const;
       const topics = encodeEventTopics({
         abi: ProjectFactoryAbi,
         eventName: 'ProjectCreated',
-        args: { creator, token, assuranceContract },
+        args: { deployer, token, assuranceContract },
       }) as readonly `0x${string}`[];
       const data = encodeAbiParameters([{ type: 'address' }], [condition]);
       const raw: RawEventFromCache = {
@@ -123,7 +123,7 @@ describe('eventDecoder', () => {
 
       const decoded = decodeProjectCreatedEvent(raw);
       assert.ok(decoded);
-      assert.strictEqual(decoded.creator.toLowerCase(), creator);
+      assert.strictEqual(decoded.deployer.toLowerCase(), deployer);
       assert.strictEqual(decoded.token.toLowerCase(), token);
       assert.strictEqual(decoded.assuranceContract.toLowerCase(), assuranceContract);
       assert.strictEqual(decoded.condition.toLowerCase(), condition);

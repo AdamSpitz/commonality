@@ -99,9 +99,9 @@ emit(async () => {
   const rpcUrl = envValue(config.rpcUrlEnv);
   const env = await readEnvFile(config.contractsEnvFile);
 
-  const tank = env.CREATOR_GAS_TANK_ADDRESS;
-  const paymaster = env.CREATOR_GAS_TANK_PAYMASTER_ADDRESS;
-  const paymasterV06 = env.CREATOR_GAS_TANK_PAYMASTER_V06_ADDRESS;
+  const tank = env.DEPLOYER_GAS_TANK_ADDRESS;
+  const paymaster = env.DEPLOYER_GAS_TANK_PAYMASTER_ADDRESS;
+  const paymasterV06 = env.DEPLOYER_GAS_TANK_PAYMASTER_V06_ADDRESS;
   const statementTank = env.STATEMENT_GAS_TANK_ADDRESS;
   const statementPaymaster = env.STATEMENT_GAS_TANK_PAYMASTER_ADDRESS;
   const statementPaymasterV06 = env.STATEMENT_GAS_TANK_PAYMASTER_V06_ADDRESS;
@@ -117,9 +117,9 @@ emit(async () => {
   const malformedConfig = configChecks.filter((check) => !check.ok).map((check) => check.error);
 
   const required = [
-    ["CREATOR_GAS_TANK_ADDRESS", tank],
-    ["CREATOR_GAS_TANK_PAYMASTER_ADDRESS", paymaster],
-    ["CREATOR_GAS_TANK_PAYMASTER_V06_ADDRESS", paymasterV06],
+    ["DEPLOYER_GAS_TANK_ADDRESS", tank],
+    ["DEPLOYER_GAS_TANK_PAYMASTER_ADDRESS", paymaster],
+    ["DEPLOYER_GAS_TANK_PAYMASTER_V06_ADDRESS", paymasterV06],
     ["STATEMENT_GAS_TANK_ADDRESS", statementTank],
     ["STATEMENT_GAS_TANK_PAYMASTER_ADDRESS", statementPaymaster],
     ["STATEMENT_GAS_TANK_PAYMASTER_V06_ADDRESS", statementPaymasterV06],
@@ -208,15 +208,15 @@ emit(async () => {
   };
 
   const readFailures = [
-    ["CreatorGasTank.settlementToken()", settlementToken],
-    ["CreatorGasTank.sponsorshipConfig()", sponsorshipConfig],
-    ["CreatorGasTank.minSponsoredContributionAmount()", minContribution],
-    ["CreatorGasTankPaymaster.entryPoint()", onchainEntryPoint],
-    ["CreatorGasTankPaymaster.vault()", vault],
-    ["CreatorGasTankPaymasterV06.entryPoint()", onchainEntryPointV06],
-    ["CreatorGasTankPaymasterV06.vault()", vaultV06],
-    ["CreatorGasTank.isPaymaster(v0.7)", faceV07],
-    ["CreatorGasTank.isPaymaster(v0.6)", faceV06],
+    ["DeployerGasTank.settlementToken()", settlementToken],
+    ["DeployerGasTank.sponsorshipConfig()", sponsorshipConfig],
+    ["DeployerGasTank.minSponsoredContributionAmount()", minContribution],
+    ["DeployerGasTankPaymaster.entryPoint()", onchainEntryPoint],
+    ["DeployerGasTankPaymaster.vault()", vault],
+    ["DeployerGasTankPaymasterV06.entryPoint()", onchainEntryPointV06],
+    ["DeployerGasTankPaymasterV06.vault()", vaultV06],
+    ["DeployerGasTank.isPaymaster(v0.7)", faceV07],
+    ["DeployerGasTank.isPaymaster(v0.6)", faceV06],
     ["StatementGasTank.beliefs()", statementBeliefs],
     ["StatementGasTank.sponsorshipConfig()", statementConfig],
     ["StatementGasTankPaymaster.entryPoint()", statementEntryPoint],
@@ -237,8 +237,8 @@ emit(async () => {
   const expectEqual = (key, actual, expected) => {
     if (actual !== expected) mismatches.push({ key, env: expected, onchain: actual });
   };
-  expectAddress("CREATOR_GAS_TANK_PAYMASTER_ADDRESS.vault", vault.value[0], tank);
-  expectAddress("CREATOR_GAS_TANK_PAYMASTER_V06_ADDRESS.vault", vaultV06.value[0], tank);
+  expectAddress("DEPLOYER_GAS_TANK_PAYMASTER_ADDRESS.vault", vault.value[0], tank);
+  expectAddress("DEPLOYER_GAS_TANK_PAYMASTER_V06_ADDRESS.vault", vaultV06.value[0], tank);
   expectAddress("SPONSORED_GAS_ENTRY_POINT_ADDRESS", onchainEntryPoint.value[0], entryPoint);
   expectAddress("SPONSORED_GAS_ENTRY_POINT_V06_ADDRESS", onchainEntryPointV06.value[0], entryPointV06);
   expectEqual("isPaymaster(v0.7)", faceV07.value[0], true);

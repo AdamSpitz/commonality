@@ -40,7 +40,7 @@ const account = await toEcdsaKernelSmartAccount({
 
 console.log('smart-account address:', account.address)
 
-// ---- The decoder's expectations (mirror CreatorGasTank.sol) ----
+// ---- The decoder's expectations (mirror DeployerGasTank.sol) ----
 const KERNEL_V3_EXECUTE = '0xe9ae5c53' // execute(bytes32,bytes)
 
 function report(label, callData) {
