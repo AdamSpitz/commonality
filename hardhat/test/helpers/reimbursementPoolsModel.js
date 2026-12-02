@@ -128,6 +128,19 @@ class PoolBook {
     this.U -= amount;
   }
 
+  forgoAll(id) {
+    assert(["open", "claimed"].includes(this.state), "forgo closed");
+    const h = this.holder(id);
+    this.settle(id);
+    const amount = this.unsold(id);
+    const hasExposure = this.hasExposure(h);
+    this.burn(h);
+    if (hasExposure) h.forgoCount += 1n;
+    h.donated += amount;
+    this.U -= amount;
+    return amount;
+  }
+
   withdraw(id) {
     this.settle(id);
     const h = this.holder(id);
@@ -218,6 +231,7 @@ class PoolBook {
  * Iteration/unbounded rationals are intentional and cannot be ported on-chain.
  */
 export class ExactPoolModel extends PoolBook {
+  hasExposure(h) { return h.remaining.n > 0n; }
   addScout(h, amount) { h.remaining = h.remaining.add(q(amount)); }
   unsold(id) { return this.holder(id).remaining.floor(); }
   pending(h) { return h.sold.floor() - h.credited; }
@@ -239,8 +253,9 @@ export class ExactPoolModel extends PoolBook {
  * for Solidity mulDiv + mulmod, not unchecked uint256 multiplication.
  */
 export class IntegerPoolModel extends PoolBook {
-  constructor() { super(); this.P = SCALE; }
-  addScout(h, amount) { h.shares += amount; }
+  constructor() { super(); this.P = SCALE; this.totalShares = 0n; }
+  hasExposure(h) { return h.shares > 0n && this.P > 0n; }
+  addScout(h, amount) { h.shares += amount; this.totalShares += amount; }
   unsold(id) { return this.holder(id).shares * this.P / SCALE; }
   numerator(h) { return h.remainder + h.shares * (h.checkpoint - this.P); }
   pending(h) { return this.numerator(h) / SCALE; }
@@ -249,10 +264,14 @@ export class IntegerPoolModel extends PoolBook {
     h.checkpoint = this.P;
   }
   removeUnsold(h, amount) {
-    if (amount > 0n) h.shares -= ceilDiv(amount * SCALE, this.P);
+    if (amount > 0n) {
+      const removed = ceilDiv(amount * SCALE, this.P);
+      h.shares -= removed;
+      this.totalShares -= removed;
+    }
     // Keep the fractional sale remainder: resetting it or a floored debt loses history.
   }
-  burn(h) { h.shares = 0n; h.checkpoint = this.P; }
+  burn(h) { this.totalShares -= h.shares; h.shares = 0n; h.checkpoint = this.P; }
   purchase(amount) {
     this.P = amount === this.U ? 0n : ceilDiv(this.P * (this.U - amount), this.U);
   }
@@ -266,6 +285,7 @@ export class IntegerPoolModel extends PoolBook {
       earnedNumerator += h.credited * SCALE + this.numerator(h);
     }
     assert(earnedNumerator <= this.allocated * SCALE, "fractional earnings exceed purchases");
+    assert.equal(this.totalShares, totalShares);
     if (["open", "claimed"].includes(this.state)) {
       assert(totalShares * this.P < (this.U + 1n) * SCALE);
       if (this.U > 0n) assert(this.P * MAX_TOTAL >= SCALE);

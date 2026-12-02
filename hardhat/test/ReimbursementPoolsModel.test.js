@@ -124,6 +124,52 @@ describe("Reimbursement pools: economic oracle and integer candidate (no contrac
   });
 
   for (const Model of MODELS) describe(Model.name, function () {
+    it("makes failure terminal even after refunds", function () {
+      const m = new Model();
+      m.scout(0, 10n);
+      m.fail();
+      m.refund(0, 4n);
+      assert.throws(() => m.scout(1, 10n));
+      assert.throws(() => m.donate(1, 10n));
+      assert.throws(() => m.noteSuccess());
+      assert.throws(() => m.claim());
+      assert.throws(() => m.reimburse(1, 1n));
+      assert.throws(() => m.forgoAll(0));
+      assert.equal(m.refund(0, 6n), 6n);
+      m.assertInvariants();
+    });
+
+    it("forgoes all fractional exposure while preserving earned fractions", function () {
+      for (const claimed of [false, true]) {
+        const m = setup(Model, [3n, 3n]);
+        m.reimburse("donor", 1n);
+        if (claimed) m.claim();
+        m.forgoAll(0);
+        const h = m.holder(0);
+        const earned = h.credited + m.pending(h);
+        const fraction = Model === IntegerPoolModel ? h.remainder : h.sold;
+        assert.equal(m.unsold(0), 0n);
+        assert.equal(m.forgoAll(0), 0n);
+        m.reimburse("donor", m.U);
+        assert.equal(m.withdraw(0), earned);
+        assert.deepEqual(Model === IntegerPoolModel ? h.remainder : h.sold, fraction);
+        if (!claimed) {
+          m.release();
+          m.redeem(0);
+        }
+        m.assertInvariants();
+      }
+    });
+
+    it("forgo all before failure preserves the full receipt refund", function () {
+      const m = new Model();
+      m.scout(0, 10n);
+      assert.equal(m.forgoAll(0), 10n);
+      m.fail();
+      assert.equal(m.refund(0, 10n), 10n);
+      m.assertInvariants();
+    });
+
     it("allocates the odd reimbursement identically in both withdrawal orders", function () {
       for (const order of [[0, 1], [1, 0]]) {
         const m = setup(Model, [101n, 101n]);
@@ -256,6 +302,58 @@ describe("Reimbursement pools: economic oracle and integer candidate (no contrac
       m.reimburse("donor", 1n);
       assert.equal(m.withdraw(0), initial);
       m.assertInvariants();
+    }
+  });
+
+  it("burns zero-display exposure and identifies a residual budget with no scouts", function () {
+    const m = setup(IntegerPoolModel, [1n, 1n]);
+    m.reimburse("donor", 1n);
+    for (const id of [0, 1]) {
+      assert.equal(m.unsold(id), 0n);
+      assert.equal(m.forgoAll(id), 0n);
+      assert.equal(m.holder(id).shares, 0n);
+      assert.equal(m.holder(id).remainder, SCALE / 2n);
+    }
+    assert.equal(m.totalShares, 0n);
+    assert.equal(m.U, 1n);
+    m.release();
+    for (const id of [0, 1, "donor"]) { m.redeem(id); m.withdraw(id); }
+    assert.equal(m.pot, 1n);
+    assert.equal(m.owed, 1n);
+    m.assertInvariants();
+  });
+
+  it("bounds aggregate dust through randomized partial and full forgo histories", function () {
+    let seed = 0x12345678;
+    const random = n => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return (seed >>> 8) % n;
+    };
+    for (let trial = 0; trial < 300; trial++) {
+      const m = setup(IntegerPoolModel, Array.from({ length: 4 }, () => BigInt(1 + random(100))));
+      for (let step = 0; step < 30 && m.U > 0n; step++) {
+        const id = random(4);
+        const amount = m.unsold(id);
+        const action = random(4);
+        if (action === 0) m.forgoAll(id);
+        else if (action === 1 && amount > 0n) m.forgo(id, 1n + BigInt(random(Number(amount))));
+        else if (action === 2) m.withdraw(id);
+        else m.reimburse("donor", 1n + BigInt(random(Number(m.U))));
+        m.assertInvariants();
+      }
+      // Test closure both at full buyout and at partial reimbursement/release.
+      if (trial % 2 === 0 && m.U > 0n) m.reimburse("donor", m.U);
+      const F = [0, 1, 2, 3].reduce((sum, id) => sum + m.holder(id).forgoCount, 0n);
+      for (const id of [2, 0, 3, 1]) m.withdraw(id);
+      assert(m.owed * SCALE < (F + 4n) * SCALE + m.purchases * MAX_TOTAL);
+      m.release();
+      for (const id of [3, 1, "donor", 0, 2]) {
+        m.redeem(id);
+        m.withdraw(id);
+        m.assertInvariants();
+      }
+      assert(m.pot < F + 4n);
+      assert.equal(m.totalShares, 0n);
     }
   });
 

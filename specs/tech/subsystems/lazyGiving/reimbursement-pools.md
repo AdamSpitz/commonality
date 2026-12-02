@@ -4,6 +4,8 @@ Status: economic design accepted, not yet implemented. The integer accounting be
 
 A fresh implementation session should first run the [executable models](#executable-models), then implement and compare the contracts against them. Do not preserve the old share price, claim-share ERC-20, or `grossContributions` reclaim beside it. The lazy sale needs one running product per pool (see [Lazy sale](#lazy-sale)); that is not the old generation retirement and must not be bolted onto it. Closing scouting bounds the product without an epoch or scale counter. Integer rounding still leaves explicitly bounded dust.
 
+Lifecycle and full-forgo decisions: [ADR 0027](/specs/decisions/0027-terminal-failure-and-full-forgo.md). The retained-remainder accounting here replaces ADR 0025's original per-settlement rounding description. Settlement adds no new rounding loss; pool 2 requires fresh design, not just a constant change.
+
 ## Vocabulary
 
 - **Pool A (pool 0).** The project's pot. Scouts pay into it and receive for-sale tokens. The recipient may later take this cash. Later pools never add cash to it.
@@ -37,6 +39,8 @@ The lock is needed because some conditions can change their answer. A third-part
 
 Before success is noted, a third-party project can still be vetoed through a release and retake. No money has moved on success at that point, so this behaves like an ordinary veto. Anyone may call `noteSuccess` to make success final earlier.
 
+**Failure is terminal.** Once the condition reports failure before recorded success, new purchases, normal donations, and success-dependent actions revert. An explicit `noteFailure` or the first receipt refund records permanent failure; later changes to the condition cannot revive the project. Only receipt refunds remain. A retry needs a new project. A passed deadline alone is not necessarily failure: use the condition's failure answer. Recorded success takes precedence over later live failure. These are target rules; the model represents the recording step with `fail()` and does not simulate live conditions.
+
 ## Unit and limits
 
 One token equals one smallest unit of the payment token. Pool 0, pool 1, donated tokens, Pool A cash, and withdrawals all use that unit. There is no share price and no display-price multiplier in the contract. A price other than one payment-unit was rejected: nothing here is allowed to trade at another price, and a multiplier adds rounding without a new right.
@@ -53,7 +57,9 @@ Globals, updated in the same transaction as the money:
 
 - `pot` — face value not yet paid out of the pot. While open, the amount the recipient may claim. Zero after the claim. After release, the amount not yet redeemed.
 - `potState` — open, claimed, or released.
+- `failureRecorded` — permanent failure, mutually exclusive with recorded success; all condition-dependent entry points check it before consulting live conditions.
 - `unsoldSupply[poolId]` — for-sale face value not yet bought by the next pool.
+- `totalShares[0]` — aggregate stored scout shares, maintained on scouting, partial/full forgo, receipt refunds, and redemption burns. Together with `P[0]`, this lets clients identify when no scout has future exposure.
 - `donatedSupply`
 - `P[poolId]` — the running product of `(1 − fraction sold)` over every purchase from that pool, scaled by `SCALE` (start at `SCALE`). Zero once the whole supply has been bought.
 - `owed[poolId]` — cash paid in by purchases from that pool and not yet credited to any holder.
@@ -121,7 +127,7 @@ Product rounding delays earned reimbursement; rounding up shares removed on forg
 
 - **Reimbursement cash always covers every credit, in any order.** Fractional cash is retained, not reset into a new floored baseline. Aggregate earned cash never exceeds aggregate purchases (proof below). Subtract `owed[0]` strictly: a revert there is a bug the tests must catch.
 - **Settlement history does not matter.** For fixed purchases and forgoes, changing settlement or withdrawal timing does not change total credited cash. The remainder preserves fractions across checkpoints. This does not promise independence from the timing or number of forgoes.
-- **Error includes forgo count.** Let `F` be this position's positive forgo count, `B` the number of positive reimbursement purchases, and `M = MAX_TOTAL`. Compared with the exact rational model for the same legal history, its cumulative whole cash credit is never larger and trails by less than `F + 1 + B*M/SCALE` units. The final term is at most `M²/SCALE < 6.3e-19`. Each forgo can surrender less than one additional unsold payment unit; settlement itself adds no new error. Without forgo, splitting a contribution among `k` wallets cannot increase reimbursement and loses at most `k` whole units relative to one wallet. Forgo histories require the additional per-forgo bound.
+- **Error includes forgo count.** Let `F` be this position's count of exposure-reducing partial or full forgoes, `B` the number of positive reimbursement purchases, and `M = MAX_TOTAL`. Compared with the exact rational model for the same legal history, its cumulative whole cash credit is never larger and trails by less than `F + 1 + B*M/SCALE` units. The final term is at most `M²/SCALE < 6.3e-19`. Each forgo can surrender less than one additional unsold payment unit; settlement itself adds no new error. Without forgo, splitting a contribution among `k` wallets cannot increase reimbursement and loses at most `k` whole units relative to one wallet. Forgo histories require the additional per-forgo bound.
 - **Tiny arithmetic error can change an integer payout by one.** Scout 3 and reimburse 1: `P = ceil(2*SCALE/3)` makes the integer credit zero while the exact rational credit is one. A strict error bound below one unit was false.
 - Any rounding leftover in `owed` after everyone has withdrawn stays in the contract as dust. There is no sweep in this pass.
 
@@ -143,6 +149,8 @@ For aggregate solvency, let `X` be all unrounded unsold balances, `E` all extra 
 
 This argument depends on the scout set being frozen before the first reimbursement. Reopening scouting after success would let positions grow after `P` has shrunk, which breaks both the share form and the bound, and would need a scale counter (as in Liquity's stability pool) back.
 
+Full forgo converts the floored unsold value to donated balance and burns every remaining share. It surrenders less than one extra unsold unit, so it also counts in `F`. A repeated call with no exposure is a no-op and adds no error.
+
 ## Conservation
 
 While the pot is open:
@@ -163,6 +171,14 @@ After the recipient claims, `pot` is zero and no balance redeems anything from i
 
 Subtractions from `owed`, `totalWithdrawable`, and `unsoldSupply` are strict. The only cap is a policy one: a redemption after release pays at most what `pot` still holds. By the bound above the cap should never bind; tests assert that it does not.
 
+### Aggregate dust
+
+At the end of reimbursement (full buyout or release), let `H` be the number of scout positions and `F_total` the number of exposure-reducing partial or full forgoes. Total extra exposure surrendered is `E < F_total` payment units when `F_total > 0`, and zero otherwise. Let `epsilon <= B*M/SCALE < 6.3e-19`.
+
+After every scout settles and withdraws, reimbursement cash left in `owed[0]` is less than `F_total + H + epsilon` for `H > 0`. This follows from `A − T = E + X − U`, `X − U <= epsilon`, and less than one unit of fractional earned cash per holder. At full buyout without forgo this dust is exactly zero. After release and all pot redemptions, pot dust is less than `F_total + H`: `U − X <= E`, and flooring remaining balances loses less than one unit per holder. Evaluate these identities at closure before redemption burns remove exposure. If there were no scouts, both forms of dust are zero.
+
+These are smallest payment-token units, not whole tokens. Low-decimal tokens can therefore have noticeable dust across many holders or forgoes. There is no sweep. Full forgo can leave a positive integer sale budget after every share has been burned; purchases against that residual budget would become dust. Clients must suppress reimbursement when `totalShares[0] == 0` or `P[0] == 0`, rather than offer a payment that reimburses nobody. The contract's integer sale budget remains governed by the existing rule.
+
 ## Operations
 
 **Scout purchase.** Before success only (and under the existing buying rules). Settles any existing pool-0 position first (a no-op, since nothing can have been bought yet), then adds to its `shares`. Increases `pot` and `unsoldSupply[0]`. `P[0]` is still `SCALE`, so shares equal face value. The recognition receipt is unchanged and still carries no claim.
@@ -170,6 +186,8 @@ Subtractions from `owed`, `totalWithdrawable`, and `unsoldSupply` are strict. Th
 **Normal donation.** Before success, and after success until the recipient claims, acceptance closes, or the claim window closes. Increases `pot` and that buyer's donated balance. Does not mint pool-0 tokens and does not pass through forgo. (Today's contracts let people keep paying in after a claim and let the recipient claim again. That ends here.)
 
 **Forgo.** Pool 0 only. Allowed before success, after success, and after the recipient claims; reverts once the pot is released or the project has failed. Require a positive `amount <= unsold(holder)` and settle first. Add `amount` to the donated balance and `donatedSupply`, remove `ceil(amount × SCALE / P[0])` shares, and decrease `unsoldSupply[0]` by `amount`. The amount check proves that share removal cannot exceed the holder's shares; use strict subtraction. Preserve `remainder`, `checkpoint`, lifetime `credited`, and withdrawable cash. Do not reset a floored credit baseline. Rounding up share removal can surrender less than one extra unsold payment unit per call, which may become cash dust on later reimbursement. After the claim, forgoing means "stop paying me back": the donated balance redeems nothing. Forgo at pool 1 reverts; that right is not specified here.
+
+**Forgo all.** Pool 0 only, under the same lifecycle rules as partial forgo. Settle first; let `amount = unsold(holder)`. Convert that amount to donated balance and subtract it strictly from `unsoldSupply[0]`, then burn all remaining shares and decrease `totalShares[0]` accordingly. Preserve fractional earned remainder, lifetime credited cash, and withdrawable cash; set checkpoint to current `P[0]`. This also works when the displayed unsold amount is zero but shares retain fractional exposure. It never divides by `P[0]`. Repeating it pays and converts nothing. No future reimbursement can accrue from the burned shares, but already-earned fractions remain recorded. Before success, a later scout purchase may create new exposure. With no future shares, a sub-unit earned remainder cannot itself become withdrawable. Partial forgo retains its existing amount-based semantics and can leave fractional exposure; the UI's “stop paying me back” action uses full forgo.
 
 **Reimburse.** After success, while `unsoldSupply[0] > 0`, and not after the pot has been released. **Allowed after the recipient claims**: that is the main retroactive case. The payer names a maximum, which is a hard maximum. The contract buys `allocated = min(maximum, unsoldSupply[0])` and charges exactly `allocated`. That is the only buyer, the only price, and the only allocation. The payer receives non-transferable pool-1 tokens of face value `allocated`. Their cash is `owed[0]`, not `pot`. Pool-1 tokens bought after the claim carry no pot redemption; the UI must present that purchase as a donation that reimburses scouts.
 
@@ -179,7 +197,7 @@ Subtractions from `owed`, `totalWithdrawable`, and `unsoldSupply` are strict. Th
 
 **Recipient refuses after success, or the claim window elapses.** Sets `potState = released`. Reimbursement and donations stop. A holder settles, then burns their pool-0 shares (paying `unsold(holder)`), their pool-1 balance, and their donated tokens, and receives that face value from `pot`, capped at what `pot` still holds; `pot` decreases by the amount paid. Set pool-0 `shares = 0` and `checkpoint = P[0]`; retain lifetime `credited`, withdrawable cash, and the sub-unit remainder. With no shares and no future minting, that remainder can never produce another credit. Repeated redemption pays zero; withdrawal after redemption still pays previously credited cash. The recognition receipt stays.
 
-**Failure.** The existing receipt refund is the door. No purchase can have happened (reimbursement requires success), so `P[0] == SCALE`, every pool-0 position's shares equal its face value, and `owed` is zero. Record each receipt's paid amount at purchase. Returning a receipt pays that amount and takes it from the caller's pool-0 balance first, then from their donated balance, never more in total than the receipt's amount, and burns those tokens. The order matters because a scout may have forgone (moved pool-0 tokens to donated) before the project failed; taking only from pool 0 would underflow.
+**Failure.** The existing receipt refund is the door. No purchase can have happened (reimbursement requires success), so `P[0] == SCALE`, every pool-0 position's shares equal its face value, and `owed` is zero. Receipt prices are immutable per token id (`setPricesERC1155` rejects overwrites). Refund value is the sum of those stored unit prices times the quantities returned, using the existing `erc1155TotalCost` path. Repeated purchases of the same id therefore have the same refund unit value; partial refunds burn only the returned quantities. No per-purchase price-history ledger is needed. Preserve price immutability and test mixed ids, repeated purchases, partial returns, and attempts to refund a burned quantity. Returning a receipt pays that amount and takes it from the caller's pool-0 balance first, then from their donated balance, never more in total than the receipt's amount, and burns those tokens. The order matters because a scout may have forgone (moved pool-0 tokens to donated) before the project failed; taking only from pool 0 would underflow.
 
 **Rights belong to the named buyer, not the payer.** A purchase charges `msg.sender` but mints receipts and positions to `buyer` (`AssuranceContracts.sol`, `ERC1155PrimaryMarket.sol`); the two differ for a sponsored purchase. Refund, reimbursement, and redemption rights all go to `buyer`. A sponsor who pays for someone else gives those rights away.
 
@@ -206,17 +224,20 @@ Emit enough to reconstruct, without reading stale storage:
 
 - scout purchase
 - normal donation
-- forgo
+- forgo (partial or full, holder, whole amount converted, shares burned, remaining holder shares)
 - pool purchase (buyer, pool id bought from, allocated amount, new `P`)
 - holder settlement (holder, pool id, **credited amount**)
 - withdrawal
 - pot claimed
 - pot released
+- failure recorded
 - token redemption (holder, pool id or donated, amount paid)
 
 Reuse existing receipt events for the ERC-1155 itself.
 
-SDK folds that assume claim shares, generations, or a `grossContributions` reclaim have to follow these events. A client can compute any holder's settled balance and credit from the purchase and forgo events using the same `P` formula and rounding. The UI must not show a voided or sold claim as collectible. Copy does not need to explain pools.
+SDK folds that assume claim shares, generations, or a `grossContributions` reclaim have to follow these events. A client can compute any holder's settled balance and credit from the purchase and forgo events using the same `P` formula and rounding. The UI must not show a voided or sold claim as collectible. Copy does not need to explain pools. Full-forgo events must include the shares burned even when the whole amount converted is zero; clients cannot reconstruct the exposure change from the whole amount alone.
+
+Before claiming, show the recipient: “Taking these funds closes donations to you for this project; later payments can only reimburse scouts.” Automated claim paths must respect that same consequence.
 
 Choices the UI offers follow the [Timeline](#timeline):
 
@@ -267,5 +288,7 @@ Compare the eventual contract against the economic oracle and integer candidate.
   - the release cap at `pot` never binds.
 - `totalWithdrawable[N]` always equals the sum of holders' pool-N withdrawable cash.
 - A purchase or donation pushing totals above `MAX_TOTAL` reverts.
+- Failure is terminal: after `noteFailure` or the first refund, changing the condition cannot reopen scouting, donations, success, or claims. Live failure blocks those operations before recording as well; recorded success still takes precedence.
+- Full forgo removes fractional exposure before and after the claim, preserves earned fractions, supports zero displayed unsold value, and is idempotent. Before success, a later failure still refunds the full receipt value. Check aggregate dust bounds and total-share tracking with randomized full-forgo histories.
 - Pool 2 cannot be minted.
 - No function walks holders. A purchase with many holders is one transaction whose gas does not depend on holder count.

@@ -9,7 +9,7 @@ Individual crowdfunding projects. See [docs/end-user/lazyGiving/assurance-contra
 `AssuranceContract` and `ERC1155PrimaryMarket` — ERC-1155 project contracts with threshold-based funding, deadlines, and refunds. Located in `hardhat/contracts/individual-projects/`.
 
 Design decisions:
-  - **Buying is always allowed**, even after the deadline. A "failed" project can still succeed later if more people buy in. Refunds are only allowed when the deadline has passed *and* the threshold hasn't been reached.
+  - **Target lifecycle: failure is terminal** ([ADR 0027](../../../decisions/0027-terminal-failure-and-full-forgo.md)). Live condition failure blocks new funding; `noteFailure` or the first receipt refund records it permanently. A retry needs a new project. A deadline alone is not necessarily failure; the condition decides. This is part of the unimplemented pool replacement, not a claim about all current contract paths.
 
 ## Retroactive reimbursement
 
