@@ -52,8 +52,8 @@ export function BeneficiaryProceedsSection({
         {hasBeneficiaryId
           ? 'For an unclaimed name, the current verified payout address can do that. For a name already verified when this project was created, the payout address was fixed at creation.'
           : 'The recipient address chosen when this project was created can do that.'}{' '}
-        If nobody claims within 90 days after success is noted, contributors can reclaim the
-        unclaimed recipient surplus.
+        If the recipient refuses, or nobody claims within 90 days after success is noted, each
+        contributor can take back what they paid.
       </Typography>
       {succeeded && (
         <Button
@@ -99,10 +99,10 @@ export function BeneficiaryProceedsSection({
           onClick={() => run(
             'reclaim',
             () => reclaimUnclaimedProceeds(writeClients!, projectAddress),
-            'Your share of this project was returned.',
+            'What you paid into this project was returned.',
           )}
         >
-          {pending === 'reclaim' ? 'Reclaiming...' : 'Reclaim my unclaimed share'}
+          {pending === 'reclaim' ? 'Returning...' : 'Take back what I paid'}
         </Button>
       </Stack>
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}

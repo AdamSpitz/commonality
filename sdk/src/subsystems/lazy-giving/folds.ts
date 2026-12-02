@@ -272,6 +272,8 @@ function mulDivCeil(x: bigint, y: bigint, denominator: bigint): bigint {
  * Replays the contract's claim-share ledger: purchases mint shares with a
  * ceiling division, retroactive donations bump `accumulatedReimbursementPerClaimShare`,
  * and each holder's withdrawable and future claim are the contract's `mulDiv` views.
+ * A donation or forgo that pays outstanding down to zero retires every current share
+ * after checkpointing it. Later purchases mint a new generation.
  * A same-transaction buy plus forgo that exceeds the claim (donate-normally, which
  * never mints) undoes the shares just minted. A sell applies the refund's basis
  * reduction; the matching `ReimbursementForgone` event, when present, is what
@@ -318,6 +320,15 @@ export function foldReimbursements(
     const marked = checkpoint.get(key) ?? 0n;
     if (accumulated === marked) return settled;
     return settled + mulDivFloor(balanceOf(key), accumulated - marked, REIMBURSEMENT_PER_SHARE_SCALE);
+  };
+
+  // Matches `_retireActiveClaimsIfPaidOff`. The fold knows every holder, so it
+  // checkpoints them now instead of waiting for the contract's lazy burn.
+  const retireIfPaidOff = () => {
+    if (totalShares === 0n || outstanding() !== 0n) return;
+    for (const key of shares.keys()) checkpointAccount(key);
+    for (const key of shares.keys()) shares.set(key, 0n);
+    totalShares = 0n;
   };
 
   const mintShares = (key: string, value: bigint, tx: string) => {
@@ -368,6 +379,7 @@ export function foldReimbursements(
     early.set(key, tracked - applied);
     totalEarly -= applied;
     if (countForgone) forgone.set(key, (forgone.get(key) ?? 0n) + applied);
+    retireIfPaidOff();
   };
 
   for (const { type, event } of events) {
@@ -394,6 +406,7 @@ export function foldReimbursements(
           accumulated += mulDivFloor(event.amount, REIMBURSEMENT_PER_SHARE_SCALE, totalShares);
         }
         totalRetro += event.amount;
+        retireIfPaidOff();
         break;
       }
       case 'reimbursementWithdrawn': {

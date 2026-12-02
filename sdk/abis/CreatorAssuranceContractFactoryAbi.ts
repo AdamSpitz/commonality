@@ -764,6 +764,19 @@ export const CreatorAssuranceContractFactoryAbi = [
   },
   {
     "inputs": [],
+    "name": "deployerGasTank",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "erc1155Factory",
     "outputs": [
       {
@@ -906,6 +919,19 @@ export const CreatorAssuranceContractFactoryAbi = [
   {
     "inputs": [],
     "name": "renounceOwnership",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "tank",
+        "type": "address"
+      }
+    ],
+    "name": "setDeployerGasTank",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

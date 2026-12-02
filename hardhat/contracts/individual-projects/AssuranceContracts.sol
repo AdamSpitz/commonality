@@ -54,6 +54,9 @@ contract MultiERC1155AssuranceContract is
     uint256 public totalReimbursementsWithdrawn;
     mapping(address => uint256) public earlyContributions;
     mapping(address => uint256) public reimbursementsWithdrawn;
+    // What each buyer actually paid, including a normal donation that took no claim.
+    // A refused or unclaimed project returns this, not a claim-share slice.
+    mapping(address => uint256) internal grossContributions;
 
     // Claims are represented as shares so a reimbursement can consume every
     // holder's claim pro rata without iterating over all holders. Account state
@@ -63,7 +66,18 @@ contract MultiERC1155AssuranceContract is
     mapping(address => uint256) private _reimbursementPerShareCheckpoint;
     mapping(address => uint256) private _withdrawableReimbursements;
 
+    // Shares only count toward later donations while their generation is current.
+    // Paying outstanding down to zero retires the generation in O(1). Holders who
+    // have not interacted still show a stale ERC-20 balance until they do; the
+    // reimbursement views ignore those shares. Settlement burns them lazily.
+    uint256 private activeClaimSupply;
+    uint256 private claimGeneration;
+    mapping(uint256 => uint256) private generationEndAccumulator;
+    mapping(address => uint256) private shareGeneration;
+    bool private settlingRetiredShares;
+
     event RetroactiveDonationReceived(address indexed donor, uint256 amount);
+    event ClaimGenerationRetired(uint256 generation, uint256 reimbursementPerShare);
     event ReimbursementWithdrawn(address indexed contributor, uint256 amount);
     event ReimbursementForgone(address indexed contributor, uint256 amount);
 
@@ -160,23 +174,28 @@ contract MultiERC1155AssuranceContract is
 
     /** @notice The caller's remaining, not-yet-earned at-cost claim. */
     function futureReimbursementClaims(address contributor) public view returns (uint256) {
-        uint256 totalShares = totalSupply();
-        if (totalShares == 0) return 0;
+        if (_reimbursementClaimsFrozen()) return 0;
+        uint256 supply = activeClaimSupply;
+        if (supply == 0) return 0;
         return Math.mulDiv(
-            balanceOf(contributor),
+            _activeShares(contributor),
             outstandingReimbursementTotal(),
-            totalShares
+            supply
         );
     }
 
     /** @notice Reimbursement already earned by an account and available to withdraw. */
     function withdrawableReimbursements(address contributor) public view returns (uint256) {
-        uint256 newlyEarned = Math.mulDiv(
-            balanceOf(contributor),
-            accumulatedReimbursementPerClaimShare - _reimbursementPerShareCheckpoint[contributor],
-            REIMBURSEMENT_PER_SHARE_SCALE
-        );
-        return _withdrawableReimbursements[contributor] + newlyEarned;
+        uint256 stored = _withdrawableReimbursements[contributor];
+        uint256 shares = balanceOf(contributor);
+        uint256 checkpoint = _reimbursementPerShareCheckpoint[contributor];
+        uint256 accruedThrough = shareGeneration[contributor] == claimGeneration
+            ? accumulatedReimbursementPerClaimShare
+            : generationEndAccumulator[shareGeneration[contributor]];
+        if (accruedThrough > checkpoint && shares > 0) {
+            stored += Math.mulDiv(shares, accruedThrough - checkpoint, REIMBURSEMENT_PER_SHARE_SCALE);
+        }
+        return stored;
     }
 
     /**
@@ -192,16 +211,20 @@ contract MultiERC1155AssuranceContract is
      */
     function donateRetroactive(uint256 amount) external nonReentrant {
         requireAssuranceContractHasSucceeded();
+        requireRetroactiveDonationAllowed();
         if (amount > outstandingReimbursementTotal()) revert RetroactiveDonationExceedsOutstandingReimbursement();
-        if (amount == 0 || totalSupply() == 0) {
+        if (amount == 0 || activeClaimSupply == 0) {
             revert RetroactiveDonationExceedsOutstandingReimbursement();
         }
         accumulatedReimbursementPerClaimShare += Math.mulDiv(
             amount,
             REIMBURSEMENT_PER_SHARE_SCALE,
-            totalSupply()
+            activeClaimSupply
         );
         totalRetroReceived += amount;
+        // A donation cannot exceed outstanding, so it pays every active share
+        // the same fraction. It zeros the whole generation together, or none of it.
+        _retireActiveClaimsIfPaidOff();
         IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), amount);
         emit RetroactiveDonationReceived(msg.sender, amount);
     }
@@ -289,6 +312,7 @@ contract MultiERC1155AssuranceContract is
         uint256 amount = _buyERC1155(buyer, _erc1155Addr, ids, counts, data, false);
         // Preserves the zero-amount rejection that the forgo path used to give.
         if (amount == 0) revert ForgoAmountExceedsAllowed();
+        grossContributions[buyer] += amount;
         emit ReimbursementForgone(buyer, amount);
     }
 
@@ -299,12 +323,12 @@ contract MultiERC1155AssuranceContract is
             revert ForgoAmountExceedsAllowed();
         }
 
-        uint256 holderShares = balanceOf(contributorAddress);
+        uint256 holderShares = _activeShares(contributorAddress);
         uint256 sharesToBurn = amount == claim
             ? holderShares
             : Math.mulDiv(
                 amount,
-                totalSupply(),
+                activeClaimSupply,
                 outstandingReimbursementTotal(),
                 Math.Rounding.Ceil
             );
@@ -312,23 +336,28 @@ contract MultiERC1155AssuranceContract is
         _burn(contributorAddress, sharesToBurn);
         earlyContributions[contributorAddress] -= amount;
         totalEarlyContributions -= amount;
+        _retireActiveClaimsIfPaidOff();
         emit ReimbursementForgone(contributorAddress, amount);
     }
 
     function recordPrimaryPurchase(address buyer, uint256 value) internal override {
         _checkpointReimbursement(buyer);
+        // Paid-off shares must leave the divisor before this purchase mints beside them.
+        _retireActiveClaimsIfPaidOff();
         uint256 outstanding = outstandingReimbursementTotal();
-        uint256 newShares = totalSupply() == 0 || outstanding == 0
+        uint256 supply = activeClaimSupply;
+        uint256 newShares = supply == 0 || outstanding == 0
             ? value
             : Math.mulDiv(
                 value,
-                totalSupply(),
+                supply,
                 outstanding,
                 Math.Rounding.Ceil
             );
         _mint(buyer, newShares);
         earlyContributions[buyer] += value;
         totalEarlyContributions += value;
+        grossContributions[buyer] += value;
     }
 
     function recordPrimaryRefund(address holder, uint256 value) internal override {
@@ -340,29 +369,78 @@ contract MultiERC1155AssuranceContract is
         // refunds require failure, donateRetroactive requires success.)
         uint256 tracked = earlyContributions[holder];
         uint256 reduction = value < tracked ? value : tracked;
+        uint256 claim = futureReimbursementClaims(holder);
+        if (reduction > claim) reduction = claim;
         if (reduction > 0) _forgoReimbursement(holder, reduction);
+        uint256 paid = grossContributions[holder];
+        uint256 paidReduction = value < paid ? value : paid;
+        grossContributions[holder] = paid - paidReduction;
+    }
+
+    function _reimbursementClaimsFrozen() internal view virtual returns (bool) {
+        return false;
+    }
+
+    function requireRetroactiveDonationAllowed() internal view virtual {}
+
+    function _activeShares(address contributor) internal view returns (uint256) {
+        if (shareGeneration[contributor] != claimGeneration) return 0;
+        return balanceOf(contributor);
+    }
+
+    /** @dev O(1). Does nothing unless this generation is fully paid and still active. */
+    function _retireActiveClaimsIfPaidOff() internal {
+        if (activeClaimSupply == 0 || totalEarlyContributions != totalRetroReceived) return;
+        generationEndAccumulator[claimGeneration] = accumulatedReimbursementPerClaimShare;
+        emit ClaimGenerationRetired(claimGeneration, accumulatedReimbursementPerClaimShare);
+        claimGeneration += 1;
+        activeClaimSupply = 0;
     }
 
     function _checkpointReimbursement(address contributor) internal {
-        uint256 checkpoint = _reimbursementPerShareCheckpoint[contributor];
+        if (shareGeneration[contributor] != claimGeneration) {
+            uint256 endAcc = generationEndAccumulator[shareGeneration[contributor]];
+            uint256 checkpoint = _reimbursementPerShareCheckpoint[contributor];
+            uint256 staleShares = balanceOf(contributor);
+            if (endAcc > checkpoint && staleShares > 0) {
+                _withdrawableReimbursements[contributor] += Math.mulDiv(
+                    staleShares,
+                    endAcc - checkpoint,
+                    REIMBURSEMENT_PER_SHARE_SCALE
+                );
+            }
+            if (staleShares > 0) {
+                settlingRetiredShares = true;
+                _burn(contributor, staleShares);
+                settlingRetiredShares = false;
+            }
+            shareGeneration[contributor] = claimGeneration;
+            _reimbursementPerShareCheckpoint[contributor] = accumulatedReimbursementPerClaimShare;
+            return;
+        }
+
         uint256 current = accumulatedReimbursementPerClaimShare;
-        if (current != checkpoint) {
+        uint256 marked = _reimbursementPerShareCheckpoint[contributor];
+        if (current != marked) {
             _withdrawableReimbursements[contributor] += Math.mulDiv(
                 balanceOf(contributor),
-                current - checkpoint,
+                current - marked,
                 REIMBURSEMENT_PER_SHARE_SCALE
             );
             _reimbursementPerShareCheckpoint[contributor] = current;
         }
     }
 
-    /** @notice ERC-20 claim-share balance, named for reimbursement-domain callers. */
+    /**
+     * @notice Active claim-share balance. Ignores shares retired by a paid-off generation.
+     * @dev The raw ERC-20 `balanceOf` can still show those shares until the holder interacts.
+     */
     function futureReimbursementClaimShares(address contributor) external view returns (uint256) {
-        return balanceOf(contributor);
+        return _activeShares(contributor);
     }
 
     function totalFutureReimbursementClaimShares() external view returns (uint256) {
-        return totalSupply();
+        return activeClaimSupply;
     }
 
     /**
@@ -371,8 +449,15 @@ contract MultiERC1155AssuranceContract is
      *      posture. Removing the revert requires a separate legal/product decision.
      */
     function _update(address from, address to, uint256 value) internal override {
-        if (from != address(0)) _checkpointReimbursement(from);
-        if (to != address(0) && to != from) _checkpointReimbursement(to);
+        if (!settlingRetiredShares) {
+            if (from != address(0)) _checkpointReimbursement(from);
+            if (to != address(0) && to != from) _checkpointReimbursement(to);
+        }
+        if (from == address(0)) {
+            activeClaimSupply += value;
+        } else if (to == address(0) && !settlingRetiredShares) {
+            activeClaimSupply -= value;
+        }
         if (from != address(0) && to != address(0)) {
             revert NonTransferableReimbursementClaim();
         }

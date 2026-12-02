@@ -354,7 +354,7 @@ export function refuseIdentityProceeds(clients: WriteClients, assuranceContractA
   return writeIdentityProceeds(clients, assuranceContractAddress, 'refuse');
 }
 
-/** Contributor pulls their share after a refusal or the unclaimed window. */
+/** Contributor takes back what they paid after a refusal or the unclaimed window. */
 export function reclaimUnclaimedProceeds(clients: WriteClients, assuranceContractAddress: Address): Promise<Hash> {
   return writeIdentityProceeds(clients, assuranceContractAddress, 'reclaimUnclaimedShare');
 }

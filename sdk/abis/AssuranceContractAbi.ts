@@ -310,6 +310,25 @@ export const MultiERC1155AssuranceContractAbi = [
     "inputs": [
       {
         "indexed": false,
+        "internalType": "uint256",
+        "name": "generation",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "reimbursementPerShare",
+        "type": "uint256"
+      }
+    ],
+    "name": "ClaimGenerationRetired",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
         "internalType": "string",
         "name": "metadata",
         "type": "string"

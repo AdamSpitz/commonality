@@ -108,13 +108,39 @@ contract PremintingERC1155Factory {
 }
 
 /**
+ * @title BeneficiaryAssuranceDeployer
+ * @notice Deployed once by {AssuranceContractFactory} so that factory's runtime
+ *         code does not also carry this creation bytecode.
+ */
+contract BeneficiaryAssuranceDeployer {
+  function create(
+    address owner,
+    address paymentToken,
+    address erc1155Addr,
+    string memory projectMetadataCid,
+    bytes32 beneficiaryId,
+    address registry,
+    uint256 unclaimedWindow
+  ) external returns (BeneficiaryAssuranceContract ac) {
+    ac = new BeneficiaryAssuranceContract(
+      owner, paymentToken, erc1155Addr, projectMetadataCid, beneficiaryId, registry, unclaimedWindow
+    );
+  }
+}
+
+/**
  * @title AssuranceContractFactory
  * @notice Factory contract for creating MultiERC1155AssuranceContract contracts
  */
 contract AssuranceContractFactory {
   mapping(address => bool) public isDeployedPrimaryMarket;
+  BeneficiaryAssuranceDeployer public immutable beneficiaryDeployer;
 
   event LazyGivingAssuranceContractCreated(address indexed assuranceContract);
+
+  constructor() {
+    beneficiaryDeployer = new BeneficiaryAssuranceDeployer();
+  }
 
   function createAssuranceContract(
     address owner,
@@ -144,7 +170,7 @@ contract AssuranceContractFactory {
     address registry,
     uint256 unclaimedWindow
   ) public returns (BeneficiaryAssuranceContract) {
-    BeneficiaryAssuranceContract ac = new BeneficiaryAssuranceContract(
+    BeneficiaryAssuranceContract ac = beneficiaryDeployer.create(
       owner, paymentToken, erc1155Addr, projectMetadataCid, beneficiaryId, registry, unclaimedWindow
     );
     isDeployedPrimaryMarket[address(ac)] = true;

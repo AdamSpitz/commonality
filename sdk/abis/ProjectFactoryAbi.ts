@@ -95,6 +95,11 @@ export const ProjectFactoryAbi = [
   },
   {
     "inputs": [],
+    "name": "NotEnrollmentAdmin",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "OnlyPayoutAddressCanCreateForControlledBeneficiary",
     "type": "error"
   },
@@ -761,6 +766,45 @@ export const ProjectFactoryAbi = [
   },
   {
     "inputs": [],
+    "name": "creationFinalizer",
+    "outputs": [
+      {
+        "internalType": "contract ProjectCreationFinalizer",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "deployerGasTank",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "enrollmentAdmin",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "fixedControllerFactory",
     "outputs": [
       {
@@ -781,6 +825,19 @@ export const ProjectFactoryAbi = [
       }
     ],
     "name": "releaseWorkOnFailure",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "tank",
+        "type": "address"
+      }
+    ],
+    "name": "setDeployerGasTank",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

@@ -582,6 +582,54 @@ describe("MultiERC1155AssuranceContract", function () {
         .withArgs(bob.address, ethers.parseEther("3.0"));
     });
 
+    it("retires paid-off shares so a later buy does not pay them again", async function () {
+      await assuranceContract.connect(owner).setPricesERC1155([1], [ethers.parseEther("1.0")]);
+      await approveAndBuy(assuranceContract, alice, await erc1155Token.getAddress(), [1], [4], ethers.parseEther("4.0"));
+      await approveAndBuy(assuranceContract, bob, await erc1155Token.getAddress(), [1], [6], ethers.parseEther("6.0"));
+
+      await paymentToken.connect(charlie).approve(await assuranceContract.getAddress(), ethers.parseEther("12.0"));
+      await expect(assuranceContract.connect(charlie).donateRetroactive(ethers.parseEther("10.0")))
+        .to.emit(assuranceContract, "ClaimGenerationRetired");
+
+      expect(await assuranceContract.outstandingReimbursementTotal()).to.equal(0);
+      expect(await assuranceContract.totalFutureReimbursementClaimShares()).to.equal(0);
+      expect(await assuranceContract.futureReimbursementClaimShares(alice.address)).to.equal(0);
+      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("4.0"));
+      expect(await assuranceContract.reimbursableAmount(bob.address)).to.equal(ethers.parseEther("6.0"));
+      // Raw balances stay until the holder interacts. The claim views do not.
+      expect(await assuranceContract.balanceOf(alice.address)).to.equal(ethers.parseEther("4.0"));
+
+      await approveAndBuy(assuranceContract, owner, await erc1155Token.getAddress(), [1], [2], ethers.parseEther("2.0"));
+      expect(await assuranceContract.totalFutureReimbursementClaimShares()).to.equal(ethers.parseEther("2.0"));
+      expect(await assuranceContract.futureReimbursementClaimShares(alice.address)).to.equal(0);
+
+      await expect(assuranceContract.connect(charlie).donateRetroactive(ethers.parseEther("2.0")))
+        .to.emit(assuranceContract, "ClaimGenerationRetired");
+
+      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("4.0"));
+      expect(await assuranceContract.reimbursableAmount(bob.address)).to.equal(ethers.parseEther("6.0"));
+      expect(await assuranceContract.reimbursableAmount(owner.address)).to.equal(ethers.parseEther("2.0"));
+
+      await assuranceContract.connect(alice).withdrawReimbursement();
+      expect(await assuranceContract.balanceOf(alice.address)).to.equal(0);
+      expect(await paymentToken.balanceOf(alice.address)).to.equal(ethers.parseEther("1000"));
+    });
+
+    it("a donation below outstanding leaves every holder with a remaining claim", async function () {
+      await assuranceContract.connect(owner).setPricesERC1155([1], [ethers.parseEther("1.0")]);
+      await approveAndBuy(assuranceContract, alice, await erc1155Token.getAddress(), [1], [4], ethers.parseEther("4.0"));
+      await approveAndBuy(assuranceContract, bob, await erc1155Token.getAddress(), [1], [6], ethers.parseEther("6.0"));
+
+      await paymentToken.connect(charlie).approve(await assuranceContract.getAddress(), ethers.parseEther("9.0"));
+      await assuranceContract.connect(charlie).donateRetroactive(ethers.parseEther("9.0"));
+
+      expect(await assuranceContract.futureReimbursementClaims(alice.address)).to.equal(ethers.parseEther("0.4"));
+      expect(await assuranceContract.futureReimbursementClaims(bob.address)).to.equal(ethers.parseEther("0.6"));
+      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("3.6"));
+      expect(await assuranceContract.reimbursableAmount(bob.address)).to.equal(ethers.parseEther("5.4"));
+      expect(await assuranceContract.totalFutureReimbursementClaimShares()).to.equal(ethers.parseEther("10.0"));
+    });
+
     it("rejects retroactive donations above total early contributions", async function () {
       await assuranceContract.connect(owner).setPricesERC1155([1], [ethers.parseEther("1.0")]);
       await approveAndBuy(assuranceContract, alice, await erc1155Token.getAddress(), [1], [10], ethers.parseEther("10.0"));

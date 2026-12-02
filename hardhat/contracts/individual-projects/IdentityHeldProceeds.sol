@@ -20,7 +20,6 @@ error ClaimWindowElapsed(uint256 closedAt);
 error ClaimWindowStillOpen(uint256 opensAt);
 error ClaimWaitingPeriodNotElapsed(uint256 withdrawableAt);
 error NothingToReclaim();
-error AlreadyReclaimed();
 
 /**
  * @notice Keeps successful proceeds in this contract until its recipient claims
@@ -41,7 +40,7 @@ abstract contract IdentityHeldProceeds is MultiERC1155AssuranceContract {
     bool internal surplusReturnOpen;
     uint256 internal surplusSnapshot;
     uint256 internal surplusSupplySnapshot;
-    mapping(address => bool) internal surplusReclaimed;
+    mapping(address => uint256) internal principalReturned;
 
     event SuccessNoted(uint256 succeededAt);
     event ProceedsClaimed(bytes32 indexed beneficiaryId, address indexed to, uint256 amount);
@@ -105,6 +104,12 @@ abstract contract IdentityHeldProceeds is MultiERC1155AssuranceContract {
         }
     }
 
+    /**
+     * @notice After a refusal, or the unclaimed window, take back what you paid.
+     * @dev This is your own contribution, not a slice of everyone else's. Money a
+     *      later donor already returned to you is not paid again. Reimbursement
+     *      reserves stay reserved for that withdrawal.
+     */
     function reclaimUnclaimedShare() external nonReentrant {
         if (!surplusReturnOpen) {
             if (acceptanceClosed && !_hasSucceeded()) revert NothingToReclaim();
@@ -114,14 +119,24 @@ abstract contract IdentityHeldProceeds is MultiERC1155AssuranceContract {
             acceptanceClosed = true;
             _openSurplusReturn();
         }
-        if (surplusReclaimed[msg.sender]) revert AlreadyReclaimed();
-        uint256 share = balanceOf(msg.sender);
-        if (share == 0 || surplusSupplySnapshot == 0) revert NothingToReclaim();
-        surplusReclaimed[msg.sender] = true;
-        uint256 amount = surplusSnapshot * share / surplusSupplySnapshot;
+        uint256 earned = reimbursementsWithdrawn[msg.sender] + withdrawableReimbursements(msg.sender);
+        uint256 already = principalReturned[msg.sender];
+        uint256 paid = grossContributions[msg.sender];
+        uint256 owed = paid > earned + already ? paid - earned - already : 0;
+        uint256 available = withdrawableRecipientBalance();
+        uint256 amount = owed < available ? owed : available;
         if (amount == 0) revert NothingToReclaim();
+        principalReturned[msg.sender] = already + amount;
         emit SurplusReclaimed(msg.sender, amount);
         IERC20(paymentToken).safeTransfer(msg.sender, amount);
+    }
+
+    function _reimbursementClaimsFrozen() internal view override returns (bool) {
+        return surplusReturnOpen;
+    }
+
+    function requireRetroactiveDonationAllowed() internal view override {
+        if (surplusReturnOpen) revert AcceptanceClosed();
     }
 
     function requireBuyingAllowed() internal view override {

@@ -45,11 +45,6 @@ export const ClaimTicketAssuranceContractAbi = [
   },
   {
     "inputs": [],
-    "name": "AlreadyReclaimed",
-    "type": "error"
-  },
-  {
-    "inputs": [],
     "name": "ArrayLengthMismatch",
     "type": "error"
   },
@@ -459,6 +454,25 @@ export const ClaimTicketAssuranceContractAbi = [
       }
     ],
     "name": "AssuranceContractWithdrawal",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "generation",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "reimbursementPerShare",
+        "type": "uint256"
+      }
+    ],
+    "name": "ClaimGenerationRetired",
     "type": "event"
   },
   {

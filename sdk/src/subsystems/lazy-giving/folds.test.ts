@@ -612,6 +612,30 @@ describe('foldReimbursements', () => {
     assert.strictEqual(holderB?.reimbursableAmount, '0');
   });
 
+  it('does not pay a fully reimbursed holder from a later generation', () => {
+    const donation = {
+      contractAddress: PROJECT_ADDR,
+      blockNumber: 110n,
+      blockTimestamp: 1700001000n,
+      transactionHash: TX_HASH_5,
+      logIndex: 0,
+    };
+    const result = foldReimbursements(PROJECT_ADDR, [
+      { type: 'bought', event: makeBoughtEvent({ participant: PARTICIPANT_A, totalCost: 4n }) },
+      { type: 'retroactiveDonation', event: { ...donation, donor: RECIPIENT, amount: 4n } },
+      { type: 'bought', event: makeBoughtEvent({ participant: PARTICIPANT_B, totalCost: 2n, transactionHash: TX_HASH_2 }) },
+      { type: 'retroactiveDonation', event: { ...donation, donor: RECIPIENT, amount: 2n, transactionHash: TX_HASH_3 } },
+    ]);
+
+    const holderA = result.contributors.find(({ contributor }) => contributor === PARTICIPANT_A);
+    const holderB = result.contributors.find(({ contributor }) => contributor === PARTICIPANT_B);
+    assert.strictEqual(holderA?.reimbursableAmount, '4');
+    assert.strictEqual(holderA?.futureReimbursementClaim, '0');
+    assert.strictEqual(holderB?.reimbursableAmount, '2');
+    assert.strictEqual(holderB?.futureReimbursementClaim, '0');
+    assert.strictEqual(result.project.outstandingReimbursement, '0');
+  });
+
   it('assigns withdrawable wei from share balance after a ceiling mint, not from currency claims', () => {
     const donation = {
       contractAddress: PROJECT_ADDR,

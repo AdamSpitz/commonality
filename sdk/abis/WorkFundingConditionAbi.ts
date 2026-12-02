@@ -16,6 +16,11 @@ export const WorkFundingConditionAbi = [
       },
       {
         "internalType": "address",
+        "name": "factory_",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
         "name": "recipient_",
         "type": "address"
       },

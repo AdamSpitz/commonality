@@ -148,6 +148,35 @@ describe('ProjectFactory', function () {
     expect(await paymentToken.balanceOf(contributor.address)).to.equal(5n);
   });
 
+  it('returns a refused project to each payer, not to the scout who kept a claim', async function () {
+    const [scout, owner, recipient, donor] = await ethers.getSigners();
+    const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
+    const deadline = BigInt((await ethers.provider.getBlock('latest')).timestamp + 3600);
+    const args = defaultProjectParams(owner.address, recipient.address, paymentToken.target, deadline);
+    args[5] = 12n;
+    const receipt = await (await projectFactory.connect(recipient).createERC1155AndAssuranceContract(...args)).wait();
+    const event = receipt.logs.map(log => { try { return projectFactory.interface.parseLog(log); } catch { return null; } })
+      .find(log => log?.name === 'ProjectCreated');
+    const assurance = await ethers.getContractAt('FixedControllerAssuranceContract', event.args.assuranceContract);
+    const token = await ethers.getContractAt('PremintingERC1155', event.args.token);
+
+    await paymentToken.connect(scout).mint(5n);
+    await paymentToken.connect(scout).approve(assurance.target, 5n);
+    await assurance.connect(scout).buyERC1155(scout.address, token.target, [1n], [1n], '0x');
+    await paymentToken.connect(donor).mint(7n);
+    await paymentToken.connect(donor).approve(assurance.target, 7n);
+    await assurance.connect(donor).donateNormallyERC1155(donor.address, token.target, [2n], [1n], '0x');
+
+    await assurance.connect(recipient).refuse();
+    await assurance.connect(scout).reclaimUnclaimedShare();
+    await assurance.connect(donor).reclaimUnclaimedShare();
+
+    expect(await paymentToken.balanceOf(scout.address)).to.equal(5n);
+    expect(await paymentToken.balanceOf(donor.address)).to.equal(7n);
+    await expect(assurance.connect(scout).donateRetroactive(1n)).to.be.revertedWithCustomError(assurance, 'AcceptanceClosed');
+    expect(await assurance.futureReimbursementClaims(scout.address)).to.equal(0n);
+  });
+
   it('opens unclaimed fixed-recipient funds 90 days after success is noted', async function () {
     const [contributor, owner, recipient] = await ethers.getSigners();
     const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
