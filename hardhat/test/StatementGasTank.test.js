@@ -129,7 +129,7 @@ describe("StatementGasTank", function () {
     expect(await gasTank.sponsorOf(STATEMENT_A)).to.equal(ethers.ZeroAddress);
   });
 
-  it("enrolls many statements in one transaction and rejects a duplicate in the batch", async function () {
+  it("enrolls many statements in one transaction and allows repeat enrollment by the sponsor", async function () {
     await expect(gasTank.connect(sponsor).enrollMany([STATEMENT_A, STATEMENT_B]))
       .to.emit(gasTank, "StatementEnrolled")
       .withArgs(sponsor.address, STATEMENT_A)
