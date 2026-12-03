@@ -43,7 +43,7 @@ Precisely: a scout purchase reverts if success is recorded **or** the condition 
 
 **Success is final once noted.** Success-dependent payouts and failure refunds use the assurance contract's own record; the scouting check additionally rejects a live successful condition as described above. `noteSuccess`, the claim, a reimbursement, or a refusal records success permanently. If the condition implements `ISuccessLockable` (today, `CancellableCondition`), the contract locks it in the same transaction, so other readers (the content registry, the veto module) see the same final answer.
 
-The lock is needed because some conditions can change their answer. A third-party content project's success depends on live channel state: the creator can release control and take it back, which starts a new veto window, and the factory owner can lengthen the window. Without the lock, success could flip back to "not yet," and a veto could then fail the project after its money had been claimed. Value-threshold and work-funding conditions cannot change once they succeed. An oracle condition is only as final as its oracle, and the record protects the contract either way.
+The lock is needed because some conditions can change their answer. A third-party content project's success depends on live channel state. Its veto window starts the first time the creator takes control after that project exists; releasing and retaking control does not start a new window. The factory owner can still lengthen the window. Without the lock, success could flip back to "not yet," and a veto could then fail the project after its money had been claimed. Value-threshold and work-funding conditions cannot change once they succeed. An oracle condition is only as final as its oracle, and the record protects the contract either way.
 
 Before success is noted, a third-party project can still be vetoed through a release and retake. No money has moved on success at that point, so this behaves like an ordinary veto. Anyone may call `noteSuccess` to make success final earlier.
 
@@ -181,7 +181,7 @@ After the recipient claims, `pot` is zero and no balance redeems anything from i
 
 **What rounding can and cannot do.** Rounding can leave dust in the contract. It cannot pay anyone more than they put in. It cannot make one scout's reimbursement depend on whether another scout withdrew first. It cannot make a reimbursement or withdrawal revert.
 
-Subtractions from `owed`, `totalWithdrawable`, and `unsoldSupply` are strict. The only cap is a policy one: a redemption after release pays at most what `pot` still holds. By the bound above the cap should never bind; tests assert that it does not.
+Subtractions from `owed`, `totalWithdrawable`, `unsoldSupply`, and redemption `pot` are strict. A redemption after release reverts if its full face value exceeds `pot`, preserving the entire claim rather than silently underpaying it. By the bound above this guard should never bind; tests assert that it does not on valid histories and inject a backing fault to verify rollback.
 
 ### Aggregate dust
 
@@ -209,7 +209,7 @@ Require `totalShares[0] > 0` and `P[0] > 0`. The payer also supplies `requirePot
 
 **Recipient claims.** Once. Pays `pot` only, to the authorized payout, under the existing window and authorization rules. Sets `potState = claimed` and `pot = 0`; a second claim reverts. Does not pay `owed`. Ends the pot-redemption right of every unsold balance at every level, including donated. Does not end pool-0 for-sale: later reimbursements still buy those tokens.
 
-**Recipient refuses after success, or the claim window elapses.** Sets `potState = released`. Reimbursement and donations stop. A holder settles, then burns their pool-0 shares (paying `unsold(holder)`), their pool-1 balance, and their donated tokens, and receives that face value from `pot`, capped at what `pot` still holds; `pot` decreases by the amount paid. Set pool-0 `shares = 0` and `checkpoint = P[0]`; retain lifetime `credited`, withdrawable cash, and the sub-unit remainder. With no shares and no future minting, that remainder can never produce another credit. Repeated redemption pays zero; withdrawal after redemption still pays previously credited cash. The recognition receipt stays.
+**Recipient refuses after success, or the claim window elapses.** Sets `potState = released`. Reimbursement and donations stop. A holder settles, then burns their pool-0 shares (paying `unsold(holder)`), their pool-1 balance, and their donated tokens, and receives that face value from `pot`; `pot` decreases by the amount paid. Insufficient `pot` reverts the entire transaction, including settlement and burns. Set pool-0 `shares = 0` and `checkpoint = P[0]`; retain lifetime `credited`, withdrawable cash, and the sub-unit remainder. With no shares and no future minting, that remainder can never produce another credit. Repeated redemption pays zero; withdrawal after redemption still pays previously credited cash. The recognition receipt stays.
 
 **Failure.** The existing receipt refund is the door. No purchase can have happened (reimbursement requires success), so `P[0] == SCALE`, every pool-0 position's shares equal its face value, and `owed` is zero. Receipt prices are immutable per token id (`setPricesERC1155` rejects overwrites). Refund value is the sum of those stored unit prices times the quantities returned, using the existing `erc1155TotalCost` path. Repeated purchases of the same id therefore have the same refund unit value; partial refunds burn only the returned quantities. No per-purchase price-history ledger is needed. Preserve price immutability and test mixed ids, repeated purchases, partial returns, and attempts to refund a burned quantity. Returning a receipt pays that amount and takes it from the caller's pool-0 balance first, then from their donated balance, never more in total than the receipt's amount, and burns those tokens. The order matters because a scout may have forgone (moved pool-0 tokens to donated) before the project failed; taking only from pool 0 would underflow.
 
@@ -363,7 +363,7 @@ Compare the eventual contract against the economic oracle and integer candidate.
   - strict subtraction from `owed`, `totalWithdrawable`, and `unsoldSupply` never reverts;
   - no withdrawal or redemption reverts;
   - each holder's cash is never above the exact rational reference and obeys the `F + 1 + B*M/SCALE` shortfall bound;
-  - the release cap at `pot` never binds.
+  - the strict redemption backing guard at `pot` never binds on valid histories.
 - `totalWithdrawable[N]` always equals the sum of holders' pool-N withdrawable cash.
 - A purchase or donation pushing totals above `MAX_TOTAL` reverts.
 - A pending reimbursement reverts without charging or changing accounting if the last scout fully forgoes first, even when the integer sale budget remains positive. Exercise the same contract guard through direct calls, independently of UI suppression.

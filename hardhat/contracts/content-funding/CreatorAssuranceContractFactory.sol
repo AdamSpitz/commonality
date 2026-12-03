@@ -9,7 +9,7 @@ import {CreatorAssuranceContract, CreatorAssuranceDeployer, ICreatorAssuranceCon
 import {ContentRegistry} from "./ContentRegistry.sol";
 import {BeneficiaryRegistry} from "./BeneficiaryRegistry.sol";
 import {BeneficiaryEscrow} from "./BeneficiaryEscrow.sol";
-import {PremintingERC1155} from "../utils/PremintingERC1155.sol";
+import {PremintingERC1155, PremintingERC1155Clone} from "../utils/PremintingERC1155.sol";
 import {PremintingERC1155Factory} from "../individual-projects/ProjectFactory.sol";
 import {ValueThresholdCondition} from "../individual-projects/ValueThresholdCondition.sol";
 import {ValueThresholdConditionFactory} from "../individual-projects/ProjectFactory.sol";
@@ -319,6 +319,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         }
 
         if (params.channelId == bytes32(0)) revert InvalidChannelId();
+        _validateChannel(params.channelCanonicalId);
 
         bytes32 canonicalChannelIdHash = keccak256(bytes(params.channelCanonicalId));
         if (canonicalChannelIdHash != params.channelId) {
@@ -430,6 +431,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
                 params.channelId
             );
             conditionAddress = address(cancellableCondition);
+            contentVeto.registerThirdPartyContract(address(ac), conditionAddress);
         } else {
             ValueThresholdCondition condition = conditionFactory.createCondition(
                 address(ac),
@@ -449,6 +451,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
 
         erc1155.mintBatch(address(ac), content.ids, params.supplies);
         erc1155.setReceiptTransferBridge(address(ac), true);
+        PremintingERC1155Clone(address(erc1155)).setReceiptOutcome(address(ac));
         erc1155.renounceOwnership();
 
         contentRegistry.registerWorks(content.canonicalIds, address(ac), conditionAddress, msg.sender);
@@ -530,7 +533,35 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         uint256 index
     ) private view returns (uint256 contentId, string memory canonicalId) {
         if (bytes(contentSuffix).length == 0) revert EmptyContentSuffix(index);
-        canonicalId = string.concat(channelCanonicalId, contentIdSeparator, contentSuffix);
+        // Substack publication/slug uses "/". Other platforms use the factory separator.
+        string memory separator = _startsWith(bytes(channelCanonicalId), bytes("substack:"))
+            ? "/"
+            : contentIdSeparator;
+        bytes memory suffix = bytes(contentSuffix);
+        for (uint256 i = 0; i < suffix.length; i++) {
+            if (suffix[i] == bytes(separator)[0]) revert InvalidContentIdSeparator();
+        }
+        canonicalId = string.concat(channelCanonicalId, separator, contentSuffix);
         contentId = uint256(keccak256(bytes(canonicalId)));
+    }
+
+    function _validateChannel(string calldata canonical) private pure {
+        bytes memory value = bytes(canonical);
+        uint256 prefix;
+        if (value.length > 12 && keccak256(bytes(canonical[:12])) == keccak256("twitter:uid:")) prefix = 12;
+        else if (value.length > 16 && keccak256(bytes(canonical[:16])) == keccak256("youtube:channel:")) prefix = 16;
+        else if (value.length > 9 && keccak256(bytes(canonical[:9])) == keccak256("substack:")) prefix = 9;
+        else revert InvalidChannelId();
+        for (uint256 i = prefix; i < value.length; i++) {
+            if (value[i] == ":" || value[i] == "/") revert InvalidChannelId();
+        }
+    }
+
+    function _startsWith(bytes memory value, bytes memory prefix) private pure returns (bool) {
+        if (value.length <= prefix.length) return false;
+        for (uint256 i = 0; i < prefix.length; i++) {
+            if (value[i] != prefix[i]) return false;
+        }
+        return true;
     }
 }

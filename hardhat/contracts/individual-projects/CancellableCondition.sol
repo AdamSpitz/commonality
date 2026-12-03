@@ -23,6 +23,10 @@ interface IThirdPartySuccessGate {
     function canThirdPartyContractSucceed(bytes32 channelId) external view returns (bool);
 }
 
+interface IDeadlineCondition {
+    function deadline() external view returns (uint256);
+}
+
 /**
  * @title CancellableCondition
  * @notice Wraps another assurance condition and allows an authorized canceller
@@ -30,9 +34,11 @@ interface IThirdPartySuccessGate {
  * @dev Third-party content-funding contracts are gated until creator control plus veto-window
  *      expiry, so the creator can cancel even if the funding threshold was reached earlier.
  *      Once cancelled, hasSucceeded() always returns false and hasFailed() always returns true.
- *      The success gate reads live registry state (control can be released and retaken, and the
- *      veto window can be lengthened), so success alone could later flip back and reopen a veto.
+ *      Each contract's veto window starts the first time control is taken after that contract
+ *      exists. Releasing and retaking control does not start a new window for it.
  *      lockSuccess() freezes success; the assurance contract calls it before money moves.
+ *      An unlocked condition fails permanently at the base condition's deadline,
+ *      even when funded; later channel-control changes cannot revive it.
  */
 contract CancellableCondition is IAssuranceCondition, ICancellableCondition, ISuccessLockable {
     error InvalidBaseConditionAddress();
@@ -62,6 +68,8 @@ contract CancellableCondition is IAssuranceCondition, ICancellableCondition, ISu
     bool public isCancelled;
     /// @notice Whether success has been made permanent
     bool public successLocked;
+    /// @notice Deadline copied from the immutable base funding condition
+    uint256 public immutable deadline;
 
     /**
      * @notice Initializes the cancellable wrapper around a base condition
@@ -76,6 +84,7 @@ contract CancellableCondition is IAssuranceCondition, ICancellableCondition, ISu
         if (_successGate == address(0)) revert InvalidSuccessGateAddress();
         if (_channelId == bytes32(0)) revert InvalidChannelId();
         baseCondition = IAssuranceCondition(_baseCondition);
+        deadline = IDeadlineCondition(_baseCondition).deadline();
         canceller = _canceller;
         successGate = IThirdPartySuccessGate(_successGate);
         channelId = _channelId;
@@ -102,6 +111,7 @@ contract CancellableCondition is IAssuranceCondition, ICancellableCondition, ISu
     function hasSucceeded() external view override(IAssuranceCondition, ICancellableCondition) returns (bool) {
         if (successLocked) return true;
         if (isCancelled) return false;
+        if (block.timestamp >= deadline) return false;
         if (!successGate.canThirdPartyContractSucceed(channelId)) return false;
         return baseCondition.hasSucceeded();
     }
@@ -109,6 +119,6 @@ contract CancellableCondition is IAssuranceCondition, ICancellableCondition, ISu
     /// @inheritdoc IAssuranceCondition
     function hasFailed() external view override returns (bool) {
         if (successLocked) return false;
-        return isCancelled || baseCondition.hasFailed();
+        return isCancelled || block.timestamp >= deadline || baseCondition.hasFailed();
     }
 }

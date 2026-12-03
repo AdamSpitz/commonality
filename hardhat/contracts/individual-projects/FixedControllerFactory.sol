@@ -9,11 +9,16 @@ interface IPaymentTokenRegistry {
     function isAllowed(address token) external view returns (bool);
 }
 
+interface IFixedBeneficiaryRegistry {
+    function payoutAddress(bytes32 id) external view returns (address);
+}
+
 error PaymentTokenNotAllowed(address token);
 
 contract FixedControllerFactory {
     uint256 public constant UNCLAIMED_PROCEEDS_WINDOW = 90 days;
     error InvalidRegistry();
+    error InvalidRecipient();
     address public immutable beneficiaryRegistry;
     IPaymentTokenRegistry public immutable paymentTokenRegistry;
     mapping(address => bool) public isDeployedPrimaryMarket;
@@ -40,6 +45,8 @@ contract FixedControllerFactory {
         address registry
     ) external returns (FixedControllerAssuranceContract ac) {
         if (registry != beneficiaryRegistry) revert InvalidRegistry();
+        if (beneficiaryId == bytes32(0) || recipient == address(0)
+            || IFixedBeneficiaryRegistry(registry).payoutAddress(beneficiaryId) != recipient) revert InvalidRecipient();
         _requireToken(paymentToken);
         ac = new FixedControllerAssuranceContract(
             owner, recipient, paymentToken, erc1155Addr, projectMetadataCid, beneficiaryId, registry,

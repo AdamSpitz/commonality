@@ -5,6 +5,7 @@ import {IEntryPoint} from "@account-abstraction/contracts/interfaces/IEntryPoint
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {AccountCallDecoder} from "./AccountCallDecoder.sol";
 import {GasTankEntryPointDeposits} from "./GasTankEntryPointDeposits.sol";
+import {SponsoredAccounts} from "./SponsoredAccounts.sol";
 import {IGasTankPaymasterFace} from "./IGasTankPaymasterFace.sol";
 
 /**
@@ -28,6 +29,8 @@ contract StatementGasTank is Ownable {
   }
 
   mapping(address sponsor => uint256 balance) public tankBalance;
+  uint256 public totalTankBalance;
+  mapping(bytes32 codehash => bool allowed) public allowedAccountCodehash;
   mapping(bytes32 statementId => address sponsor) public sponsorOf;
   mapping(address sponsor => mapping(address wallet => WalletUsage usage)) public walletUsage;
   mapping(address face => bool isPaymaster) public isPaymaster;
@@ -43,11 +46,16 @@ contract StatementGasTank is Ownable {
   event TankDebited(address indexed sponsor, address indexed wallet, uint256 amount);
   event PaymasterFaceAdded(address indexed face, address indexed entryPoint);
   event FaceDepositFloorUpdated(uint256 floor);
+  event AllowedAccountCodehashSet(bytes32 indexed codehash, bool allowed);
+  event StatementReleased(address indexed sponsor, bytes32 indexed statementId);
+  event SurplusWithdrawn(address indexed to, uint256 amount);
 
   error EmptyTankFunding();
   error InvalidSponsor();
   error InvalidBeliefs();
   error StatementAlreadyEnrolled(address sponsor);
+  error NotStatementSponsor();
+  error NoSurplus();
   error StatementNotEnrolled(bytes32 statementId);
   error StatementSponsorMismatch(bytes32 statementId, address sponsor);
   error AnchorStatementMissing(bytes32 statementId);
@@ -80,6 +88,7 @@ contract StatementGasTank is Ownable {
     if (sponsor == address(0)) revert InvalidSponsor();
     if (msg.value == 0) revert EmptyTankFunding();
     tankBalance[sponsor] += msg.value;
+    totalTankBalance += msg.value;
     emit TankFunded(msg.sender, sponsor, msg.value);
     GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
   }
@@ -95,16 +104,44 @@ contract StatementGasTank is Ownable {
     }
   }
 
+  function release(bytes32 statementId) external {
+    if (sponsorOf[statementId] != msg.sender) revert NotStatementSponsor();
+    delete sponsorOf[statementId];
+    emit StatementReleased(msg.sender, statementId);
+  }
+
+  function setAllowedAccountCodehash(bytes32 codehash, bool allowed) external onlyOwner {
+    if (codehash == bytes32(0)) revert InvalidSponsor();
+    allowedAccountCodehash[codehash] = allowed;
+    emit AllowedAccountCodehashSet(codehash, allowed);
+  }
+
+  function withdrawSurplus(address payable to) external onlyOwner {
+    if (to == address(0)) revert InvalidSponsor();
+    GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
+    uint256 held = address(this).balance;
+    if (held <= totalTankBalance) revert NoSurplus();
+    uint256 surplus = held - totalTankBalance;
+    (bool ok,) = to.call{value: surplus}("");
+    if (!ok) revert NoSurplus();
+    emit SurplusWithdrawn(to, surplus);
+    GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
+  }
+
   function _enroll(bytes32 statementId) private {
     if (statementId == bytes32(0)) revert StatementNotEnrolled(statementId);
     address existingSponsor = sponsorOf[statementId];
-    if (existingSponsor != address(0)) revert StatementAlreadyEnrolled(existingSponsor);
+    if (existingSponsor == msg.sender) return;
+    if (existingSponsor != address(0) && tankBalance[existingSponsor] != 0) {
+      revert StatementAlreadyEnrolled(existingSponsor);
+    }
     sponsorOf[statementId] = msg.sender;
     emit StatementEnrolled(msg.sender, statementId);
   }
 
   function addPaymasterFace(address face) external onlyOwner {
     if (face == address(0)) revert InvalidPaymasterFace();
+    if (IGasTankPaymasterFace(face).vault() != address(this)) revert InvalidPaymasterFace();
     if (isPaymaster[face]) revert PaymasterFaceAlreadyAdded();
     IEntryPoint ep = IGasTankPaymasterFace(face).entryPoint();
     if (address(ep) == address(0)) revert InvalidPaymasterFace();
@@ -147,6 +184,7 @@ contract StatementGasTank is Ownable {
     uint256 maxCost
   ) external returns (bytes memory context) {
     if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
+    SponsoredAccounts.requireAllowed(allowedAccountCodehash, sender);
     address sponsor = sponsorOf[anchor];
     if (sponsor == address(0)) revert StatementNotEnrolled(anchor);
     if (tankBalance[sponsor] < maxCost) revert InsufficientTankBalance(tankBalance[sponsor], maxCost);
@@ -155,6 +193,7 @@ contract StatementGasTank is Ownable {
     _validateAccountCall(sponsor, anchor, callData);
 
     tankBalance[sponsor] -= maxCost;
+    totalTankBalance -= maxCost;
     _recordWalletUsage(sponsor, sender, maxCost);
     emit TankDebited(sponsor, sender, maxCost);
     return "";

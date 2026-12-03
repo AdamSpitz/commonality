@@ -7,10 +7,15 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import {AccountCallDecoder} from "./AccountCallDecoder.sol";
 import {GasTankEntryPointDeposits} from "./GasTankEntryPointDeposits.sol";
+import {SponsoredAccounts} from "./SponsoredAccounts.sol";
 import {IGasTankPaymasterFace} from "./IGasTankPaymasterFace.sol";
 
 interface IProjectOwner {
   function owner() external view returns (address);
+}
+
+interface IRefundableProject {
+  function hasFailed() external view returns (bool);
 }
 
 interface IERC1155PrimaryMarketPricing {
@@ -46,6 +51,8 @@ contract DeployerGasTank is Ownable {
   }
 
   mapping(address deployer => uint256 balance) public tankBalance;
+  uint256 public totalTankBalance;
+  mapping(bytes32 codehash => bool allowed) public allowedAccountCodehash;
   mapping(address project => address deployer) public deployerOf;
   mapping(address factory => bool authorized) public isProjectFactory;
   mapping(address deployer => mapping(address wallet => WalletUsage usage)) public walletUsage;
@@ -65,6 +72,8 @@ contract DeployerGasTank is Ownable {
   event TankDebited(address indexed deployer, address indexed wallet, uint256 amount);
   event PaymasterFaceAdded(address indexed face, address indexed entryPoint);
   event FaceDepositFloorUpdated(uint256 floor);
+  event AllowedAccountCodehashSet(bytes32 indexed codehash, bool allowed);
+  event SurplusWithdrawn(address indexed to, uint256 amount);
 
   error EmptyTankFunding();
   error InvalidProject();
@@ -82,6 +91,7 @@ contract DeployerGasTank is Ownable {
   error NotPaymasterFace();
   error PaymasterFaceAlreadyAdded();
   error InvalidPaymasterFace();
+  error NoSurplus();
 
   constructor(
     address settlementToken_,
@@ -102,6 +112,7 @@ contract DeployerGasTank is Ownable {
     if (deployer == address(0)) revert InvalidProject();
     if (msg.value == 0) revert EmptyTankFunding();
     tankBalance[deployer] += msg.value;
+    totalTankBalance += msg.value;
     emit TankFunded(msg.sender, deployer, msg.value);
     GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
   }
@@ -140,6 +151,7 @@ contract DeployerGasTank is Ownable {
 
   function addPaymasterFace(address face) external onlyOwner {
     if (face == address(0)) revert InvalidPaymasterFace();
+    if (IGasTankPaymasterFace(face).vault() != address(this)) revert InvalidPaymasterFace();
     if (isPaymaster[face]) revert PaymasterFaceAlreadyAdded();
     IEntryPoint ep = IGasTankPaymasterFace(face).entryPoint();
     if (address(ep) == address(0)) revert InvalidPaymasterFace();
@@ -179,32 +191,44 @@ contract DeployerGasTank is Ownable {
     GasTankEntryPointDeposits.topUp(face, target);
   }
 
+  function setAllowedAccountCodehash(bytes32 codehash, bool allowed) external onlyOwner {
+    if (codehash == bytes32(0)) revert InvalidProject();
+    allowedAccountCodehash[codehash] = allowed;
+    emit AllowedAccountCodehashSet(codehash, allowed);
+  }
+
+  /// @notice Withdraw EntryPoint leftover that is not part of any sponsor balance.
+  function withdrawSurplus(address payable to) external onlyOwner {
+    if (to == address(0)) revert InvalidProject();
+    GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
+    uint256 custody = address(this).balance;
+    if (custody <= totalTankBalance) revert NoSurplus();
+    uint256 surplus = custody - totalTankBalance;
+    (bool ok,) = to.call{value: surplus}("");
+    if (!ok) revert NoSurplus();
+    emit SurplusWithdrawn(to, surplus);
+    GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
+  }
+
   function validateDeployerUserOp(
     address project,
     address sender,
     bytes calldata callData,
     uint256 maxCost
-  ) external view returns (bytes memory context) {
+  ) external returns (bytes memory context) {
     if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
+    SponsoredAccounts.requireAllowed(allowedAccountCodehash, sender);
     address deployer = deployerOf[project];
     if (deployer == address(0)) revert ProjectNotEnrolled(project);
     if (tankBalance[deployer] < maxCost) revert InsufficientTankBalance(tankBalance[deployer], maxCost);
 
     _validateWalletCap(deployer, sender, maxCost);
     _validateAccountCall(project, callData);
-    return abi.encode(deployer, sender);
-  }
-
-  function debitDeployer(bytes calldata context, uint256 actualGasCost) external {
-    if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
-    (address deployer, address wallet) = abi.decode(context, (address, address));
-    uint256 debit = actualGasCost;
-    if (tankBalance[deployer] < debit) {
-      debit = tankBalance[deployer];
-    }
-    tankBalance[deployer] -= debit;
-    _recordWalletUsage(deployer, wallet, debit);
-    emit TankDebited(deployer, wallet, debit);
+    tankBalance[deployer] -= maxCost;
+    totalTankBalance -= maxCost;
+    _recordWalletUsage(deployer, sender, maxCost);
+    emit TankDebited(deployer, sender, maxCost);
+    return "";
   }
 
   function _setSponsorshipConfig(
@@ -257,12 +281,26 @@ contract DeployerGasTank is Ownable {
   function _validateAccountCall(address project, bytes calldata accountCallData) private view {
     AccountCallDecoder.Execution[] memory executions = AccountCallDecoder.decodeExecutions(accountCallData);
     bool hasPrimaryAction = false;
+    address receiptToken = address(0);
     for (uint256 i = 0; i < executions.length; i++) {
-      hasPrimaryAction =
-        _validateSponsoredCall(project, executions[i].target, executions[i].value, executions[i].callData) ||
-        hasPrimaryAction;
+      (bool primary, address token) = _validateSponsoredCall(
+        project,
+        executions[i].target,
+        executions[i].value,
+        executions[i].callData
+      );
+      hasPrimaryAction = primary || hasPrimaryAction;
+      if (token != address(0)) {
+        if (receiptToken != address(0) && receiptToken != token) revert UnsupportedSponsoredCall(token, bytes4(0));
+        receiptToken = token;
+      }
     }
     if (!hasPrimaryAction) revert MissingSponsoredPrimaryAction();
+    for (uint256 i = 0; i < executions.length; i++) {
+      bytes memory inner = executions[i].callData;
+      if (inner.length < 4 || bytes4(inner) != ERC1155_SET_APPROVAL_FOR_ALL_SELECTOR) continue;
+      if (executions[i].target != receiptToken) revert UnsupportedSponsoredCall(executions[i].target, ERC1155_SET_APPROVAL_FOR_ALL_SELECTOR);
+    }
   }
 
   function _validateSponsoredCall(
@@ -270,26 +308,31 @@ contract DeployerGasTank is Ownable {
     address target,
     uint256 value,
     bytes memory innerCallData
-  ) private view returns (bool hasPrimaryAction) {
+  ) private view returns (bool hasPrimaryAction, address receiptToken) {
     if (value != 0) revert SponsoredCallValueNotAllowed();
     if (innerCallData.length < 4) revert InvalidSponsoredCallDataLength(innerCallData.length);
     bytes4 selector = bytes4(innerCallData);
 
     if (target == project && selector == BUY_ERC1155_SELECTOR) {
       _validateMinimumContribution(project, innerCallData);
-      return true;
+      (, address token,,,) = abi.decode(_stripSelector(innerCallData), (address, address, uint256[], uint256[], bytes));
+      return (true, token);
     }
 
-    if (target == project && selector == REFUND_ERC1155_SELECTOR) return true;
+    if (target == project && selector == REFUND_ERC1155_SELECTOR) {
+      _validateRefund(project, innerCallData);
+      (, address token,,,) = abi.decode(_stripSelector(innerCallData), (address, address, uint256[], uint256[], bytes));
+      return (true, token);
+    }
 
     if (selector == ERC20_APPROVE_SELECTOR && target == settlementToken) {
       (address spender,) = abi.decode(_stripSelector(innerCallData), (address, uint256));
-      if (spender == project) return false;
+      if (spender == project) return (false, address(0));
     }
 
     if (selector == ERC1155_SET_APPROVAL_FOR_ALL_SELECTOR) {
       (address operator, bool approved) = abi.decode(_stripSelector(innerCallData), (address, bool));
-      if (operator == project && approved) return false;
+      if (operator == project && approved) return (false, address(0));
     }
 
     revert UnsupportedSponsoredCall(target, selector);
@@ -310,6 +353,25 @@ contract DeployerGasTank is Ownable {
     );
     if (contributionAmount < minimumAmount) {
       revert SponsoredContributionBelowMinimum(contributionAmount, minimumAmount);
+    }
+  }
+
+  function _validateRefund(address project, bytes memory callData) private view {
+    if (!IRefundableProject(project).hasFailed()) revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+    (address holder, address token, uint256[] memory ids, uint256[] memory counts,) = abi.decode(
+      _stripSelector(callData), (address, address, uint256[], uint256[], bytes)
+    );
+    if (ids.length == 0 || ids.length != counts.length
+      || IERC1155PrimaryMarketPricing(project).erc1155TotalCost(token, ids, counts) == 0) {
+      revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+    }
+    for (uint256 i = 0; i < ids.length; i++) {
+      if (counts[i] == 0 || IERC1155(token).balanceOf(holder, ids[i]) < counts[i]) {
+        revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+      }
+      for (uint256 j = 0; j < i; j++) {
+        if (ids[i] == ids[j]) revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+      }
     }
   }
 

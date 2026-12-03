@@ -6,6 +6,7 @@ import {DeployerGasTank} from "./DeployerGasTank.sol";
 import {IPaymasterV06} from "./IPaymasterV06.sol";
 import {UserOperationV06} from "./UserOperationV06.sol";
 import {PaymasterV06Stake} from "./PaymasterV06Stake.sol";
+import {SponsoredGasFees} from "./SponsoredGasFees.sol";
 
 /// @title DeployerGasTankPaymasterV06
 /// @notice EntryPoint v0.6 adapter. Same vault as the v0.7 face.
@@ -35,12 +36,12 @@ contract DeployerGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
     uint256 maxCost
   ) external override returns (bytes memory context, uint256 validationData) {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
+    SponsoredGasFees.validate(userOp.maxFeePerGas, userOp.maxPriorityFeePerGas);
     return (vault.validateDeployerUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
   }
 
-  function postOp(PostOpMode, bytes calldata context, uint256 actualGasCost) external override {
+  function postOp(PostOpMode, bytes calldata, uint256) external view override {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
-    vault.debitDeployer(context, actualGasCost);
   }
 
   function _decodeProject(bytes calldata paymasterAndData) private pure returns (address project) {

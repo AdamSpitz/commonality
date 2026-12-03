@@ -12,6 +12,7 @@ error BeneficiaryNotVerified();
 error OnlyBeneficiaryPayoutAddress();
 error NoBalance();
 error ClaimWaitingPeriodNotElapsed(uint256 withdrawableAt);
+error DepositsClosed();
 
 /**
  * @title IBeneficiaryEscrow
@@ -80,12 +81,9 @@ contract BeneficiaryEscrow is IBeneficiaryEscrow {
      * @param token The ERC-20 to deposit
      * @param amount The amount of tokens to deposit
      */
-    function deposit(bytes32 beneficiaryId, address token, uint256 amount) external {
-        if (token == address(0)) revert InvalidPaymentTokenAddress();
-        if (amount == 0) revert MustSendTokens();
-        _balances[beneficiaryId][token] += amount;
-        IERC20(token).safeTransferFrom(msg.sender, address(this), amount);
-        emit DepositedV2(beneficiaryId, token, msg.sender, amount);
+    /// @notice New deposits are closed. Already recorded balances can still be withdrawn.
+    function deposit(bytes32, address, uint256) external pure {
+        revert DepositsClosed();
     }
 
     /**

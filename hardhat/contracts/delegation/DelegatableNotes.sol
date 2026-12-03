@@ -10,6 +10,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IFundingMarket} from "./IFundingMarket.sol";
 import {PoolNoteAccounting} from "./PoolNoteAccounting.sol";
+import {SpendRouteVerifier} from "./SpendRouteVerifier.sol";
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 
 interface IPrimaryMarketFactory {
@@ -134,6 +135,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   mapping(uint256 => Note) public notes;
   mapping(uint256 => ReimbursementClaim) public reimbursementClaims;
   PoolNoteAccounting private immutable poolNotes = new PoolNoteAccounting();
+  SpendRouteVerifier private immutable spendRouteVerifier = new SpendRouteVerifier();
   mapping(uint256 => SpendPolicy) public spendPolicies;
   mapping(uint256 => PendingSpend) public pendingSpends;
   // Standing-delay edits affect future schedules only, including an implicit U clamp.
@@ -1101,30 +1103,14 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   function _classification(uint256 noteId, address market) private view returns (uint256 delay, uint8 class) {
     delay = spendPolicies[noteId].delay;
     class = CLASS_UNMARKED;
-    (bytes32 id, address recipient, address registry) = _route(market);
-    if (id == bytes32(0) || recipient == address(0) || registry == address(0)) return (delay, class);
+    bytes32 id = spendRouteVerifier.verifiedBeneficiaryId(market);
+    if (id == bytes32(0)) return (delay, class);
     if (!fineListed[noteId][id]) return (delay, class);
-    (bool ok, bytes memory data) = registry.staticcall(
-      abi.encodeWithSignature("payoutAddress(bytes32)", id)
-    );
-    if (!ok || data.length < 32) return (delay, class);
-    address payout = abi.decode(data, (address));
-    if (payout == address(0) || payout != recipient) return (delay, class);
     return (spendPolicies[noteId].unsuspiciousDelay, CLASS_UNSUSPICIOUS);
   }
 
   function _routeBeneficiaryId(address market) private view returns (bytes32 id) {
-    (id,,) = _route(market);
-  }
-
-  function _route(address market) private view returns (bytes32 id, address recipient, address registry) {
-    if (market == address(0)) return (bytes32(0), address(0), address(0));
-    (bool okId, bytes memory idData) = market.staticcall(abi.encodeWithSignature("beneficiaryId()"));
-    (bool okRecipient, bytes memory recipientData) = market.staticcall(abi.encodeWithSignature("recipient()"));
-    (bool okRegistry, bytes memory registryData) = market.staticcall(abi.encodeWithSignature("proceedsRegistry()"));
-    if (okId && idData.length >= 32) id = abi.decode(idData, (bytes32));
-    if (okRecipient && recipientData.length >= 32) recipient = abi.decode(recipientData, (address));
-    if (okRegistry && registryData.length >= 32) registry = abi.decode(registryData, (address));
+    return spendRouteVerifier.beneficiaryId(market);
   }
 
   function _includeFineIds(uint256 noteId, bytes32[] calldata ids) private {

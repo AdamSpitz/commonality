@@ -16,6 +16,8 @@ describe("DelegatableNotes spend classification", function () {
     await market.setPrice(ethers.parseEther("0.1"));
     await registry.setPayout(bob.address);
     await market.setRoute(beneficiaryId, bob.address, await registry.getAddress());
+    const routeFactory = await ethers.deployContract("MockRegistryMarketFactory", [registry.target, market.target]);
+    await notes.setPrimaryMarketFactoryAuthorization(routeFactory.target, true);
 
     token = await ethers.deployContract("PremintingERC20", [
       alice.address, "Token", "TKN", "https://example.com/t.json",
@@ -128,8 +130,27 @@ describe("DelegatableNotes spend classification", function () {
     expect((await notes.notes(1)).chainHash).to.equal(ethers.ZeroHash);
   });
 
+  it("rejects a fixed-controller market falsely naming another wallet's beneficiary", async function () {
+    const tokenRegistry = await ethers.deployContract("PaymentTokenRegistry", [alice.address]);
+    await tokenRegistry.allow(token.target);
+    const factory = await ethers.deployContract("FixedControllerFactory", [registry.target, tokenRegistry.target]);
+    await expect(factory.create(alice.address, alice.address, token.target, alice.address, "ipfs://spoof", beneficiaryId, registry.target))
+      .to.be.revertedWithCustomError(factory, "InvalidRecipient");
+  });
+
   it("does not treat a claim-later route as unsuspicious", async function () {
     await market.setRoute(beneficiaryId, await market.getAddress(), await registry.getAddress());
+    await registry.setPayout(market.target);
+    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
+    const [delay, spendClass] = await notes.effectiveSpendDelay(1, market.target);
+    expect(delay).to.equal(100n);
+    expect(spendClass).to.equal(0);
+  });
+
+  it("keeps the standing delay when an authorized market supplies an unpinned registry", async function () {
+    const forged = await ethers.deployContract("MockPayoutRegistry");
+    await forged.setPayout(bob.address);
+    await market.setRoute(beneficiaryId, bob.address, forged.target);
     await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
     const [delay, spendClass] = await notes.effectiveSpendDelay(1, market.target);
     expect(delay).to.equal(100n);

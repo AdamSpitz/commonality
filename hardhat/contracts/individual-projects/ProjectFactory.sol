@@ -706,6 +706,7 @@ contract ProjectFactory {
 
     t.mintBatch(address(ac), params.ids, params.counts);
     t.setReceiptTransferBridge(address(ac), true);
+    PremintingERC1155Clone(address(t)).setReceiptOutcome(address(ac));
     t.renounceOwnership();
     _registerProjectWork(address(ac), address(condition), params.workIds);
   }
