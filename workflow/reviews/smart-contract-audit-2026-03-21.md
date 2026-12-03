@@ -19,11 +19,27 @@ The original checkpoint P0 is a false positive. The content collision, gated-dea
 | Face owner withdrawal / wrong vault | Fixed: v0.7 faces use a vault-specific base without an owner deposit-withdrawal function; owner stake management remains separate. Both vaults require a registered face's `vault()` to point back to them. |
 | Substack namespace mismatch | Fixed for newly created creator contracts: Substack content uses `/`, matching prospective materialization and the canonicalization spec. Existing registered ids are not migrated. |
 
-The gas fee policy deliberately does not compare with `tx.gasprice` or `block.basefee`: those opcodes are forbidden during paymaster validation by [ERC-7562](https://ercs.ethereum.org/ERCS/erc-7562#opcode-rules). Hard bounds limit attacker-selected fee exposure; they do not eliminate sponsorship abuse or cross-sponsor subsidy. The existing TODOs on account trust, shared-deposit accounting, statement enrollment and unused-gas reconciliation remain open.
+The gas fee policy deliberately does not compare with `tx.gasprice` or `block.basefee`: those opcodes are forbidden during paymaster validation by [ERC-7562](https://ercs.ethereum.org/ERCS/erc-7562#opcode-rules). Hard bounds limit attacker-selected fee exposure; they do not eliminate sponsorship abuse or cross-sponsor subsidy.
 
 Deadline behavior is intentionally terminal. The default third-party maximum duration and creator veto window are both seven days: a channel first controlled after campaign creation cannot complete that veto window before such a deadline. It refunds instead. Tests that need a successful newly controlled channel explicitly configure a longer maximum duration and deadline. Success can be noted/locked permissionlessly before expiry once the gate opens.
 
-The remaining reported findings below are not all remediated. Receipt return/burn policy, escrow token assumptions, repeated sponsorship, and whether verified fixed-wallet projects should inherit namespace waiting periods need separate treatment. Source confirms the fixed-wallet wait exemption and control-release timestamp reset; they should not be changed casually because fixed-wallet routing and live veto windows are explicit current behaviors. This pass does not replace an external audit or verify deployed bytecode. These fixes require new deployments; no network deployment was performed.
+## Second remediation pass (2026-12-03, `43e1c601`)
+
+| Finding | Action |
+| --- | --- |
+| Receipt push-back / burn while pending | Fixed on factory clones: a holder cannot push a receipt to the market; only the registered bridge can move receipts, and only when it is `from` or `to`. Burns revert until the bound outcome reports success. Factories set that outcome and mark the market as the bridge. |
+| Escrow fee-on-transfer insolvency | Closed for new money: `BeneficiaryEscrow.deposit` always reverts `DepositsClosed`. Already recorded balances can still be withdrawn by the current payout after the claim wait. |
+| Veto window reset by `releaseBeneficiaryControl` | Fixed: releasing control still clears the live `controlTakenAt`, but each take appends a control epoch. A third-party contract's window anchors to the first epoch at or after that contract's creation, not to a later retake of an older window. |
+| Shared-deposit under-debit | Fixed: validation now reverts unless the sponsor balance covers `maxCost`, then debits that amount before the op runs. It no longer clamps a second op and lets EntryPoint take the full cost anyway. |
+| Untrusted account implementation | Mitigated: both tanks reject a sender whose `codehash` is unset or not on the owner allowlist, so undeployed `initCode` and arbitrary `execute` implementations are not sponsored. The allowlist is empty until the owner sets it. |
+| Statement enrollment squat | Mitigated: the sponsor can `release` their own id, and a nonempty enrollment can be replaced only while the current sponsor's tank balance is zero. A funded enrollment still cannot be taken. |
+| `setApprovalForAll` on any target | Fixed: the approval target must be the receipt token of the sponsored primary action. |
+| Face owner `withdrawTo` | Fixed on current faces: they do not inherit `BasePaymaster.withdrawTo`. Deposit release goes only to the bound vault. Owner `withdrawSurplus` can take ETH that is not part of `totalTankBalance`. |
+| Unused sponsored gas | Not refunded to the sponsor. Validation debits `maxCost` and returns empty context, so `postOp` does not reconcile `actualGasCost`. The difference becomes owner-withdrawable surplus. That stops the face deposit from silently eating the next sponsor, but the sponsor still pays the quoted maximum. |
+
+Verified fixed-wallet projects still skip `claimWithdrawableAt`. That exemption is unchanged on purpose: `IdentityHeldProceeds.claim` applies the wait only when `fixedPayout == address(0)`. Do not flip it without a product decision. Direct fixed-wallet creation remains `createDirect` and is not a registry route.
+
+This file does not replace an external audit or verify deployed bytecode. Every fix above needs a new deployment; no network deployment was performed. Before a tank holds real ETH, set the allowed wallet code hashes and measure the per-wallet cap (`TODO.md`). A cap of zero still disables the window.
 
 Validation: full Hardhat suite passed (624 tests), followed by the complete content suite with an additional locked-success-after-expiry regression (87 tests). SDK tests passed (689 Mocha tests plus 8 Node tests), SDK TypeScript build passed, and Solidity lint reported zero errors (warnings remain). SDK ABIs were synchronized. Deployment runtime sizes checked: notes 24,155 bytes; route verifier 1,206; creator factory 14,712; prospective round deployment helper 24,463; fixed-controller factory 16,190. All fit EIP-170's 24,576-byte limit, but the prospective helper has only 113 bytes of headroom.
 
@@ -67,27 +83,27 @@ Smallest fix: classification must require a pinned registry and must reject self
 
 ### Individual projects
 
-- **P1.** Verified-identity projects skip the namespace claim wait. `ProjectFactory` deploys a fixed-controller contract when the identity is already verified (`ProjectFactory.sol:396-401`). `IdentityHeldProceeds.claim` applies `claimWithdrawableAt` only when `fixedPayout == address(0)` (`IdentityHeldProceeds.sol:36-41`). Uncertain whether this is intentional for money sent after verification to a known wallet.
-- **P1.** `FixedControllerFactory.create` is permissionless and does not bind `recipient` to `beneficiaryRegistry.payoutAddress(beneficiaryId)` (`FixedControllerFactory.sol:38-50`). It still sets `isDeployedPrimaryMarket` and emits `FixedControllerAssuranceCreated`. Delegation's unsuspicious check compares `recipient()` to the live payout, so that shorter wait does not match. Direct funders, and any client that trusts `beneficiaryId()` alone, can be sent to the attacker.
-- **P2.** Receipts can be pushed back to the market without a refund. The token allows any transfer whose `to` or `from` is the bridge (`PremintingERC1155.sol:71-76`). Shares stay with the sender; the market can sell that inventory again; on failure the sender cannot refund.
+- **P1, still open by decision.** Verified-identity projects skip the namespace claim wait. `IdentityHeldProceeds.claim` applies `claimWithdrawableAt` only when `fixedPayout == address(0)`. Left unchanged in both remediation passes.
+- **P1, fixed.** `FixedControllerFactory.create` now requires the named beneficiary's current registry payout to equal `recipient`. Direct wallets still use `createDirect`.
+- **P2, fixed on clones.** Factory receipt clones reject a holder push to the market. See the second remediation pass. The unused base `_update` is looser; production factories deploy clones.
 
 ### Content funding
 
 - **P1.** The same non-terminal gate freezes a legitimate third-party campaign. After the deadline, progress at or above threshold is neither success nor failure (`CancellableCondition.sol:102-112`). Buyers cannot refund. `ContentRegistry.sol:253-255` will not release the id. An unclaimed channel has no one who can refuse, veto, or claim.
 - **P1.** Prospective-round payout is frozen at creation. `ProspectiveContentRoundFactory.sol:105` passes `msg.sender` as the immutable recipient. `rotatePayoutAddress` does not retarget it. ADR 0015 rejects freezing the payout at creation. Creator contracts already resolve the registry at claim time.
-- **P2.** The veto window is not final until someone locks success. `releaseBeneficiaryControl` zeros `controlTakenAt` (`BeneficiaryRegistry.sol:363-364`). Uncertain which spec is current (`channel-claiming.md` vs the pool spec).
-- **P2.** Creator-path receipts can be burned while a round is still pending (`PremintingERC1155.sol:68-74`). `ProspectiveContentTokens` already blocks this. A burned receipt cannot be refunded; that contribution stays in `pot`.
-- **P2.** `BeneficiaryEscrow.deposit` credits before `transferFrom` (`BeneficiaryEscrow.sol:83-87`). A fee-on-transfer or callback token can insolvent other depositors of that token. ADR 0015 says new projects do not deposit here, but `deposit` is still public.
+- **P2, fixed.** The veto window anchors to the first control epoch on or after the contract exists. Releasing control no longer reopens an already elapsed window for that contract.
+- **P2, fixed.** Creator-factory clones set `receiptOutcome` and revert burns until that outcome has succeeded.
+- **P2, closed for new deposits.** `BeneficiaryEscrow.deposit` reverts `DepositsClosed`. Historical balances remain withdrawable.
 - **P2.** Substack ids are not one namespace. The creator factory separator is deployment-wide (`:`). Prospective materialization uses `/` for `substack:` (`ProspectiveContentRoundFactory.sol:150-153`). Both write the same `ContentRegistry`.
 
 ### Sponsored gas and identity
 
-- **P1.** Calldata policy is not bound to an account implementation. A contract whose `execute` ignores those bytes still gets sponsorship, including arbitrary external calls. Tracked in `TODO.md`.
-- **P1.** `DeployerGasTank` under-debits a shared deposit. Validation is `view` and does not reserve balance. The second of two ops is clamped instead of reverting (`DeployerGasTank.sol:201-204`). EntryPoint still takes the full `actualGasCost`. Tracked in `TODO.md`.
-- **P1.** Statement tanks burn sponsor credit for unused gas and never refund (`StatementGasTank.sol:156-160`). The v0.7 face returns empty context, so EntryPoint never calls `postOp`. Unused prefund stays in the face deposit.
-- **P1.** Face owner can take sponsor ETH. Inherited `BasePaymaster.withdrawTo` is not overridden. `addPaymasterFace` does not require `face.vault() == this`. Sponsors have no withdraw.
-- **P1.** Statement enrollment is a permanent squat. First caller of `enroll` owns the id forever (`StatementGasTank.sol:96-104`). Project enroll is recoverable by `owner()`; statements are not. Tracked in `TODO.md`.
-- **P2.** `setApprovalForAll` is allowed on any target as long as the operator is the project (`DeployerGasTank.sol:288-292`).
+- **P1, mitigated.** Sponsorship requires an owner-allowed account `codehash`. An empty allowlist sponsors nobody. Arbitrary `execute` bytecode is no longer enough. Setting the real hashes is still an operator step, not a contract gap.
+- **P1, fixed.** Validation debits `maxCost` or reverts. It does not clamp a second op.
+- **P1, partially open.** Both tanks still debit `maxCost` and do not refund unused gas to the sponsor. The leftover is surplus, not another sponsor's balance, and the owner can withdraw it. Reconciling `actualGasCost` in `postOp` was not done.
+- **P1, fixed.** Current faces have no owner `withdrawTo`. `addPaymasterFace` requires `face.vault() == this`. `withdrawSurplus` cannot spend `totalTankBalance`.
+- **P1, mitigated.** A statement sponsor can release their id. Replacement of someone else's id requires that sponsor's tank to be empty. A funded enrollment cannot be seized.
+- **P2, fixed.** `setApprovalForAll` must target the receipt token of the sponsored primary action.
 
 Bulletin-board contracts (`Beliefs`, `Implications`, `PublishedData`, `TrustRegistry`, `NudgePublications`, `SuggestedNames`, `AccountAssertions`, `AlignmentAttestations`, `MutableRefUpdater`) attribute actions to `msg.sender` and hold no ETH. `BeneficiaryIdentity` does not custody funds; claim replay is nonce-gated. No findings there.
 
