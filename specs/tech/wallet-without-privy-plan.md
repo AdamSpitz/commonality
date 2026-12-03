@@ -22,7 +22,7 @@ Without Privy, **the user's wallet picks the smart-account type, not us.** Spons
    its own gas, which is fractions of a cent on Base. This fallback is fine for crypto-native users.
 
 Supporting another wallet costs us, per **account family**:
-- an execute-calldata decoder in `CreatorGasTank`, `StatementGasTank`, and the API's
+- an execute-calldata decoder in `DeployerGasTank`, `StatementGasTank`, and the API's
   `platform-api-service/src/sponsoredGasPaymaster.ts`;
 - a tank deployment that matches the wallet's **EntryPoint version** (both tanks are EntryPoint v0.7 today).
 
@@ -83,15 +83,15 @@ Done on this branch: `wallet_getCapabilities` + `VITE_SPONSORED_GAS_PAYMASTER_UR
 `executeBatch((address,uint256,bytes)[])` plus SimpleAccount `execute` / `executeBatch(address[],uint256[],bytes[])`
 alongside ERC-7579. Unknown formats still revert or 400.
 
-3b. **v0.6 EntryPoint faces, one pot (Adam, 2026-11-02).** `CreatorGasTank` / `StatementGasTank`
+3b. **v0.6 EntryPoint faces, one pot (Adam, 2026-11-02).** `DeployerGasTank` / `StatementGasTank`
 are vaults: `fundTank`, enrollment, caps, decoder policy, one `tankBalance`. The treasury stays on
-the vault. Each EntryPoint version is a thin paymaster adapter (`CreatorGasTankPaymaster` / `…V06`,
+the vault. Each EntryPoint version is a thin paymaster adapter (`DeployerGasTankPaymaster` / `…V06`,
 same for statements). Funding tops each face's EntryPoint deposit up to `faceDepositFloor` so
 operations within the available deposit can pass the EntryPoint's prefund check. A depleted deposit or
 an operation whose maximum cost exceeds it can still fail AA31; replenish before submission or raise
 the configured floor. Owner `rebalanceFaceDeposits` can pull surplus back to the floor and restock
 a dry face. Do not transfer ETH inside `validatePaymasterUserOp`. ERC-7677 returns `paymasterAndData`
-when `params[1]` is EntryPoint v0.6, using `CREATOR_GAS_TANK_PAYMASTER_V06_ADDRESS` (and statement
+when `params[1]` is EntryPoint v0.6, using `DEPLOYER_GAS_TANK_PAYMASTER_V06_ADDRESS` (and statement
 equivalent). Set `SPONSORED_GAS_ENTRY_POINT_V06_ADDRESS` on deploy.
 Still needed: redeploy to Base Sepolia.
 

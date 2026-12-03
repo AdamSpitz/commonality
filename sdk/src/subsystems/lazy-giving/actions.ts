@@ -354,7 +354,7 @@ export function refuseIdentityProceeds(clients: WriteClients, assuranceContractA
   return writeIdentityProceeds(clients, assuranceContractAddress, 'refuse');
 }
 
-/** Contributor pulls their share after a refusal or the unclaimed window. */
+/** Contributor takes back what they paid after a refusal or the unclaimed window. */
 export function reclaimUnclaimedProceeds(clients: WriteClients, assuranceContractAddress: Address): Promise<Hash> {
   return writeIdentityProceeds(clients, assuranceContractAddress, 'reclaimUnclaimedShare');
 }
@@ -493,7 +493,9 @@ export async function donateRetroactive(
   clients: WriteClients,
   assuranceContract: AssuranceContract,
   amount: bigint,
+  options: { requirePotOpen?: boolean; buyer?: Address } = {},
 ): Promise<Hash> {
+  const version = await readReimbursementAccountingVersion(clients, assuranceContract.address);
   // @ts-expect-error - viem type inference issue with readContract
   const paymentToken = await clients.publicClient.readContract({
     address: assuranceContract.address,
@@ -506,11 +508,31 @@ export async function donateRetroactive(
   const hash = await clients.walletClient.writeContract({
     address: assuranceContract.address,
     abi: assuranceContract.abi,
-    functionName: 'donateRetroactive',
-    args: [amount],
+    functionName: version === 2 ? 'reimburse' : 'donateRetroactive',
+    args: version === 2 ? [options.buyer ?? clients.walletClient.account!.address, 1n, amount, options.requirePotOpen ?? true] : [amount],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
+  await clients.publicClient.waitForTransactionReceipt({ hash });
+  return hash;
+}
+
+const poolVersionAbi = [{ type: 'function', name: 'reimbursementAccountingVersion', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] }] as const;
+export async function readReimbursementAccountingVersion(clients: WriteClients, address: Address): Promise<1 | 2> {
+  try {
+    return await clients.publicClient.readContract({ address, abi: poolVersionAbi, functionName: 'reimbursementAccountingVersion', authorizationList: undefined }) === 2n ? 2 : 1;
+  } catch (error) {
+    // Missing selector / empty return data identifies immutable legacy markets.
+    // Transport errors must not silently change the payment path.
+    const message = error instanceof Error ? error.message : String(error);
+    if (/revert|returned no data|zero data/i.test(message)) return 1;
+    throw error;
+  }
+}
+
+export async function forgoAllReimbursement(clients: WriteClients, contract: AssuranceContract): Promise<Hash> {
+  const hash = await clients.walletClient.writeContract({ address: contract.address, abi: contract.abi,
+    functionName: 'forgoAllReimbursement', args: [], chain: clients.walletClient.chain, account: clients.walletClient.account! });
   await clients.publicClient.waitForTransactionReceipt({ hash });
   return hash;
 }

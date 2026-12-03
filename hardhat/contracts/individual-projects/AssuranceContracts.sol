@@ -3,7 +3,6 @@ pragma solidity 0.8.33;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {ContractMetadata} from "../utils/ContractMetadata.sol";
@@ -17,395 +16,309 @@ error PriceNotSet();
 error UnsupportedERC1155();
 error InvalidERC1155Address();
 error NoReimbursementAvailable();
-error RetroactiveDonationExceedsOutstandingReimbursement();
 error ForgoAmountExceedsAllowed();
-error NonTransferableReimbursementClaim();
+error PoolClosed();
+error InvalidPool();
+error PaymentLimitExceeded();
+error ClaimWindowStillOpen(uint256 opensAt);
 
-/**
- * @title MultiERC1155AssuranceContract
- * @notice Combines assurance contract with ERC1155 token sales
- * @dev Holds pre-minted ERC1155 tokens of a single, fixed ERC1155 collection
- *      (locked at construction) and sells them at fixed prices.
- *      Tracks total received value to measure funding progress.
- *      Refunds only allowed if project failed.
- *      Implements AssuranceContract, ContractMetadata, and ERC1155PrimaryMarket.
- */
-contract MultiERC1155AssuranceContract is
-    Ownable,
-    ContractMetadata,
-    AssuranceContract,
-    ERC1155PrimaryMarket,
-    ERC20
-{
+/// @notice Recognition receipts and internal, non-transferable face-value reimbursement pools.
+/// @dev Purchases and settlement are O(1) in holder count. See reimbursement-pools.md.
+contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, AssuranceContract, ERC1155PrimaryMarket {
     using SafeERC20 for IERC20;
-
-    /// @notice The single ERC1155 collection this contract sells / refunds.
+    uint256 public constant SCALE = 1e76;
+    uint256 public constant MAX_TOTAL = 2 ** 96;
+    uint256 public constant MAX_POOL_ID = 1;
     address public immutable erc1155Addr;
+    mapping(uint256 => uint256) private _prices;
+    mapping(uint256 => bool) private _priceSet;
+    uint256 private _totalReceivedValue;
 
-    mapping(uint256 => uint256) private _erc1155Prices;
-    mapping(uint256 => bool) private _erc1155PriceIsSet;
-
-    uint256 private _totalReceivedValue = 0;
-
-    // Legacy contribution-basis views retained for indexers and project totals.
-    // The live future claim is exposed by futureReimbursementClaims().
-    uint256 public totalEarlyContributions;
-    uint256 public totalRetroReceived;
-    uint256 public totalReimbursementsWithdrawn;
-    mapping(address => uint256) public earlyContributions;
+    enum PotState { Open, Claimed, Released }
+    PotState public potState;
+    uint256 public pot;
+    uint256 public totalPaid;
+    uint256 public succeededAt;
+    bool public failureRecorded;
+    bool internal acceptanceClosed;
+    uint256[2] public unsoldSupply;
+    uint256[2] public totalShares;
+    uint256[2] public P = [SCALE, SCALE];
+    uint256[2] public owed;
+    uint256[2] public totalWithdrawable;
+    uint256 public donatedSupply;
+    struct Position { uint256 shares; uint256 checkpoint; uint256 remainder; uint256 credited; }
+    mapping(address => Position) public positions;
+    mapping(address => uint256) public pool1Balance;
+    mapping(address => uint256) public donatedBalance;
+    mapping(address => mapping(uint256 => uint256)) public withdrawable;
     mapping(address => uint256) public reimbursementsWithdrawn;
 
-    // Claims are represented as shares so a reimbursement can consume every
-    // holder's claim pro rata without iterating over all holders. Account state
-    // is checkpointed lazily when that account next interacts.
-    uint256 private constant REIMBURSEMENT_PER_SHARE_SCALE = 1e36;
-    uint256 public accumulatedReimbursementPerClaimShare;
-    mapping(address => uint256) private _reimbursementPerShareCheckpoint;
-    mapping(address => uint256) private _withdrawableReimbursements;
+    event SuccessNoted(uint256 succeededAt);
+    event PoolInitialized(uint256 version);
+    event PoolScoutPurchased(address indexed holder, uint256 amount, uint256 shares);
+    event PoolNormalDonation(address indexed holder, uint256 amount);
+    event PoolPurchased(address indexed buyer, uint256 indexed soldPool, uint256 amount, uint256 product);
+    event PoolForgone(address indexed holder, uint256 amount, uint256 sharesBurned, uint256 shares);
+    event PoolSettled(address indexed holder, uint256 indexed poolId, uint256 credit, uint256 remainder);
+    event PoolWithdrawal(address indexed holder, uint256 indexed poolId, address to, uint256 amount);
+    event PoolClaimed(address indexed to, uint256 amount);
+    event PoolReleased();
+    event PoolFailureRecorded();
+    event PoolReceiptRefund(address indexed holder, uint256 scout, uint256 donated);
+    // kind: 0 scout, 1 reimburser, 2 donated.
+    event PoolRedeemed(address indexed holder, uint256 indexed kind, uint256 sharesBurned, uint256 amount);
 
-    event RetroactiveDonationReceived(address indexed donor, uint256 amount);
-    event ReimbursementWithdrawn(address indexed contributor, uint256 amount);
-    event ReimbursementForgone(address indexed contributor, uint256 amount);
-
-    /**
-     * @notice Initializes the multi-ERC1155 assurance contract
-     * @param owner The owner of the contract who can set prices and manage the contract
-     * @param recipient The address that will receive funds if the project succeeds
-     * @param _paymentToken The ERC-20 token used for payments / refunds / withdrawals
-     * @param _erc1155Addr The single ERC1155 collection this contract sells
-     * @param projectMetadataCid The IPFS CID containing project metadata
-     */
-    constructor(
-        address owner,
-        address recipient,
-        address _paymentToken,
-        address _erc1155Addr,
-        string memory projectMetadataCid
-    ) Ownable(owner)
-      AssuranceContract(recipient, _paymentToken)
-      ERC20("Commonality Future Reimbursement Claim", "CFRC") {
-        if (_erc1155Addr == address(0)) revert InvalidERC1155Address();
-        erc1155Addr = _erc1155Addr;
-        // no reason to validate the CID, plus we can't really anyway
-        emit ContractMetadataUpdated(projectMetadataCid);
-    }
-
-    /**
-     * @notice Sets the condition contract for this assurance contract (one-time, owner-only)
-     * @param condition The IAssuranceCondition that determines success/failure
-     */
-    function setCondition(IAssuranceCondition condition) external onlyOwner {
-        _setCondition(condition);
-    }
-
-    /**
-     * @notice Sets prices for ERC1155 token IDs on the configured ERC1155 collection
-     * @dev Prices cannot be modified once set. Only callable by owner.
-     *      Setting a price of 0 is allowed and treated as "set to zero" (the
-     *      separate `_erc1155PriceIsSet` flag prevents later overwrite).
-     * @param ids Array of token IDs to set prices for
-     * @param prices Array of prices corresponding to each token ID
-     */
-    function setPricesERC1155(
-        uint256[] memory ids,
-        uint256[] memory prices
-    ) external onlyOwner {
-        if (ids.length != prices.length) revert ArrayLengthMismatch();
-        for (uint256 i = 0; i < ids.length; i++) {
-            uint256 id = ids[i];
-            if (_erc1155PriceIsSet[id]) revert PriceAlreadySet();
-            _erc1155Prices[id] = prices[i];
-            _erc1155PriceIsSet[id] = true;
-            emit ERC1155Offered(erc1155Addr, id, prices[i]);
-        }
-    }
-
-    /**
-     * @notice Returns the current funding progress
-     */
-    function getAssuranceContractProgress()
-        public
-        view
-        override
-        returns (uint256)
+    constructor(address owner, address recipient, address token, address receipts, string memory metadata)
+        Ownable(owner) AssuranceContract(recipient, token)
     {
-        return _totalReceivedValue;
+        if (receipts == address(0)) revert InvalidERC1155Address();
+        erc1155Addr = receipts;
+        emit ContractMetadataUpdated(metadata);
+        emit PoolInitialized(2);
     }
-
-    /**
-     * @notice Returns the price for a specific ERC1155 token
-     * @dev Reverts if `_erc1155Addr` is not the configured collection or if no
-     *      price has been set for `id`.
-     */
-    function erc1155Price(
-        address _erc1155Addr,
-        uint256 id
-    ) internal view override returns (uint256) {
-        if (_erc1155Addr != erc1155Addr) revert UnsupportedERC1155();
-        if (!_erc1155PriceIsSet[id]) revert PriceNotSet();
-        return _erc1155Prices[id];
+    function reimbursementAccountingVersion() external pure returns (uint256) { return 2; }
+    function hasSucceeded() external view returns (bool) { return !failureRecorded && _hasSucceeded(); }
+    function hasFailed() public view returns (bool) {
+        return failureRecorded || (succeededAt == 0 && address(_condition) != address(0) && _condition.hasFailed());
     }
-
-    function getTotalReceivedValue() internal view override returns (uint256) {
-        return _totalReceivedValue;
-    }
-
-    function outstandingReimbursementTotal() public view returns (uint256) {
-        return totalEarlyContributions - totalRetroReceived;
-    }
-
-    function reimbursableAmount(address contributor) public view returns (uint256) {
-        return withdrawableReimbursements(contributor);
-    }
-
-    /** @notice The caller's remaining, not-yet-earned at-cost claim. */
-    function futureReimbursementClaims(address contributor) public view returns (uint256) {
-        uint256 totalShares = totalSupply();
-        if (totalShares == 0) return 0;
-        return Math.mulDiv(
-            balanceOf(contributor),
-            outstandingReimbursementTotal(),
-            totalShares
-        );
-    }
-
-    /** @notice Reimbursement already earned by an account and available to withdraw. */
-    function withdrawableReimbursements(address contributor) public view returns (uint256) {
-        uint256 newlyEarned = Math.mulDiv(
-            balanceOf(contributor),
-            accumulatedReimbursementPerClaimShare - _reimbursementPerShareCheckpoint[contributor],
-            REIMBURSEMENT_PER_SHARE_SCALE
-        );
-        return _withdrawableReimbursements[contributor] + newlyEarned;
-    }
-
-    /**
-     * @dev `nonReentrant` here (and on {withdrawReimbursement} and
-     *      {forgoReimbursement}) is cross-function protection, not self-
-     *      protection. The concrete surface it was added for is gone —
-     *      {donateNormallyERC1155} no longer records a contribution basis it
-     *      then has to take back, so the ERC1155 mint callback no longer
-     *      observes a basis mid-correction. These modifiers are the second
-     *      layer: any future path that mutates reimbursement state after an
-     *      external call is contained by default rather than relying on
-     *      whoever writes it to notice.
-     */
-    function donateRetroactive(uint256 amount) external nonReentrant {
-        requireAssuranceContractHasSucceeded();
-        if (amount > outstandingReimbursementTotal()) revert RetroactiveDonationExceedsOutstandingReimbursement();
-        if (amount == 0 || totalSupply() == 0) {
-            revert RetroactiveDonationExceedsOutstandingReimbursement();
-        }
-        accumulatedReimbursementPerClaimShare += Math.mulDiv(
-            amount,
-            REIMBURSEMENT_PER_SHARE_SCALE,
-            totalSupply()
-        );
-        totalRetroReceived += amount;
-        IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), amount);
-        emit RetroactiveDonationReceived(msg.sender, amount);
-    }
-
-    function withdrawReimbursement() external nonReentrant {
-        _withdrawReimbursement(msg.sender, reimbursableAmount(msg.sender));
-    }
-
-    /**
-     * @notice Withdraw part of the caller's available reimbursement to a chosen recipient.
-     * @dev The reimbursement claim always remains attributed to `msg.sender`; choosing a
-     *      recipient cannot transfer or enlarge it. This lets custody contracts return
-     *      reimbursement to the same internal account that funded the contribution.
-     */
-    function withdrawReimbursementTo(address recipientAddress, uint256 amount) external nonReentrant {
-        if (recipientAddress == address(0) || amount > reimbursableAmount(msg.sender)) {
-            revert NoReimbursementAvailable();
-        }
-        _withdrawReimbursement(recipientAddress, amount);
-    }
-
-    function _withdrawReimbursement(address recipientAddress, uint256 amount) internal {
-        _checkpointReimbursement(msg.sender);
-        if (amount == 0 || amount > _withdrawableReimbursements[msg.sender]) {
-            revert NoReimbursementAvailable();
-        }
-        _withdrawableReimbursements[msg.sender] -= amount;
-        reimbursementsWithdrawn[msg.sender] += amount;
-        totalReimbursementsWithdrawn += amount;
-        IERC20(paymentToken).safeTransfer(recipientAddress, amount);
-        emit ReimbursementWithdrawn(msg.sender, amount);
-    }
-
-    /**
-     * @notice Permanently give up part (or all) of your reimbursement claim,
-     *         turning that portion of your early contribution into a pure,
-     *         non-recoverable donation to the project.
-     * @dev Reimbursement already earned is checkpointed first and remains
-     *      withdrawable by this contributor. Only claim shares representing the
-     *      requested amount of future reimbursement are burned. The global
-     *      contribution basis falls by the same amount, preserving the at-cost
-     *      cap without reallocating previously earned money.
-     *
-     *      This is the after-the-fact route. To contribute without ever taking
-     *      a claim in the first place, see {donateNormallyERC1155}, which
-     *      reaches the same end state without routing through here.
-     */
-    function forgoReimbursement(uint256 amount) external nonReentrant {
-        _forgoReimbursement(msg.sender, amount);
-    }
-
-    /**
-     * @notice Contribute without acquiring a reimbursement claim, while keeping
-     *         the recognition receipt.
-     * @dev Buys with the contribution basis never recorded, rather than
-     *      recording it and forgoing it back. The two are equivalent in their
-     *      end state — `T` is unchanged either way, and the emitted event
-     *      stream (`ERC1155Bought` then `ReimbursementForgone` for the same
-     *      value) is identical, so indexers cannot tell them apart — but only
-     *      this one keeps the ERC1155 mint callback from observing a
-     *      momentarily inflated basis, which was a cross-function reentrancy
-     *      surface. The claim belongs to `buyer`, even when another address
-     *      pays on their behalf.
-     *
-     *      `ReimbursementForgone` is emitted here rather than by
-     *      {_forgoReimbursement}: from outside, the buyer did give up the claim
-     *      their purchase would otherwise have earned.
-     *
-     *      Slither's `reentrancy-no-eth` detector flags this intermittently: it
-     *      sees the `_buyERC1155` external call preceding state writes, but does
-     *      not model `nonReentrant` through the modifier, and the basis this
-     *      function never records is precisely the cross-function surface the
-     *      detector is worried about. Suppressed rather than allowlisted so the
-     *      reasoning sits next to the code; re-examine if the guard or the
-     *      never-record property here ever changes.
-     */
-    // slither-disable-next-line reentrancy-no-eth
-    function donateNormallyERC1155(
-        address buyer,
-        address _erc1155Addr,
-        uint256[] calldata ids,
-        uint256[] calldata counts,
-        bytes calldata data
-    ) external nonReentrant {
-        uint256 amount = _buyERC1155(buyer, _erc1155Addr, ids, counts, data, false);
-        // Preserves the zero-amount rejection that the forgo path used to give.
-        if (amount == 0) revert ForgoAmountExceedsAllowed();
-        emit ReimbursementForgone(buyer, amount);
-    }
-
-    function _forgoReimbursement(address contributorAddress, uint256 amount) internal {
-        _checkpointReimbursement(contributorAddress);
-        uint256 claim = futureReimbursementClaims(contributorAddress);
-        if (amount == 0 || amount > claim) {
-            revert ForgoAmountExceedsAllowed();
-        }
-
-        uint256 holderShares = balanceOf(contributorAddress);
-        uint256 sharesToBurn = amount == claim
-            ? holderShares
-            : Math.mulDiv(
-                amount,
-                totalSupply(),
-                outstandingReimbursementTotal(),
-                Math.Rounding.Ceil
-            );
-        if (sharesToBurn > holderShares) revert ForgoAmountExceedsAllowed();
-        _burn(contributorAddress, sharesToBurn);
-        earlyContributions[contributorAddress] -= amount;
-        totalEarlyContributions -= amount;
-        emit ReimbursementForgone(contributorAddress, amount);
-    }
-
-    function recordPrimaryPurchase(address buyer, uint256 value) internal override {
-        _checkpointReimbursement(buyer);
-        uint256 outstanding = outstandingReimbursementTotal();
-        uint256 newShares = totalSupply() == 0 || outstanding == 0
-            ? value
-            : Math.mulDiv(
-                value,
-                totalSupply(),
-                outstanding,
-                Math.Rounding.Ceil
-            );
-        _mint(buyer, newShares);
-        earlyContributions[buyer] += value;
-        totalEarlyContributions += value;
-    }
-
-    function recordPrimaryRefund(address holder, uint256 value) internal override {
-        // A contributor may have already forgone part of their reimbursement
-        // basis (see {forgoReimbursement}), so their tracked contribution can be
-        // smaller than the token value being refunded. Refund-on-failure is a
-        // token-backed right independent of the reimbursement basis, so clamp
-        // rather than underflow. (Refunds and retro reimbursement never coexist:
-        // refunds require failure, donateRetroactive requires success.)
-        uint256 tracked = earlyContributions[holder];
-        uint256 reduction = value < tracked ? value : tracked;
-        if (reduction > 0) _forgoReimbursement(holder, reduction);
-    }
-
-    function _checkpointReimbursement(address contributor) internal {
-        uint256 checkpoint = _reimbursementPerShareCheckpoint[contributor];
-        uint256 current = accumulatedReimbursementPerClaimShare;
-        if (current != checkpoint) {
-            _withdrawableReimbursements[contributor] += Math.mulDiv(
-                balanceOf(contributor),
-                current - checkpoint,
-                REIMBURSEMENT_PER_SHARE_SCALE
-            );
-            _reimbursementPerShareCheckpoint[contributor] = current;
+    function unclaimedProceedsWindow() public view virtual returns (uint256) { return 365 days; }
+    function setCondition(IAssuranceCondition condition) external onlyOwner { _setCondition(condition); }
+    function setPricesERC1155(uint256[] memory ids, uint256[] memory prices) external onlyOwner {
+        if (ids.length != prices.length) revert ArrayLengthMismatch();
+        for (uint256 i; i < ids.length; ++i) {
+            if (_priceSet[ids[i]]) revert PriceAlreadySet();
+            _priceSet[ids[i]] = true;
+            _prices[ids[i]] = prices[i];
+            emit ERC1155Offered(erc1155Addr, ids[i], prices[i]);
         }
     }
-
-    /** @notice ERC-20 claim-share balance, named for reimbursement-domain callers. */
-    function futureReimbursementClaimShares(address contributor) external view returns (uint256) {
-        return balanceOf(contributor);
+    function erc1155Price(address token, uint256 id) internal view override returns (uint256) {
+        if (token != erc1155Addr) revert UnsupportedERC1155();
+        if (!_priceSet[id]) revert PriceNotSet();
+        return _prices[id];
     }
-
-    function totalFutureReimbursementClaimShares() external view returns (uint256) {
-        return totalSupply();
-    }
-
-    /**
-     * @dev Checkpointing is deliberately transfer-ready, but holder-to-holder
-     *      movement remains prohibited by the accepted reimbursement-only legal
-     *      posture. Removing the revert requires a separate legal/product decision.
-     */
-    function _update(address from, address to, uint256 value) internal override {
-        if (from != address(0)) _checkpointReimbursement(from);
-        if (to != address(0) && to != from) _checkpointReimbursement(to);
-        if (from != address(0) && to != address(0)) {
-            revert NonTransferableReimbursementClaim();
-        }
-        super._update(from, to, value);
-    }
-
+    function getAssuranceContractProgress() public view override returns (uint256) { return _totalReceivedValue; }
+    function getTotalReceivedValue() internal view override returns (uint256) { return _totalReceivedValue; }
+    function setTotalReceivedValue(uint256 value) internal override { _totalReceivedValue = value; }
+    function settlementToken() internal view override returns (address) { return paymentToken; }
     function withdrawableRecipientBalance() internal view override returns (uint256) {
-        uint256 balance = IERC20(paymentToken).balanceOf(address(this));
-        uint256 reservedReimbursements = totalRetroReceived - totalReimbursementsWithdrawn;
-        return balance > reservedReimbursements ? balance - reservedReimbursements : 0;
+        return effectivePotState() == PotState.Open && !failureRecorded ? pot : 0;
     }
-
-    function settlementToken() internal view override returns (address) {
-        return paymentToken;
+    function effectivePotState() public view returns (PotState) {
+        if (potState == PotState.Open && succeededAt != 0 && block.timestamp >= succeededAt + unclaimedProceedsWindow()) return PotState.Released;
+        return potState;
     }
-
-    function setTotalReceivedValue(uint256 value) internal override {
-        _totalReceivedValue = value;
-    }
-
-    /**
-     * @inheritdoc ERC1155PrimaryMarket
-     * @dev Buying is disabled once the assurance contract has failed
-     */
-    function requireBuyingAllowed() internal view virtual override {
+    function _requireNotFailed() internal view {
+        if (failureRecorded) revert PoolClosed();
         requireAssuranceContractHasNotFailed();
     }
-
-    /**
-     * @notice Checks if refunds are allowed
-     * @dev Refunds are only allowed if the assurance contract has failed
-     */
-    function requireRefundsAllowed() internal view virtual override {
-        requireAssuranceContractHasFailed();
+    function _requireUnreleased() internal view {
+        if (effectivePotState() == PotState.Released) revert PoolClosed();
+        _requireNotFailed();
+    }
+    function requireBuyingAllowed() internal view virtual override {
+        _requireUnreleased();
+        if (potState != PotState.Open || acceptanceClosed || _hasSucceeded()) revert PoolClosed();
+    }
+    function requireNormalBuyingAllowed() internal view override {
+        _requireUnreleased();
+        if (potState != PotState.Open || acceptanceClosed) revert PoolClosed();
+    }
+    function requireRefundsAllowed() internal view override {
+        if (!failureRecorded) requireAssuranceContractHasFailed();
+    }
+    function _receive(uint256 amount) internal {
+        if (amount > MAX_TOTAL - totalPaid) revert PaymentLimitExceeded();
+        totalPaid += amount;
+    }
+    function recordPrimaryPurchase(address buyer, uint256 value) internal override {
+        _receive(value);
+        _settle(buyer, 0);
+        positions[buyer].shares += value;
+        totalShares[0] += value;
+        unsoldSupply[0] += value;
+        pot += value;
+        emit PoolScoutPurchased(buyer, value, positions[buyer].shares);
+    }
+    function recordNormalPurchase(address buyer, uint256 value) internal override {
+        _receive(value);
+        donatedBalance[buyer] += value;
+        donatedSupply += value;
+        pot += value;
+        emit PoolNormalDonation(buyer, value);
+    }
+    function donateNormallyERC1155(address buyer, address token, uint256[] calldata ids, uint256[] calldata counts, bytes calldata data) external nonReentrant {
+        if (_buyERC1155(buyer, token, ids, counts, data, false) == 0) revert ForgoAmountExceedsAllowed();
+    }
+    function recordPrimaryRefund(address holder, uint256 value) internal override {
+        _recordFailure();
+        _settle(holder, 0);
+        uint256 scout = Math.min(value, positions[holder].shares);
+        positions[holder].shares -= scout;
+        totalShares[0] -= scout;
+        unsoldSupply[0] -= scout;
+        uint256 donated = value - scout;
+        donatedBalance[holder] -= donated;
+        donatedSupply -= donated;
+        pot -= value;
+        emit PoolReceiptRefund(holder, scout, donated);
+    }
+    function noteFailure() external nonReentrant {
+        if (!failureRecorded) requireAssuranceContractHasFailed();
+        _recordFailure();
+    }
+    function _recordFailure() internal {
+        if (succeededAt != 0) revert PoolClosed();
+        if (!failureRecorded) { failureRecorded = true; acceptanceClosed = true; emit PoolFailureRecorded(); }
+    }
+    function noteSuccess() public nonReentrant { _noteSuccess(); }
+    function _noteSuccess() internal {
+        _requireNotFailed();
+        if (succeededAt == 0) {
+            requireAssuranceContractHasSucceeded();
+            succeededAt = block.timestamp;
+            emit SuccessNoted(succeededAt);
+        }
+    }
+    function unsold(address holder, uint256 poolId) public view returns (uint256) {
+        if (poolId > MAX_POOL_ID) revert InvalidPool();
+        return poolId == 0 ? Math.mulDiv(positions[holder].shares, P[0], SCALE) : pool1Balance[holder];
+    }
+    function _pending(address holder) internal view returns (uint256 credit, uint256 remainder) {
+        Position storage h = positions[holder];
+        // Empty positions have no checkpoint yet. A settled full-buyout checkpoint
+        // may legitimately be zero, so zero must never be treated as SCALE.
+        if (h.shares == 0) return (0, h.remainder);
+        uint256 delta = h.checkpoint - P[0];
+        // mulDiv/mulmod keep the full product without a uint256 intermediate.
+        // Both addends are below SCALE; their sum fits even at SCALE = 1e76.
+        uint256 carry = h.remainder + mulmod(h.shares, delta, SCALE);
+        credit = Math.mulDiv(h.shares, delta, SCALE) + carry / SCALE;
+        remainder = carry % SCALE;
+    }
+    function withdrawableReimbursements(address holder) public view returns (uint256) {
+        (uint256 pending,) = _pending(holder);
+        return withdrawable[holder][0] + pending;
+    }
+    function reimbursableAmount(address holder) external view returns (uint256) { return withdrawableReimbursements(holder); }
+    function futureReimbursementClaims(address holder) external view returns (uint256) {
+        return effectivePotState() == PotState.Released || hasFailed() ? 0 : unsold(holder, 0);
+    }
+    /// @notice Available future reimbursement; unsoldSupply retains the raw audit budget.
+    function outstandingReimbursementTotal() external view returns (uint256) {
+        if (hasFailed() || effectivePotState() == PotState.Released || totalShares[0] == 0 || P[0] == 0) return 0;
+        return unsoldSupply[0];
+    }
+    function _settle(address holder, uint256 poolId) internal {
+        if (poolId > MAX_POOL_ID) revert InvalidPool();
+        if (poolId != 0) return;
+        (uint256 credit, uint256 remainder) = _pending(holder);
+        Position storage h = positions[holder];
+        h.checkpoint = P[0]; h.remainder = remainder; h.credited += credit;
+        owed[0] -= credit; totalWithdrawable[0] += credit; withdrawable[holder][0] += credit;
+        emit PoolSettled(holder, 0, credit, remainder);
+    }
+    function reimburse(address buyer, uint256 poolId, uint256 maximum, bool requirePotOpen) external nonReentrant returns (uint256 allocated) {
+        if (buyer == address(0)) revert ZeroAddress();
+        if (poolId == 0 || poolId > MAX_POOL_ID) revert InvalidPool();
+        _noteSuccess(); _requireUnreleased();
+        if (requirePotOpen && potState != PotState.Open) revert PoolClosed();
+        uint256 soldPool = poolId - 1;
+        uint256 supply = unsoldSupply[soldPool];
+        if (maximum == 0 || supply == 0 || totalShares[soldPool] == 0 || P[soldPool] == 0) revert NoReimbursementAvailable();
+        allocated = Math.min(maximum, supply);
+        _receive(allocated);
+        // Round remaining exposure up, delaying credit rather than promising
+        // unfunded cash. Exact buyout must set the product to zero explicitly.
+        P[soldPool] = allocated == supply ? 0 : Math.mulDiv(P[soldPool], supply - allocated, supply, Math.Rounding.Ceil);
+        unsoldSupply[soldPool] -= allocated; owed[soldPool] += allocated; pool1Balance[buyer] += allocated;
+        unsoldSupply[poolId] += allocated;
+        emit PoolPurchased(buyer, soldPool, allocated, P[soldPool]);
+        IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), allocated);
+    }
+    function forgoReimbursement(uint256 amount) external nonReentrant { _forgo(msg.sender, amount, false); }
+    function forgoAllReimbursement() external nonReentrant { _forgo(msg.sender, 0, true); }
+    function _forgo(address holder, uint256 amount, bool all) internal {
+        _requireUnreleased(); _settle(holder, 0);
+        uint256 available = unsold(holder, 0);
+        if (!all && (amount == 0 || amount > available)) revert ForgoAmountExceedsAllowed();
+        if (all) amount = available;
+        Position storage h = positions[holder];
+        // Full forgo also burns sub-unit exposure, including when available is
+        // zero. Already-earned fractional cash is deliberately left untouched.
+        uint256 burned = all ? h.shares : Math.mulDiv(amount, SCALE, P[0], Math.Rounding.Ceil);
+        h.shares -= burned; totalShares[0] -= burned; unsoldSupply[0] -= amount;
+        donatedBalance[holder] += amount; donatedSupply += amount;
+        emit PoolForgone(holder, amount, burned, h.shares);
+    }
+    function withdrawReimbursement() external nonReentrant {
+        _settle(msg.sender, 0); _withdrawPool(msg.sender, 0, msg.sender, withdrawable[msg.sender][0]);
+    }
+    function withdrawReimbursementTo(address to, uint256 amount) external nonReentrant {
+        _settle(msg.sender, 0); _withdrawPool(msg.sender, 0, to, amount);
+    }
+    function withdrawPool(uint256 poolId) external nonReentrant {
+        _settle(msg.sender, poolId); _withdrawPool(msg.sender, poolId, msg.sender, withdrawable[msg.sender][poolId]);
+    }
+    function _withdrawPool(address holder, uint256 poolId, address to, uint256 amount) internal {
+        if (to == address(0) || amount == 0 || amount > withdrawable[holder][poolId]) revert NoReimbursementAvailable();
+        withdrawable[holder][poolId] -= amount; totalWithdrawable[poolId] -= amount; reimbursementsWithdrawn[holder] += amount;
+        emit PoolWithdrawal(holder, poolId, to, amount);
+        IERC20(paymentToken).safeTransfer(to, amount);
+    }
+    function claim() external virtual nonReentrant { _authorizeDirect(); _claim(_recipient); }
+    function withdraw() external virtual override nonReentrant { _authorizeDirect(); _claim(_recipient); }
+    function _authorizeDirect() internal view { if (msg.sender != _recipient) revert OnlyRecipientCanWithdraw(); }
+    function _claim(address to) internal {
+        _noteSuccess();
+        if (effectivePotState() != PotState.Open) revert PoolClosed();
+        potState = PotState.Claimed; acceptanceClosed = true;
+        uint256 amount = pot; pot = 0;
+        emit PoolClaimed(to, amount);
+        IERC20(paymentToken).safeTransfer(to, amount);
+    }
+    function refuse() external virtual nonReentrant { _authorizeDirect(); _refuse(); }
+    function _refuse() internal {
+        if (potState != PotState.Open || failureRecorded) revert PoolClosed();
+        acceptanceClosed = true;
+        if (_hasSucceeded()) { _noteSuccess(); _release(); } else { _recordFailure(); }
+    }
+    function releaseExpired() public nonReentrant { _releaseExpired(); }
+    function _releaseExpired() internal {
+        if (potState == PotState.Released) return;
+        // Recorded success is authoritative; do not consult a mutable condition
+        // again or require recipient authorization to release an expired pot.
+        if (effectivePotState() != PotState.Released) revert ClaimWindowStillOpen(succeededAt + unclaimedProceedsWindow());
+        _release();
+    }
+    function _release() internal { potState = PotState.Released; acceptanceClosed = true; emit PoolReleased(); }
+    function redeemPools() external nonReentrant { _redeemAll(msg.sender); }
+    function reclaimUnclaimedShare() external nonReentrant { _redeemAll(msg.sender); }
+    function _redeemAll(address holder) internal {
+        _releaseExpired(); _settle(holder, 0);
+        uint256 amount = _burnScout(holder, positions[holder].shares);
+        uint256 reimburser = pool1Balance[holder]; uint256 donated = donatedBalance[holder];
+        pool1Balance[holder] = 0; donatedBalance[holder] = 0; donatedSupply -= donated;
+        unsoldSupply[1] -= reimburser;
+        emit PoolRedeemed(holder, 1, reimburser, reimburser);
+        emit PoolRedeemed(holder, 2, donated, donated);
+        _payRedemption(holder, amount + reimburser + donated);
+    }
+    /// @notice Custody exit for original-unit shares; earned cash remains withdrawable.
+    function redeemPoolSharesTo(address to, uint256 shares) external nonReentrant returns (uint256 amount) {
+        if (to == address(0)) revert ZeroAddress();
+        _releaseExpired(); _settle(msg.sender, 0);
+        amount = _burnScout(msg.sender, shares); _payRedemption(to, amount);
+    }
+    function _burnScout(address holder, uint256 shares) internal returns (uint256 amount) {
+        amount = Math.mulDiv(shares, P[0], SCALE);
+        positions[holder].shares -= shares; totalShares[0] -= shares;
+        // Release has stopped sales permanently; U remains an audit sale budget.
+        emit PoolRedeemed(holder, 0, shares, amount);
+    }
+    function _payRedemption(address to, uint256 amount) internal {
+        amount = Math.min(amount, pot); pot -= amount;
+        IERC20(paymentToken).safeTransfer(to, amount);
     }
 }

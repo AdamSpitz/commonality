@@ -101,7 +101,7 @@ async function main() {
   }
   if (args[0] === "--list") {
     const rows = await listLlmChecks();
-    console.log(`${rows.length} LLM-cost checks (review/meta leaves are manual; root rolls up without a model unless ALLOW_LLM=1):\n`);
+    console.log(`${rows.length} LLM-cost checks (review/meta leaves are manual and do not auto-run):\n`);
     const idWidth = Math.max(...rows.map((row) => row.id.length));
     for (const row of rows) {
       console.log(`${row.id.padEnd(idWidth)}  ${row.trigger.padEnd(14)}  ${row.description.slice(0, 90)}`);

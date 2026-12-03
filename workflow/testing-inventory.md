@@ -46,7 +46,7 @@ Use `npm run verifier:tree`, `npm run verifier:report`, and `verifier/PLAN.md` w
 
 ## What is already notably covered
 
-- Contract-level accounting and boundary behavior is better covered than most UI workflows.
+- Contract-level accounting and boundary behavior is better covered than most UI workflows. `security.contract-invariants` includes a seeded conservation fuzz. `review.security.contract-audit` is the spec-aware LLM audit (manual). `review.security.contract-intent` infers author intent from the contracts alone and must not read the specs. `testnet.bytecode-match` compares deployed runtime bytecode to this tree. Slither is pinned and must agree across two runs.
 - SDK folding/idempotency and malformed event-cache handling have explicit tests/checks.
 - UI has broad component/page coverage and a smaller number of Playwright journeys.
 - Domain link/route smoke coverage exists, including deployable artifact/deep-link checks.

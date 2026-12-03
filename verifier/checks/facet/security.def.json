@@ -1,6 +1,6 @@
 {
   "id": "facet.security",
-  "description": "Is the system secure? Covers contract tests, invariants, review attestations, static analysis, dependencies, trust boundaries, and deployed contracts.",
+  "description": "Is the system secure? Covers contract tests, invariants, a spec-aware LLM audit, a code-only intent audit, review attestations, static analysis, dependencies, trust boundaries, deployed bytecode, and deployed contracts.",
   "trigger": {
     "type": "onInputChange",
     "debounceMinutes": 1
@@ -23,6 +23,21 @@
       "kind": "check",
       "id": "review.security.contracts",
       "role": "manual-attestation"
+    },
+    {
+      "kind": "check",
+      "id": "review.security.contract-audit",
+      "role": "llm-audit"
+    },
+    {
+      "kind": "check",
+      "id": "review.security.contract-intent",
+      "role": "llm-audit"
+    },
+    {
+      "kind": "check",
+      "id": "testnet.bytecode-match",
+      "role": "deployed-bytecode"
     },
     {
       "kind": "check",
@@ -78,5 +93,7 @@
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

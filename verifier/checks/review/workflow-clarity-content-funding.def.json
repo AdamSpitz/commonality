@@ -47,5 +47,7 @@
   "timeoutMs": 630000,
   "display": {
     "preferredArtifact": "report.md"
-  }
+  },
+  "subsystem": "content-funding",
+  "briefing": "founder"
 }

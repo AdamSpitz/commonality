@@ -14,24 +14,20 @@ anyone (creator, Commonality, or believers in the project), dog-fooding the dona
 promotes what an earlier draft called the "deferred end-state (B2)" to *the plan*. We're doing it
 now while we're testnet-only with no users, so the contract isn't frozen.
 
-## Terminology: creator vs. runner
+## Terminology: who is who on a project
 
-`ProjectFactory.createERC1155AndMarketplaceAndAssuranceContract(...)` emits
-`ProjectCreated(creator, token, assuranceContract, marketplace, condition)` where **`creator` is
-`msg.sender` — the account that deployed the project**, not a separately-specified field. The
-deployer *separately* passes `owner` (who receives ownership of the assurance contract) and
-`recipient` (who receives the funds on success); both can be different accounts.
+These four roles are different people unless the caller chooses to pass the same address twice.
+Do not call the gas-tank key a creator, and do not use runner.
 
-So throughout this doc:
+- **Deployer** = `msg.sender` on the factory. `ProjectCreated` indexes this account. The gas tank
+  is keyed to the deployer, because that account just paid gas and can transact.
+- **Project owner** = `owner`, the assurance contract's Ownable admin after creation. Not the
+  payout address, and not the gas-tank key.
+- **Recipient** = the wallet paid on success when there is no beneficiary id.
+- **Beneficiary** = an identity id. Success pays that identity's current controller, not
+  `recipient`.
 
-- **creator** = the deploying account (`ProjectCreated.creator` = `msg.sender`). This is the account
-  a gas tank is keyed to. It is by definition gas-capable (it just sent a deploy tx).
-- **runner / beneficiary** = the `owner` / `recipient` the deployer designates — possibly a
-  non-technical person the project is *for*. A tech-savvy creator can deploy and fund a tank on a
-  runner's behalf.
-
-This is why gas tanks and enrollment key off the **creator/deployer**, never the runner: the
-deployer can always transact, the runner may not be able to.
+A deployer may create a project for someone else. That does not enroll the project owner's tank.
 
 ## Decisions
 
@@ -227,19 +223,19 @@ per-wallet anomalies (repeated failures, wallets hitting caps).
 
 ## Implementation status
 
-As of 2026-06-14, the provider-independent `CreatorGasTank` foundation has been implemented as a
+As of 2026-06-14, the provider-independent `DeployerGasTank` foundation has been implemented as a
 Hardhat contract spike:
 
-- Contract: [`hardhat/contracts/sponsored-gas/CreatorGasTank.sol`](/hardhat/contracts/sponsored-gas/CreatorGasTank.sol)
+- Contract: [`hardhat/contracts/sponsored-gas/DeployerGasTank.sol`](/hardhat/contracts/sponsored-gas/DeployerGasTank.sol)
 - Test harness: [`hardhat/contracts/test/MockEntryPoint.sol`](/hardhat/contracts/test/MockEntryPoint.sol)
-- Tests: [`hardhat/test/CreatorGasTank.test.js`](/hardhat/test/CreatorGasTank.test.js)
+- Tests: [`hardhat/test/DeployerGasTank.test.js`](/hardhat/test/DeployerGasTank.test.js)
 - Dependency added: `@account-abstraction/contracts` EntryPoint v0.7 interfaces/base paymaster.
 
 Implemented and tested:
 
 - per-creator `tankBalance` accounting;
 - anyone-can-fund `fundTank(creator)` with ETH forwarded into the shared EntryPoint deposit;
-- creator self-enrollment via `enroll(project)`;
+- creator self-enrollment via `enroll(project)`, owner replacement of a squat, and factory `enrollFor` during creation;
 - configurable per-wallet sponsored-wei cap/window;
 - validation against enrolled project + tank balance + wallet cap;
 - configurable minimum contribution floor for sponsored `buyERC1155` calls;
@@ -247,7 +243,7 @@ Implemented and tested:
 - SimpleAccount, Coinbase Smart Wallet / Base Account (`executeBatch((address,uint256,bytes)[])`), and Kernel calldata decoding for `execute` and `executeBatch`;
 - sponsorship allowlist for `buyERC1155`, `refundERC1155`, settlement-token `approve(project, amount)`,
   and ERC-1155 `setApprovalForAll(project, true)`;
-- incremental deployment-script wiring for `CreatorGasTank` and local mock EntryPoint deployment;
+- incremental deployment-script wiring for `DeployerGasTank` and local mock EntryPoint deployment;
 - guarded verifier check for deployed sponsored-gas paymaster/EntryPoint config and bytecode.
 
 Not done yet / not production-ready:
@@ -264,12 +260,12 @@ Not done yet / not production-ready:
   [workflow/sponsored-gas-live-trace.md](/workflow/sponsored-gas-live-trace.md).
 - **Mainnet cap tuning.** Placeholder configurable caps exist, but production values still need real
   UserOp overhead measurements.
-- **Deployment/wiring.** The incremental deployment script can deploy `CreatorGasTank`, optionally
+- **Deployment/wiring.** The incremental deployment script can deploy `DeployerGasTank`, optionally
   deploy `GasTankFunder` once WETH/router env is provided, and write paymaster/funder config to env
-  files. `CreatorGasTank` is deployed on Base Sepolia and a guarded verifier check verifies the
+  files. `DeployerGasTank` is deployed on Base Sepolia and a guarded verifier check verifies the
   configured paymaster and EntryPoint bytecode/read-only config. The platform API now exposes an
   ERC-7677-compatible `/sponsored-gas/paymaster` endpoint for Privy/Pimlico. It infers the sponsored
-  project and returns the custom `CreatorGasTank` with that project as `paymasterData`. On 2026-07-31
+  project and returns the custom `DeployerGasTank` with that project as `paymasterData`. On 2026-07-31
   the endpoint source was extended to validate Kernel v3 atomic batches, including approval + primary
   action agreement. That endpoint is live, the UI/SDK batches first-time approval + contribution and
   approval + refund (`cef4af18`), LazyGiving testnet UI was republished 2026-08-13, and a Base Sepolia
@@ -283,25 +279,26 @@ Not done yet / not production-ready:
 
 ## Contracts to write / finish
 
-### `CreatorGasTank` (EIP-4337 paymaster)
+### `DeployerGasTank` (EIP-4337 paymaster)
 
-- One ETH deposit at the EntryPoint (all tanks share it physically; per-creator split is internal
+- One ETH deposit at the EntryPoint (all tanks share it physically; per-deployer split is internal
   accounting).
-- `tankBalance[creator]` and `creatorOf[project]` (enrollment) — both in the paymaster's **own
+- `tankBalance[deployer]` and `deployerOf[project]` (enrollment) — both in the paymaster's **own
   storage**, so reads stay within ERC-7562 validation storage rules.
-- `fundTank(creator) payable` — anyone deposits ETH; forwards to the EntryPoint deposit, credits
-  `tankBalance[creator]`.
-- `enroll(project)` — registers a project to the calling creator's tank, i.e.
-  `creatorOf[project] = msg.sender`. **Creator-only (self-enrollment).** Because the gas tank is
-  keyed to the deployer (see Terminology) and the deployer is always gas-capable, requiring the
-  creator to call `enroll` does *not* push a gas step onto a non-technical runner — it lands on the
-  same technical account that deployed the project. Self-enrollment is also spoofing-proof: a caller
-  can only bind a project to their *own* tank, so no one can point someone else's project at a rival
-  tank to drain it.
-  - Optional convenience (deferred): a keeper that mirrors `ProjectCreated(creator, project, ...)`
-    into the paymaster's storage so enrollment is automatic. Safe because the event's `creator` is
-    authoritative, but it adds a trusted off-chain liveness dependency; not needed for v1 since
-    self-enrollment is cheap and the deployer is already transacting.
+- `fundTank(deployer) payable` — anyone deposits ETH; forwards to the EntryPoint deposit, credits
+  `tankBalance[deployer]`.
+- `enroll(project)` — manual binding. The first caller binds the project to their own tank. The
+  project owner may later replace that binding with themselves. A non-owner cannot. Binding still
+  cannot debit another deployer's balance.
+- `enrollFor(deployer, project)` — creation-time binding. Only an authorized project factory may
+  call it. It does not require the deployer to own the project. It overwrites a squat, including one
+  placed on a predicted CREATE address before the creation transaction. `ProjectFactory` and
+  `CreatorAssuranceContractFactory` call it with `msg.sender` in the same transaction as deployment.
+  The tank owner authorizes those factories, and each factory owner points `deployerGasTank` at the
+  vault. A zero tank address skips the call so unwired factories still create projects.
+  - Optional convenience (deferred): a keeper that mirrors `ProjectCreated` into the paymaster's
+    storage so enrollment is automatic. Not needed for v1, because creation already enrolls the
+    deployer.
 - `validatePaymasterUserOp`: read the project address from `paymasterAndData`, verify the UserOp
   callData targets that project's `buy`/`refundERC1155`, verify enrollment + tank balance + caps —
   all from own storage + calldata (no external-contract storage reads at validation time).
@@ -309,7 +306,7 @@ Not done yet / not production-ready:
     account's* `execute`/`executeBatch`, with the real `buyERC1155`/`refundERC1155` call wrapped
     inside. The paymaster must decode that wrapper to extract the inner target + selector, and the
     wrapper encoding is account-implementation-specific. **For v1 we standardize on Kernel**, the
-    Privy smart-wallet implementation selected for Commonality. `CreatorGasTank` decodes Kernel's
+    Privy smart-wallet implementation selected for Commonality. `DeployerGasTank` decodes Kernel's
     expected `execute(address,uint256,bytes,uint8)` and `executeBatch((address,uint256,bytes)[])`
     formats, while retaining SimpleAccount support for local/reference tests. The remaining spike
     obligation is to compare this against a real Privy+Pimlico UserOp trace before production use.
@@ -323,7 +320,7 @@ Lets USDC fund an (ETH) gas tank — the concrete first instance of a pattern we
 under the USDC-only plan ("gather USDC, then do something else with it").
 
 - `fundTankWithUSDC(creator, usdcAmount, minEthOut)` — pulls USDC, swaps USDC→ETH on a Base DEX
-  (Uniswap), deposits the ETH into `CreatorGasTank` crediting `creator`. `minEthOut` for slippage.
+  (Uniswap), deposits the ETH into `DeployerGasTank` crediting `creator`. `minEthOut` for slippage.
 - **Decoupled from the source of the USDC** — it doesn't touch assurance-contract internals. The
   USDC can come from a creator's *withdrawn* project proceeds, a donation earmarked for gas, or a
   purpose-built "fund the gas commons" cause. This keeps dog-fooding clean without entangling the
@@ -346,7 +343,7 @@ very different problem.
   UserOp overhead to replace placeholder production caps. See
   [sponsored-gas-live-trace.md](/workflow/sponsored-gas-live-trace.md).
 - ~~Add the ERC-4337 dependency to `hardhat/package.json` (`@account-abstraction/contracts`, EntryPoint
-  v0.7) when implementation starts.~~ Done in the initial `CreatorGasTank` spike.
+  v0.7) when implementation starts.~~ Done in the initial `DeployerGasTank` spike.
 - `GasTankFunder` DEX specifics before deployment (**does not block sponsored gas; direct ETH
   `fundTank` is the v1 path**): pin Uniswap v3 router + USDC/WETH addresses + fee tier on Base / Base
   Sepolia. Mock-router unit coverage exists; add a fork or testnet swap proof before production

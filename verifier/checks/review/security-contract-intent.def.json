@@ -1,0 +1,35 @@
+{
+  "id": "review.security.contract-intent",
+  "description": "Code-only LLM audit. Infers what the author probably intended from the contracts alone, and flags behavior that disagrees with that intent or places where the intent is unclear. Specs and other docs are out of bounds.",
+  "expense": {
+    "llm": "expensive",
+    "estimatedSeconds": 900
+  },
+  "cost": "llm",
+  "trigger": {
+    "type": "manual"
+  },
+  "retention": {
+    "keep": 3,
+    "keepDays": 90
+  },
+  "command": [
+    "node",
+    "checks/review/security-contract-intent.mjs"
+  ],
+  "inputs": [
+    {
+      "kind": "params",
+      "data": {
+        "commandTimeoutMs": 840000,
+        "taskKind": "big-picture-thinking"
+      }
+    }
+  ],
+  "timeoutMs": 900000,
+  "display": {
+    "preferredArtifact": "report.md"
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "founder"
+}

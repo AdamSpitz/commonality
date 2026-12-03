@@ -306,7 +306,7 @@ export function decodeReimbursementClaimedIntoNoteEvent(
   transactionHash: `0x${string}`;
   logIndex: number;
 } | null {
-  if (rawEvent.eventName !== 'ReimbursementClaimedIntoNote') return null;
+  if (rawEvent.eventName !== 'ReimbursementClaimedIntoNote' && rawEvent.eventName !== 'PoolPrincipalRedeemedIntoNote') return null;
   const args = decodeRawEventArgs(rawEvent, DelegatableNotesAbi);
   if (!args) return null;
   return {
@@ -314,7 +314,7 @@ export function decodeReimbursementClaimedIntoNoteEvent(
     primaryMarket: args.primaryMarket as `0x${string}`,
     receiptNoteId: args.receiptNoteId as bigint,
     amount: (args.amount as bigint) ?? 0n,
-    reimbursementNoteId: args.reimbursementNoteId as bigint,
+    reimbursementNoteId: (args.reimbursementNoteId ?? args.outputNoteId) as bigint,
     ...decodedLogMeta(rawEvent),
   };
 }

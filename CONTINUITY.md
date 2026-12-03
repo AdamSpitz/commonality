@@ -513,25 +513,25 @@ Validation performed:
 - Changed `ui/src/privy/PrivyAppProvider.tsx` to enable Privy `smartWallets` with `smartWalletType: kernel` when the bundler URL is configured, targeting Base Sepolia except in `COMMONALITY_ENVIRONMENT=mainnet` where it targets Base. The paymaster URL is optional.
 - Updated `workflow/privy-pimlico-setup.md` and TODO progress notes to remove the stale “Pimlico is not wired” handoff.
 - Checks run: `lsp_diagnostics` on `ui/src/privy/PrivyAppProvider.tsx` and `ui/src/wagmi.ts` clean; `npm run typecheck --workspace=ui` passed.
-- Next useful step: with real Privy/Pimlico env present, run the embedded-wallet spike in-browser and verify that wagmi writes use the Kernel smart wallet/UserOp path, then move `buyProjectTokens` to the sponsored path and record the calldata shape for `CreatorGasTank`.
+- Next useful step: with real Privy/Pimlico env present, run the embedded-wallet spike in-browser and verify that wagmi writes use the Kernel smart wallet/UserOp path, then move `buyProjectTokens` to the sponsored path and record the calldata shape for `DeployerGasTank`.
 
 
 ## 2026-07-09 — Sponsored gas calldata validation hardening
 
 - Picked a small sponsored-gas task slice from TODO.md.
-- Hardened `hardhat/contracts/sponsored-gas/CreatorGasTank.sol` so malformed account calldata (length < 4) and malformed inner sponsored calldata (length < 4) revert with explicit custom errors instead of relying on selector decoding/slicing behavior.
-- Added focused coverage in `hardhat/test/CreatorGasTank.test.js` for both malformed cases.
-- Verified with `npm test --workspace=hardhat -- test/CreatorGasTank.test.js` (10 passing).
+- Hardened `hardhat/contracts/sponsored-gas/DeployerGasTank.sol` so malformed account calldata (length < 4) and malformed inner sponsored calldata (length < 4) revert with explicit custom errors instead of relying on selector decoding/slicing behavior.
+- Added focused coverage in `hardhat/test/DeployerGasTank.test.js` for both malformed cases.
+- Verified with `npm test --workspace=hardhat -- test/DeployerGasTank.test.js` (10 passing).
 - Updated the sponsored-gas TODO progress note; the broader TODO remains open because live Privy+Pimlico trace confirmation, testnet wiring, cap tuning, and GasTankFunder are still outstanding.
 
 
 ## 2026-07-09 — Sponsored gas approval-only drain hardening
 
 - Continued the sponsored-gas TODO slice.
-- Updated `CreatorGasTank` so approval calls remain allowed only as helper calls in a sponsored batch that also contains a primary `buyERC1155` or `refundERC1155` action.
+- Updated `DeployerGasTank` so approval calls remain allowed only as helper calls in a sponsored batch that also contains a primary `buyERC1155` or `refundERC1155` action.
 - Added `MissingSponsoredPrimaryAction` and changed sponsored-call validation to return whether a primary action was present.
-- Updated `hardhat/test/CreatorGasTank.test.js` to reject approval-only batches and still allow approval+buy batches.
-- Verified again with `npm test --workspace=hardhat -- test/CreatorGasTank.test.js` (10 passing).
+- Updated `hardhat/test/DeployerGasTank.test.js` to reject approval-only batches and still allow approval+buy batches.
+- Verified again with `npm test --workspace=hardhat -- test/DeployerGasTank.test.js` (10 passing).
 
 ## 2026-07-09 — On-ramp balance status UX tightened
 
@@ -543,11 +543,11 @@ Validation performed:
 ## 2026-07-11 — Sponsored-gas GasTankFunder implemented
 
 - User asked to finish sponsored-gas TODO enough to clear it. I implemented the code-level missing `GasTankFunder` piece, but did not clear the TODO because the remaining blockers are live/operational: Privy+Pimlico trace confirmation, production cap tuning, testnet swap-address deployment, and UI/bundler exercise of sponsored UserOps.
-- Added `hardhat/contracts/sponsored-gas/GasTankFunder.sol`: pulls USDC, swaps via a Uniswap-v3-compatible `exactInputSingle`, unwraps WETH to ETH, and calls `CreatorGasTank.fundTank(creator)`. It intentionally stays decoupled from assurance-contract internals.
+- Added `hardhat/contracts/sponsored-gas/GasTankFunder.sol`: pulls USDC, swaps via a Uniswap-v3-compatible `exactInputSingle`, unwraps WETH to ETH, and calls `DeployerGasTank.fundTank(creator)`. It intentionally stays decoupled from assurance-contract internals.
 - Added test mocks `hardhat/contracts/test/MockWETH.sol` and `hardhat/contracts/test/MockUniswapV3SwapRouter.sol`, plus focused coverage in `hardhat/test/GasTankFunder.test.js` for successful funding, slippage propagation, and invalid inputs.
 - Wired optional deploy support in `hardhat/scripts/deploy-incremental.js`: local deploys use mocks; non-local deploys deploy `GasTankFunder` only when `SPONSORED_GAS_WETH_ADDRESS` and `SPONSORED_GAS_SWAP_ROUTER_ADDRESS` are supplied. Env output includes `GAS_TANK_FUNDER_ADDRESS` and related swap config when deployed.
 - Updated `specs/tech/sponsored-gas.md` and `TODO.md` to record this progress and keep the remaining operational blockers visible.
-- Validation run: `npm run test --workspace=@commonality/hardhat -- test/GasTankFunder.test.js test/CreatorGasTank.test.js` passed (13 tests).
+- Validation run: `npm run test --workspace=@commonality/hardhat -- test/GasTankFunder.test.js test/DeployerGasTank.test.js` passed (13 tests).
 
 ## 2026-07-14 — Securities redesign contract pass started (not full-suite clean)
 
@@ -1248,7 +1248,7 @@ I updated the relevant TODO.md item with this result. Suggested next step: inspe
 
 - Continued the Tell-tier sponsored-gas TODO by turning the one-off deployment probe into retained verifier coverage.
 - Extended `testnet.sponsored-gas` to build a valid Kernel v3 `execute(bytes32,bytes)` single-call payload and send it to `BASE_SEPOLIA_PAYMASTER_URL` using `pm_getPaymasterStubData`.
-- The check now requires a successful JSON-RPC response containing the configured `CREATOR_GAS_TANK_ADDRESS`, the inner call target as `paymasterData`, and hex-quantity verification/post-op gas limits. Endpoint failures or mismatches fail the check while preserving response evidence in findings.
+- The check now requires a successful JSON-RPC response containing the configured `DEPLOYER_GAS_TANK_ADDRESS`, the inner call target as `paymasterData`, and hex-quantity verification/post-op gas limits. Endpoint failures or mismatches fail the check while preserving response evidence in findings.
 - Updated the check definition, TODO status, and Tell report.
 - Validation: `node --check verifier/checks/testnet/sponsored-gas.mjs`; live `testnet.sponsored-gas` passed against Base Sepolia/Render (run `2026-07-22T15-21-52.555Z-a17d96f7`).
 
@@ -1411,7 +1411,7 @@ I updated the relevant TODO.md item with this result. Suggested next step: inspe
 
 ## 2026-07-31 — Sponsored-gas remaining work clarified; batch endpoint support added
 
-- Audited the Tell-tier sponsored-gas TODO against the contract, SDK/UI, deployed verifier evidence, and current credentials. The Kernel decoder, deployed `CreatorGasTank`, ERC-7677 endpoint, and provider config are in place; `GasTankFunder`'s missing testnet DEX is optional and does not block direct ETH tank funding.
+- Audited the Tell-tier sponsored-gas TODO against the contract, SDK/UI, deployed verifier evidence, and current credentials. The Kernel decoder, deployed `DeployerGasTank`, ERC-7677 endpoint, and provider config are in place; `GasTankFunder`'s missing testnet DEX is optional and does not block direct ETH tank funding.
 - Found the remaining code integration gap: the contract intentionally rejects standalone approval UserOps, while contribution and refund UI paths currently send approval and primary action separately.
 - Extended `platform-api-service/src/sponsoredGasPaymaster.ts` to infer and validate one project across Kernel v3 atomic batches, reject approval-only/mixed-project requests, and retain single primary-action support. Updated focused tests and the verifier probe's inner selector.
 - Simplified the TODO to the remaining atomic transaction wiring/deployment. Moved the human Privy OTP contribution/refund trace and production cap measurement into `inbox.md`; updated the live-trace and sponsored-gas docs and removed a stale pre-implementation AI assessment.

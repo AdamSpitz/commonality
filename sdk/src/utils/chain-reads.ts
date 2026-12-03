@@ -402,6 +402,7 @@ export async function readProjectFundingSnapshots(
       | { kind: 'threshold'; projectAddress: Address }
       | { kind: 'deadline'; projectAddress: Address }
       | { kind: 'hasSucceeded' | 'hasFailed'; projectAddress: Address }
+      | { kind: 'projectSuccess' | 'projectFailure'; projectAddress: Address }
     > = [];
 
     const contracts: Array<{
@@ -437,6 +438,9 @@ export async function readProjectFundingSnapshots(
           contracts.push({ address: project.conditionAddress, abi: ValueThresholdConditionAbi, functionName: kind });
         }
       }
+      requests.push({ kind: 'projectSuccess', projectAddress: project.projectAddress }, { kind: 'projectFailure', projectAddress: project.projectAddress });
+      contracts.push({ address: project.projectAddress, abi: AssuranceContractAbi, functionName: 'hasSucceeded' },
+        { address: project.projectAddress, abi: AssuranceContractAbi, functionName: 'hasFailed' });
     }
 
     const results = await client.multicall({
@@ -455,10 +459,19 @@ export async function readProjectFundingSnapshots(
     }
 
     const conditions = new Map<string, Partial<ConditionStatus>>();
+    const projectConditions = new Map<string, Partial<ConditionStatus>>();
     results.forEach((result, index) => {
       const request = requests[index];
       const snapshot = snapshots.get(request.projectAddress.toLowerCase());
       if (!snapshot || result.status !== 'success') return;
+
+      if (request.kind === 'projectSuccess' || request.kind === 'projectFailure') {
+        if (typeof result.result !== 'boolean') return;
+        const status = projectConditions.get(request.projectAddress.toLowerCase()) ?? {};
+        status[request.kind === 'projectSuccess' ? 'hasSucceeded' : 'hasFailed'] = result.result;
+        projectConditions.set(request.projectAddress.toLowerCase(), status);
+        return;
+      }
 
       if (request.kind === 'hasSucceeded' || request.kind === 'hasFailed') {
         if (typeof result.result !== 'boolean') return;
@@ -474,7 +487,12 @@ export async function readProjectFundingSnapshots(
       if (request.kind === 'deadline') snapshot.deadline = value;
     });
 
-    for (const [address, status] of conditions) {
+    for (const address of new Set([...conditions.keys(), ...projectConditions.keys()])) {
+      const status = conditions.get(address) ?? {};
+      const recorded = projectConditions.get(address);
+      if (typeof recorded?.hasSucceeded === 'boolean' && typeof recorded.hasFailed === 'boolean') {
+        status.hasSucceeded = recorded.hasSucceeded; status.hasFailed = recorded.hasFailed;
+      }
       if (typeof status.hasSucceeded === 'boolean' && typeof status.hasFailed === 'boolean') {
         snapshots.get(address)!.conditionStatus = status.hasSucceeded ? 'succeeded' : status.hasFailed ? 'refunding' : 'active';
       }

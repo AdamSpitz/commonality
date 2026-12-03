@@ -3,56 +3,10 @@ import fs from 'fs/promises';
 import { join } from 'path';
 import crypto from 'crypto';
 import { DEPLOY_NAME_START_BLOCK_ENV } from '../../scripts/deployment-manifest.mjs';
+import { ADDRESS_KEYS } from '../../scripts/contract-address-keys.mjs';
 
 const { ethers } = hre;
 const LOCAL_SEED_NUDGER_ADDRESS = '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266';
-
-const ADDRESS_KEYS = {
-  Beliefs: ['BELIEFS_CONTRACT_ADDRESS'],
-  Implications: ['IMPLICATIONS_CONTRACT_ADDRESS'],
-  TrustRegistry: ['TRUST_REGISTRY_ADDRESS'],
-  AccountAssertions: ['ACCOUNT_ASSERTIONS_ADDRESS'],
-  SuggestedNames: ['SUGGESTED_NAMES_ADDRESS'],
-  AlignmentAttestations: ['ALIGNMENT_ATTESTATIONS_CONTRACT_ADDRESS', 'ALIGNMENT_ATTESTATIONS_ADDRESS', 'PROJECT_ALIGNMENT_CONTRACT_ADDRESS'],
-  NoteIntent: ['NOTE_INTENT_ADDRESS'],
-  MutableRefUpdater: ['MUTABLE_REF_UPDATER_CONTRACT_ADDRESS', 'MUTABLE_REF_UPDATER_ADDRESS'],
-  AssuranceContractFactory: ['ASSURANCE_CONTRACT_FACTORY_ADDRESS'],
-  PremintingERC1155Factory: ['ERC1155_FACTORY_ADDRESS'],
-  DelegatableNotes: ['DELEGATABLE_NOTES_CONTRACT_ADDRESS', 'DELEGATABLE_NOTES_ADDRESS'],
-  RecurringPledges: ['RECURRING_PLEDGES_CONTRACT_ADDRESS', 'RECURRING_PLEDGES_ADDRESS'],
-  ValueThresholdConditionFactory: ['ETH_THRESHOLD_CONDITION_FACTORY_ADDRESS'],
-  FreeERC20: ['PAYMENT_TOKEN_ADDRESS'],
-  PaymentTokenRegistry: ['PAYMENT_TOKEN_REGISTRY_ADDRESS'],
-  ReputationPointsToken: ['POINTS_TOKEN_ADDRESS'],
-  AltPaymentToken: ['ALT_PAYMENT_TOKEN_ADDRESS'],
-  BeneficiaryVerifier: ['BENEFICIARY_VERIFIER_ADDRESS'],
-  BeneficiaryIdentity: ['BENEFICIARY_IDENTITY_ADDRESS'],
-  ContentRegistry: ['CONTENT_REGISTRY_ADDRESS'],
-  BeneficiaryRegistry: ['BENEFICIARY_REGISTRY_ADDRESS'],
-  BeneficiaryEscrow: ['BENEFICIARY_ESCROW_ADDRESS'],
-  CreatorAssuranceDeployer: ['CREATOR_ASSURANCE_DEPLOYER_ADDRESS'],
-  CreatorAssuranceContractFactory: ['CREATOR_CONTRACT_FACTORY_ADDRESS'],
-  CreatorAssuranceVeto: ['CREATOR_ASSURANCE_VETO_ADDRESS'],
-  ProspectiveRoundDeploymentHelper: ['PROSPECTIVE_ROUND_DEPLOYMENT_HELPER_ADDRESS'],
-  MaterializedContentDeploymentHelper: ['MATERIALIZED_CONTENT_DEPLOYMENT_HELPER_ADDRESS'],
-  ProspectiveContentRoundFactory: ['PROSPECTIVE_CONTENT_ROUND_FACTORY_ADDRESS'],
-  NudgePublications: ['NUDGE_PUBLICATIONS_CONTRACT_ADDRESS'],
-  StatementImages: ['STATEMENT_IMAGES_CONTRACT_ADDRESS'],
-  PublishedData: ['PUBLISHED_DATA_CONTRACT_ADDRESS'],
-  FixedControllerFactory: ['FIXED_CONTROLLER_FACTORY_ADDRESS'],
-  ClaimTicketFactory: ['CLAIM_TICKET_FACTORY_ADDRESS'],
-  ProjectFactory: ['PROJECT_FACTORY_ADDRESS'],
-  SponsoredGasEntryPoint: ['SPONSORED_GAS_ENTRY_POINT_ADDRESS'],
-  CreatorGasTank: ['CREATOR_GAS_TANK_ADDRESS'],
-  CreatorGasTankPaymaster: ['CREATOR_GAS_TANK_PAYMASTER_ADDRESS'],
-  CreatorGasTankPaymasterV06: ['CREATOR_GAS_TANK_PAYMASTER_V06_ADDRESS'],
-  StatementGasTank: ['STATEMENT_GAS_TANK_ADDRESS'],
-  StatementGasTankPaymaster: ['STATEMENT_GAS_TANK_PAYMASTER_ADDRESS'],
-  StatementGasTankPaymasterV06: ['STATEMENT_GAS_TANK_PAYMASTER_V06_ADDRESS'],
-  GasTankFunder: ['GAS_TANK_FUNDER_ADDRESS'],
-  SponsoredGasWeth: ['SPONSORED_GAS_WETH_ADDRESS'],
-  SponsoredGasSwapRouter: ['SPONSORED_GAS_SWAP_ROUTER_ADDRESS'],
-};
 
 function repoRoot() { return process.env.COMMONALITY_ROOT_DIR || join(process.cwd(), '..'); }
 function parseEnv(content) {
@@ -480,7 +434,7 @@ async function main() {
     ethers.parseUnits('1', 6),
   );
   const entryPointV06 = env.SPONSORED_GAS_ENTRY_POINT_V06_ADDRESS || ethers.ZeroAddress;
-  await deployOrReuse('CreatorGasTank', 'CreatorGasTank', [
+  await deployOrReuse('DeployerGasTank', 'DeployerGasTank', [
     addresses.FreeERC20,
     sponsoredGasMaxWeiPerWalletPerWindow,
     sponsoredGasWalletWindowSeconds,
@@ -491,15 +445,15 @@ async function main() {
     sponsoredGasMaxWeiPerWalletPerWindow,
     sponsoredGasWalletWindowSeconds,
   ]);
-  if (addresses.CreatorGasTank) {
-    await deployOrReuse('CreatorGasTankPaymaster', 'CreatorGasTankPaymaster', [
+  if (addresses.DeployerGasTank) {
+    await deployOrReuse('DeployerGasTankPaymaster', 'DeployerGasTankPaymaster', [
       addresses.SponsoredGasEntryPoint,
-      addresses.CreatorGasTank,
+      addresses.DeployerGasTank,
     ]);
     if (entryPointV06 !== ethers.ZeroAddress) {
-      await deployOrReuse('CreatorGasTankPaymasterV06', 'CreatorGasTankPaymasterV06', [
+      await deployOrReuse('DeployerGasTankPaymasterV06', 'DeployerGasTankPaymasterV06', [
         entryPointV06,
-        addresses.CreatorGasTank,
+        addresses.DeployerGasTank,
       ]);
     }
   }
@@ -528,8 +482,26 @@ async function main() {
       console.log(`linked ${faceName} to ${vaultName}`);
     }
   }
-  await attachPaymasterFaces('CreatorGasTank', ['CreatorGasTankPaymaster', 'CreatorGasTankPaymasterV06']);
+  await attachPaymasterFaces('DeployerGasTank', ['DeployerGasTankPaymaster', 'DeployerGasTankPaymasterV06']);
   await attachPaymasterFaces('StatementGasTank', ['StatementGasTankPaymaster', 'StatementGasTankPaymasterV06']);
+  if (!planOnly && addresses.DeployerGasTank) {
+    const tank = await ethers.getContractAt('DeployerGasTank', addresses.DeployerGasTank);
+    for (const factoryName of ['ProjectFactory', 'CreatorAssuranceContractFactory']) {
+      const factoryAddr = addresses[factoryName];
+      if (!factoryAddr) continue;
+      if (!(await tank.isProjectFactory(factoryAddr))) {
+        await (await tank.setProjectFactory(factoryAddr, true)).wait();
+        console.log(`authorized ${factoryName} to enroll projects`);
+      }
+      const factory = factoryName === 'ProjectFactory'
+        ? await ethers.getContractAt(factoryName, factoryAddr)
+        : await ownerCapable(await ethers.getContractAt(factoryName, factoryAddr));
+      if ((await factory.deployerGasTank()) !== addresses.DeployerGasTank) {
+        await (await factory.setDeployerGasTank(addresses.DeployerGasTank)).wait();
+        console.log(`linked ${factoryName} to DeployerGasTank`);
+      }
+    }
+  }
 
   const sponsoredGasSwapFee = envNumber(env, 'SPONSORED_GAS_SWAP_POOL_FEE', 500);
   if (isLocal) {
@@ -539,7 +511,7 @@ async function main() {
       addresses.FreeERC20,
       addresses.SponsoredGasWeth,
       addresses.SponsoredGasSwapRouter,
-      addresses.CreatorGasTank,
+      addresses.DeployerGasTank,
       sponsoredGasSwapFee,
     ]);
   } else {
@@ -562,7 +534,7 @@ async function main() {
         addresses.FreeERC20,
         addresses.SponsoredGasWeth,
         addresses.SponsoredGasSwapRouter,
-        addresses.CreatorGasTank,
+        addresses.DeployerGasTank,
         sponsoredGasSwapFee,
       ]);
     } else if (planOnly) {
@@ -651,9 +623,9 @@ async function main() {
     ...startBlockEnvEntries(),
     SPONSORED_GAS_ENTRY_POINT_ADDRESS: addresses.SponsoredGasEntryPoint,
     ...(entryPointV06 !== ethers.ZeroAddress ? { SPONSORED_GAS_ENTRY_POINT_V06_ADDRESS: entryPointV06 } : {}),
-    CREATOR_GAS_TANK_ADDRESS: addresses.CreatorGasTank,
-    CREATOR_GAS_TANK_PAYMASTER_ADDRESS: addresses.CreatorGasTankPaymaster,
-    ...(addresses.CreatorGasTankPaymasterV06 ? { CREATOR_GAS_TANK_PAYMASTER_V06_ADDRESS: addresses.CreatorGasTankPaymasterV06 } : {}),
+    DEPLOYER_GAS_TANK_ADDRESS: addresses.DeployerGasTank,
+    DEPLOYER_GAS_TANK_PAYMASTER_ADDRESS: addresses.DeployerGasTankPaymaster,
+    ...(addresses.DeployerGasTankPaymasterV06 ? { DEPLOYER_GAS_TANK_PAYMASTER_V06_ADDRESS: addresses.DeployerGasTankPaymasterV06 } : {}),
     STATEMENT_GAS_TANK_ADDRESS: addresses.StatementGasTank,
     STATEMENT_GAS_TANK_PAYMASTER_ADDRESS: addresses.StatementGasTankPaymaster,
     ...(addresses.StatementGasTankPaymasterV06 ? { STATEMENT_GAS_TANK_PAYMASTER_V06_ADDRESS: addresses.StatementGasTankPaymasterV06 } : {}),
@@ -692,7 +664,7 @@ async function main() {
     VITE_CONTENT_REGISTRY_ADDRESS: addresses.ContentRegistry, VITE_BENEFICIARY_IDENTITY_ADDRESS: addresses.BeneficiaryIdentity, VITE_BENEFICIARY_REGISTRY_ADDRESS: addresses.BeneficiaryRegistry, VITE_BENEFICIARY_VERIFIER_ADDRESS: addresses.BeneficiaryVerifier,
     VITE_BENEFICIARY_ESCROW_ADDRESS: addresses.BeneficiaryEscrow, VITE_CREATOR_CONTRACT_FACTORY_ADDRESS: addresses.CreatorAssuranceContractFactory, ...(addresses.CreatorAssuranceVeto ? { VITE_CREATOR_ASSURANCE_VETO_ADDRESS: addresses.CreatorAssuranceVeto } : {}), VITE_PROJECT_FACTORY_CONTRACT_ADDRESS: addresses.ProjectFactory,
     VITE_PROSPECTIVE_CONTENT_ROUND_FACTORY_ADDRESS: addresses.ProspectiveContentRoundFactory,
-    VITE_CREATOR_GAS_TANK_ADDRESS: addresses.CreatorGasTank, VITE_STATEMENT_GAS_TANK_ADDRESS: addresses.StatementGasTank, VITE_SPONSORED_GAS_ENTRY_POINT_ADDRESS: addresses.SponsoredGasEntryPoint,
+    VITE_DEPLOYER_GAS_TANK_ADDRESS: addresses.DeployerGasTank, VITE_STATEMENT_GAS_TANK_ADDRESS: addresses.StatementGasTank, VITE_SPONSORED_GAS_ENTRY_POINT_ADDRESS: addresses.SponsoredGasEntryPoint,
     ...(addresses.GasTankFunder ? { VITE_GAS_TANK_FUNDER_ADDRESS: addresses.GasTankFunder } : {}),
     VITE_PAYMENT_TOKEN_ADDRESS: addresses.FreeERC20, VITE_PAYMENT_TOKEN_SYMBOL: 'USDZZZ', VITE_PAYMENT_TOKEN_DECIMALS: '6',
     VITE_PAYMENT_TOKEN_REGISTRY_ADDRESS: addresses.PaymentTokenRegistry,

@@ -30,7 +30,8 @@
           "test",
           "test/SecurityRegression.test.js",
           "test/AssuranceContractProperties.test.js",
-          "test/DelegatableNotes.audit.test.js"
+          "test/DelegatableNotes.audit.test.js",
+          "test/AccountingConservationFuzz.test.js"
         ],
         "commandTimeoutMs": 180000,
         "artifactOutputLimit": 12000,
@@ -38,5 +39,7 @@
       }
     }
   ],
-  "timeoutMs": 210000
+  "timeoutMs": 210000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

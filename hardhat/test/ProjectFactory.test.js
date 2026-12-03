@@ -69,7 +69,7 @@ describe('ProjectFactory', function () {
       })
       .find((log) => log?.name === 'ProjectCreated');
 
-    expect(event.args.creator).to.equal(creator.address);
+    expect(event.args.deployer).to.equal(creator.address);
     const token = await ethers.getContractAt('PremintingERC1155', event.args.token);
     const assurance = await ethers.getContractAt(
       'FixedControllerAssuranceContract',
@@ -86,6 +86,25 @@ describe('ProjectFactory', function () {
     expect(await assurance.recipient()).to.equal(recipient.address);
     expect(await assurance.unclaimedProceedsWindow()).to.equal(90n * 24n * 60n * 60n);
     expect(await conditionFactory.isDeployedCondition(await condition.baseCondition())).to.equal(true);
+  });
+
+  it('enrolls the factory caller, not the project owner, when a gas tank is configured', async function () {
+    const [deployer, owner, recipient, attacker] = await ethers.getSigners();
+    const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
+    const gasTank = await ethers.deployContract('DeployerGasTank', [paymentToken.target, 1n, 3600, 0n]);
+    await gasTank.connect(deployer).setProjectFactory(projectFactory.target, true);
+    await projectFactory.connect(deployer).setDeployerGasTank(gasTank.target);
+    const deadline = BigInt((await ethers.provider.getBlock('latest')).timestamp + 3600);
+
+    const receipt = await (await projectFactory.connect(attacker).createERC1155AndAssuranceContract(
+      ...defaultProjectParams(owner.address, recipient.address, paymentToken.target, deadline),
+    )).wait();
+    const event = receipt.logs
+      .map((log) => { try { return projectFactory.interface.parseLog(log); } catch { return null; } })
+      .find((log) => log?.name === 'ProjectCreated');
+
+    expect(await gasTank.deployerOf(event.args.assuranceContract)).to.equal(attacker.address);
+    expect(await gasTank.deployerOf(event.args.assuranceContract)).to.not.equal(owner.address);
   });
 
   it('lets a fixed recipient claim proceeds without a beneficiary registry', async function () {
@@ -129,6 +148,35 @@ describe('ProjectFactory', function () {
     expect(await paymentToken.balanceOf(contributor.address)).to.equal(5n);
   });
 
+  it('returns a refused project to each payer, not to the scout who kept a claim', async function () {
+    const [scout, owner, recipient, donor] = await ethers.getSigners();
+    const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
+    const deadline = BigInt((await ethers.provider.getBlock('latest')).timestamp + 3600);
+    const args = defaultProjectParams(owner.address, recipient.address, paymentToken.target, deadline);
+    args[5] = 12n;
+    const receipt = await (await projectFactory.connect(recipient).createERC1155AndAssuranceContract(...args)).wait();
+    const event = receipt.logs.map(log => { try { return projectFactory.interface.parseLog(log); } catch { return null; } })
+      .find(log => log?.name === 'ProjectCreated');
+    const assurance = await ethers.getContractAt('FixedControllerAssuranceContract', event.args.assuranceContract);
+    const token = await ethers.getContractAt('PremintingERC1155', event.args.token);
+
+    await paymentToken.connect(scout).mint(5n);
+    await paymentToken.connect(scout).approve(assurance.target, 5n);
+    await assurance.connect(scout).buyERC1155(scout.address, token.target, [1n], [1n], '0x');
+    await paymentToken.connect(donor).mint(7n);
+    await paymentToken.connect(donor).approve(assurance.target, 7n);
+    await assurance.connect(donor).donateNormallyERC1155(donor.address, token.target, [2n], [1n], '0x');
+
+    await assurance.connect(recipient).refuse();
+    await assurance.connect(scout).reclaimUnclaimedShare();
+    await assurance.connect(donor).reclaimUnclaimedShare();
+
+    expect(await paymentToken.balanceOf(scout.address)).to.equal(5n);
+    expect(await paymentToken.balanceOf(donor.address)).to.equal(7n);
+    await expect(assurance.connect(scout).reimburse(scout.address, 1, 1n, true)).to.be.revertedWithCustomError(assurance, 'PoolClosed');
+    expect(await assurance.futureReimbursementClaims(scout.address)).to.equal(0n);
+  });
+
   it('opens unclaimed fixed-recipient funds 90 days after success is noted', async function () {
     const [contributor, owner, recipient] = await ethers.getSigners();
     const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
@@ -147,7 +195,7 @@ describe('ProjectFactory', function () {
     await expect(assurance.reclaimUnclaimedShare()).to.be.revertedWithCustomError(assurance, 'ClaimWindowStillOpen');
     await ethers.provider.send('evm_increaseTime', [90 * 24 * 60 * 60]);
     await ethers.provider.send('evm_mine', []);
-    await expect(assurance.connect(recipient).claim()).to.be.revertedWithCustomError(assurance, 'ClaimWindowElapsed');
+    await expect(assurance.connect(recipient).claim()).to.be.revertedWithCustomError(assurance, 'PoolClosed');
     await assurance.reclaimUnclaimedShare();
     expect(await paymentToken.balanceOf(contributor.address)).to.equal(5n);
   });

@@ -14,7 +14,7 @@ interface WriteCall {
   args: readonly unknown[];
 }
 
-function makeMockClients(allowance = 0n): { clients: WriteClients; writes: WriteCall[]; waited: Hash[] } {
+function makeMockClients(allowance = 0n, version = 1n): { clients: WriteClients; writes: WriteCall[]; waited: Hash[] } {
   const writes: WriteCall[] = [];
   const waited: Hash[] = [];
   let nextHash = 1n;
@@ -22,6 +22,7 @@ function makeMockClients(allowance = 0n): { clients: WriteClients; writes: Write
     account: ACCOUNT,
     publicClient: {
       readContract: async ({ functionName }: { functionName: string }) => {
+        if (functionName === 'reimbursementAccountingVersion') return version;
         if (functionName === 'paymentToken') return PAYMENT_TOKEN;
         if (functionName === 'allowance') return allowance;
         throw new Error(`unexpected read: ${functionName}`);
@@ -48,6 +49,20 @@ function makeMockClients(allowance = 0n): { clients: WriteClients; writes: Write
 const assuranceContract = { address: ASSURANCE, abi: AssuranceContractAbi };
 
 describe('reimbursement actions', () => {
+  it('protects pre-claim pool payments by default and accepts explicit post-claim intent', async () => {
+    const { clients, writes } = makeMockClients(500n, 2n);
+    await donateRetroactive(clients, assuranceContract, 250n);
+    assert.deepStrictEqual(writes[0].args, [ACCOUNT, 1n, 250n, true]);
+    await donateRetroactive(clients, assuranceContract, 250n, { requirePotOpen: false });
+    assert.deepStrictEqual(writes[1].args, [ACCOUNT, 1n, 250n, false]);
+  });
+  it('does not retry a rejected protected payment with weaker rights', async () => {
+    const { clients, writes } = makeMockClients(500n, 2n);
+    clients.walletClient.writeContract = (async (call: WriteCall) => { writes.push(call); throw new Error('PoolClosed'); }) as typeof clients.walletClient.writeContract;
+    await assert.rejects(donateRetroactive(clients, assuranceContract, 250n), /PoolClosed/);
+    assert.strictEqual(writes.length, 1);
+    assert.strictEqual(writes[0].args[3], true);
+  });
   it('approves the payment token and contributes with an atomic full forgo', async () => {
     const { clients, writes, waited } = makeMockClients();
     const hash = await donateNormally(clients, assuranceContract, {

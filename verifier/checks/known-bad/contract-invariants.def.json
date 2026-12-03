@@ -1,0 +1,47 @@
+{
+  "id": "known-bad.contract-invariants",
+  "description": "Proves security.contract-invariants goes red when the conservation assertion fails, via the break fixture env on the seeded fuzz test.",
+  "expense": {
+    "llm": "none",
+    "estimatedSeconds": 90
+  },
+  "trigger": {
+    "type": "cron",
+    "everyMinutes": 720
+  },
+  "retention": {
+    "keep": 5,
+    "keepDays": 30
+  },
+  "command": [
+    "node",
+    "checks/known-bad/expect-bad-result.mjs"
+  ],
+  "inputs": [
+    {
+      "kind": "params",
+      "data": {
+        "label": "security.contract-invariants known-bad fixture",
+        "targetScript": "checks/automated/run-command-check.mjs",
+        "expectedStatuses": ["fail"],
+        "extraEnv": {
+          "COMMONALITY_INVARIANT_FIXTURE": "break"
+        },
+        "targetInputs": [
+          {
+            "kind": "params",
+            "data": {
+              "label": "broken conservation assertion",
+              "cwd": "..",
+              "command": ["npx", "--workspace=hardhat", "hardhat", "test", "test/AccountingConservationFuzz.test.js"],
+              "commandTimeoutMs": 180000
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "timeoutMs": 210000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
+}

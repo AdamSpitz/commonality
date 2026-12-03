@@ -29,5 +29,7 @@
       "as": "allowlist"
     }
   ],
-  "timeoutMs": 120000
+  "timeoutMs": 120000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

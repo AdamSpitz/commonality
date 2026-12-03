@@ -35,9 +35,9 @@ Work identity stays scoped to the immutable transit address for the life of this
 | Before success | Redemption only binds Bob's account. Normal acceptance/veto, contribution and deadline rules continue. |
 | Successful and still unclaimed | Bound account calls existing `claim()`; transfer uses only `withdrawableRecipientBalance()`. Redemption itself starts no new clock. |
 | Refusal before success | Bound account calls existing `refuse()`; ordinary contributor refunds open. |
-| Refusal after success | Contributor surplus return opens immediately; reimbursement reserves remain reserved. |
+| Refusal after success | Unsold tokens, including a normal donation, redeem face value from the pot. A later donor who bought the claim holds that principal; a scout already paid does not receive it again. Withdrawals already owed stay reserved. See [reimbursement pools](lazyGiving/reimbursement-pools.md). |
 | Never redeemed / never accepted | Work proposal expires at deadline and contributors refund normally. |
-| Successful but unclaimed | Anyone can `noteSuccess()`; at 90 days contributors reclaim surplus under existing share accounting. No fallback payee. |
+| Successful but unclaimed | Anyone can `noteSuccess()`; at 90 days unsold tokens redeem the pot at face value. No fallback payee. |
 | Claim and reclaim compete at boundary | Existing timestamp rule applies: claim requires time strictly before closure; reclaim opens at closure. |
 
 The successful-before-redemption row is defensive support for future conditions; v1 third-party work cannot succeed before Bob redeems and accepts. Future proceeds and retroactive donations use the bound account and existing reserve rules; the transit key cannot sweep them. Claiming remains separate from redemption and repeat claims follow existing project accounting. Never reset `succeededAt`, acceptance state, supply snapshots, or reserves on redemption.

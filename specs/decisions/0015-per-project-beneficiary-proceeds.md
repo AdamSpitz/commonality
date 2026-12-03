@@ -1,6 +1,6 @@
 # 0015. Beneficiary proceeds stay in the project that raised them
 
-- **Status:** Accepted
+- **Status:** Accepted. The claim-share surplus split is superseded by [0024](./0024-refused-proceeds-return-to-each-payer.md).
 - **Date:** 2026-09-26
 - **Related specs:** [`specs/product/fund-now-claim-later.md`](../product/fund-now-claim-later.md), [`specs/tech/subsystems/claimable-beneficiaries.md`](../tech/subsystems/claimable-beneficiaries.md)
 

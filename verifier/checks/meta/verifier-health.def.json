@@ -227,7 +227,12 @@
     },
     {
       "kind": "check",
-      "id": "known-bad.report",
+      "id": "known-bad.contract-invariants",
+      "role": "known-bad"
+    },
+    {
+      "kind": "check",
+      "id": "known-bad.bytecode-match",
       "role": "known-bad"
     },
     {
@@ -269,5 +274,7 @@
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

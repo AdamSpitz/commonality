@@ -84,14 +84,11 @@ async function collectReviewInputs(params) {
     });
   }
 
-  const rootResult = await latestResultFile("root");
-  if (rootResult) {
-    files.push({
-      relativePath: path.relative(process.env.VERIFIER_WORKSPACE ?? process.cwd(), rootResult),
-      content: await readBoundedFile(rootResult, maxFileChars)
-    });
-  } else {
-    files.push({ relativePath: "results/root/<latest>", missing: true });
+  for (const id of ["facet.functionality", "facet.docs", "facet.product", "facet.security", "meta.verifier-health"]) {
+    const resultFile = await latestResultFile(id);
+    files.push(resultFile
+      ? { relativePath: path.relative(process.env.VERIFIER_WORKSPACE ?? process.cwd(), resultFile), content: await readBoundedFile(resultFile, maxFileChars) }
+      : { relativePath: `results/${id}/<latest>`, missing: true });
   }
 
   return files;
@@ -137,7 +134,7 @@ Status policy:
 - Do not use "fail"; speculative verifier-improvement ideas should not page directly.
 - If a file is missing, mention whether that is itself important.
 
-The verifier's own check inventory (every check definition plus the latest root result) follows. Read the PRODUCT docs yourself via the read/grep/find/ls tools to judge what these checks *should* be covering.
+The verifier's own check inventory (every check definition plus the latest facet and verifier-health results) follows. Read the PRODUCT docs yourself via the read/grep/find/ls tools to judge what these checks *should* be covering.
 
 ${renderedFiles}`;
 }

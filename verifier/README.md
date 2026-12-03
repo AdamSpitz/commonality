@@ -3,6 +3,7 @@
 We wrote an external harness called `verifier` (it's a separate standalone npm package called `@adamspitz/verifier`) meant to be used to run various "checks" on a project. This directory is the "verifier workspace" for using that harness on the Commonality project.
 
 For more info:
+  - [reminder for myself of what this is and how it's designed and how to use it](./FOR-MYSELF.md)
   - [how to run it](./HOW-TO-RUN-IT.md)
   - [why it's built this way](./DESIGN.md)
   - [improvement backlog](./PLAN.md)
@@ -11,4 +12,6 @@ For more info:
 
 ## Short list of most common things you might want to do
 
-- `npm run verifier:tree` — TUI. The default **Leaf checks** tab is a flat list of every leaf check (failing first, then code-changed-since-run, then never-run, then passing), so one broken subcheck doesn't paint a whole rollup red. The **All checks** tab still shows the full DAG.
+- Ask in English. The agent should run `npm run verifier:stand` for a stored-evidence answer, `npm run verifier:work` for checks affected by the current diff, or `npm run verifier:prepare -- <milestone>` before a campaign. Those commands are tools, not something to memorize.
+- `npm run verifier:tree` — TUI. The default **Leaf checks** tab is a flat list of every leaf check (failing first, then code-changed-since-run, then never-run, then passing), so one broken subcheck doesn't paint a whole rollup red. The **All checks** tab still shows the full DAG. There is no `root` check.
+- Check definitions declare `subsystem` and `briefing`. Allowed values are in [`check-tags.json`](./check-tags.json).

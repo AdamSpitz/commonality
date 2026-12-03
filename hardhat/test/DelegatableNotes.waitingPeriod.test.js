@@ -49,7 +49,7 @@ describe("DelegatableNotes waiting period", function () {
     const ValueThresholdCondition = await ethers.getContractFactory("ValueThresholdCondition");
     const condition = await ValueThresholdCondition.deploy(
       acEvent.args[0],
-      ethers.parseEther("0.1"),
+      ethers.parseEther("100"),
       deadline
     );
     await assuranceContract.connect(seller).setCondition(await condition.getAddress());

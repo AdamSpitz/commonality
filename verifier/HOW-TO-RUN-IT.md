@@ -28,7 +28,7 @@ The policy, human labels, costs, path ownership, and milestone campaigns live in
 A known failure that is expensive to fix can be parked in [`parked-failures.json`](./parked-failures.json). A park names the check, owner, reason, review date, and a snippet that must still appear in the latest failure. While it matches, stand, the leaf view, and supervisor rollups keep it out of the current-work problem list. It is not a pass. `staleness.parked-failures` fails when the review date passes, the failure changes, or the check starts passing.
 
 To browse the dashboard interactively: `npm run verifier:tree`. It opens on the
-flat **Leaf checks** tab; **All checks** shows the complete DAG rooted at `root`. `j`/`k` move, `r` reruns the selected
+flat **Leaf checks** tab; **All checks** shows the complete DAG from its unparented checks. There is no apex `root` check. `j`/`k` move, `r` reruns the selected
 check, `d` toggles the details pane between a check's report artifact and its
 findings JSON, and `Tab` focuses the details pane so `j`/`k` scroll it. Press `c`
 for the legacy commands/debug menu.
@@ -92,7 +92,7 @@ Only use `verifier-run <checkId>` / `COMMONALITY_VERIFIER_ALLOW_LLM=1` when Adam
 
 ### Refresh cost (so you don't fire an expensive check by accident)
 
-Expensive (LLM/agent) checks are marked declaratively with `"cost": "llm"` in their `*.def.json`. Count them with `npm run verifier:llm -- --list`: standing `review.*` “acts like a human tester” leaves (including `review.testnet-two-person-lab`), two meta reviewers, `meta.report-currency`, the `root` narrative, and the `known-bad.report` fixture (that last one never calls a live model). **They do not auto-run.** Review/meta leaves are `trigger: manual`. `meta.report-currency` is an explicit legacy heuristic (`npm run verifier:currency:heuristic`) and is no longer a root input. `root` may still fold on input change, but its **narrative model call is opt-in** (`COMMONALITY_VERIFIER_ALLOW_LLM=1`, set by `verifier:root`). The scheduler therefore cannot burn tokens on human-tester leaves.
+Expensive (LLM/agent) checks are marked declaratively with `"cost": "llm"` in their `*.def.json`. Count them with `npm run verifier:llm -- --list`: standing `review.*` leaves (including `review.testnet-two-person-lab`), two meta reviewers, and `meta.report-currency`. **They do not auto-run.** Review/meta leaves are `trigger: manual`. `meta.report-currency` is an explicit legacy heuristic (`npm run verifier:currency:heuristic`). The scheduler therefore cannot burn tokens on human-tester leaves.
 
 They spend against Adam's **subscription** providers only (`xai/grok-4.7` by default, `opencode-go/qwen3.8-flash` for `clear-communication`, or another `opencode-go/…` model via `COMMONALITY_VERIFIER_LLM_PROVIDER=opencode-go`). `verifier/llm-routing.json` is the pin; OpenRouter and other pay-per-token gateways are rewritten away before `pi` is spawned.
 
@@ -125,9 +125,9 @@ When a check fails and you need more project context, start from the top-level [
 The old confidence-tier supervisors were retired; the tier names now label readiness planning only. Pick the smallest pass that matches the moment and record what was skipped.
 
 - **PR / change-local** (ordinary work): `npm run verifier:fast`. Refresh any extra child checks implied by what you touched (contracts/indexing/routing/seed/domain manifests).
-- **Light confidence** (before a notable demo, or when something feels off): the fast loop plus relevant manual/product checks (`verifier-run review.demo-dry-run`, `review.newcomer.touched-surface`, `review.real-ui.touched-domain`), then `npm run verifier:root`.
-- **Release-candidate / testnet-ready**: force the guarded prerequisites you intend to claim — `automated.test-full`, `artifact.ipfs-domain-smoke`, `stack.fresh-seeded`, `stack.restart-consistency` (each needs its opt-in env var; see the cheat-sheet in `DESIGN.md` operating model and `coverage/guarded-check-policy.json`) — refresh the relevant manual/LLM reports, then `npm run verifier:root`.
-- **Full launch**: preview `npm run verifier:prepare -- full-launch`; add `--run` only after reviewing its testnet-writing and gas-spending effects, then explicitly run `npm run verifier:root` if a fresh launch narrative is wanted.
+- **Light confidence** (before a notable demo, or when something feels off): the fast loop plus relevant manual/product checks (`verifier-run review.demo-dry-run`, `review.newcomer.touched-surface`, `review.real-ui.touched-domain`), then read `npm run verifier:stand`.
+- **Release-candidate / testnet-ready**: preview `npm run verifier:prepare -- release-candidate`. Force the guarded prerequisites you intend to claim — `automated.test-full`, `artifact.ipfs-domain-smoke`, `stack.fresh-seeded`, `stack.restart-consistency` (each needs its opt-in env var; see `coverage/guarded-check-policy.json`) — and refresh the relevant manual/LLM reports.
+- **Full launch**: preview `npm run verifier:prepare -- full-launch`; add `--run` only after reviewing its testnet-writing and gas-spending effects.
 
 To run a manual/LLM validation pass (intelligent judgment when conventional tests pass), follow the runbook in [`DESIGN.md`](./DESIGN.md).
 
@@ -144,7 +144,7 @@ Guarded checks refuse to run without an explicit opt-in env var. When they refus
 ### Refresh-cost gotchas
 
 - `verifier-run` takes **one** check per invocation; extra positional args are read as a workspace path, not a second check.
-- Refresh facets *after* their leaves, and only re-run `root` (an LLM check) when you actually want a fresh narrative.
+- Refresh a facet *after* its leaves. Do not expect an apex narrative; ask in English and read `verifier:stand`.
 - The `"cost"` field lives in the standalone [`AdamSpitz/verifier`](https://github.com/AdamSpitz/verifier) repo's `Definition` type. This workspace currently installs a packed build; see [package provenance](../vendor/README.md). Editing a sibling checkout does not update the installed npm-script binaries.
 
 ## Harness setup
@@ -180,17 +180,17 @@ Run the guarded deep checks from a separate nightly/CI job, for example:
 
 `verifier:deep-cadence` first opts into `stack.fresh-seeded` to rebuild/seed the local stack, then runs the unguarded `operations.local-stack-health` canary plus the remaining local destructive/E2E stack checks (`stack.restart-consistency`, `operations.indexer-lag`, `artifact.ipfs-domain-smoke`, and `stack.user-journeys`) and refreshes `stack.deployment-depth` and `facet.functionality`, so the dashboard has a retained "the stack really booted" proof. Those local-stack checks are exclusive: they share a `flock`, cadence runs them one at a time, and a failure skips the rest of the local-stack set so `restart-consistency` cannot wipe a seed that is still being written. Use `npm run verifier:deep-cadence -- --testnet` for read-only deployed testnet smoke, `npm run verifier:deep-cadence -- --testnet --browser-testnet` to include deployed browser journeys, or `npm run verifier:deep-cadence:full` only in an environment with the funded verifier wallet and mutation credentials. The installed nightly wrapper sources `.env`/`.env.secrets`, runs the read-only testnet smoke plus browser journeys, and includes the mutating on-chain journey only when `COMMONALITY_VERIFIER_NIGHTLY_ALLOW_TESTNET_MUTATION=1` and `COMMONALITY_TESTNET_VERIFIER_PRIVATE_KEY` are present.
 
-## Dashboard hierarchy
+## Dashboard
 
-`root` is the apex ("is this ready to deploy?") **and** the report in one node: it rolls up the four concern facets plus `meta.verifier-health` into one deterministic gating status, and from the findings each facet propagates upward plus the current milestone (`milestone.json`) writes the human-readable "where are we, really?" narrative to a `report.md` artifact. The narrative never affects gating and is memoized (re-asked only when child statuses or the milestone change).
-
-The five children under `root`:
+There is no apex check. A red leaf must not paint the whole project red. The highest real rollups are the four facets plus verifier health. An English question is the narrative; `npm run verifier:stand` is the stored-evidence answer.
 
 - **`facet.functionality`** — does it work? Fast PR loop, full suite, the guarded deep-stack/testnet checks, and operations canaries.
 - **`facet.docs`** — do the docs cohere? Coherence judgment plus the deterministic broken-ref scan.
 - **`facet.product`** — is it compelling and usable? Messaging, workflow-clarity, and manual attestations.
 - **`facet.security`** — is the on-chain surface sound? Hardhat tests, Slither, and contract review.
 - **`meta.verifier-health`** — can you trust the green? Liveness, flakiness, coverage maps, and the `known-bad.*` verifier-of-verifier fixtures.
+
+Every check definition also sets `subsystem` and `briefing` from [`check-tags.json`](./check-tags.json). Those are the axes the id does not already state.
 
 UI-domain gating follows `coverage/domains.json`. That roster is Commonality. Civility and Common Sense Majority live in `common-sense-politics`. Other Vite domains may still exist and even have leftover checks, but they must not turn coverage, page-link, landing, workflow, or testnet UI probes red.
 

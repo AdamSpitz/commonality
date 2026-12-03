@@ -564,32 +564,58 @@ describe("MultiERC1155AssuranceContract", function () {
       await approveAndBuy(assuranceContract, bob, await erc1155Token.getAddress(), [1], [6], ethers.parseEther("6.0"));
 
       await paymentToken.connect(charlie).approve(await assuranceContract.getAddress(), ethers.parseEther("5.0"));
-      await expect(assuranceContract.connect(charlie).donateRetroactive(ethers.parseEther("5.0")))
-        .to.emit(assuranceContract, "RetroactiveDonationReceived")
-        .withArgs(charlie.address, ethers.parseEther("5.0"));
+      await expect(assuranceContract.connect(charlie).reimburse(charlie.address, 1, ethers.parseEther("5.0"), true))
+        .to.emit(assuranceContract, "PoolPurchased")
+        .withArgs(charlie.address, 0, ethers.parseEther("5.0"), 5n * 10n ** 75n);
 
-      expect(await assuranceContract.totalEarlyContributions()).to.equal(ethers.parseEther("10.0"));
-      expect(await assuranceContract.totalRetroReceived()).to.equal(ethers.parseEther("5.0"));
+      expect(await assuranceContract.totalShares(0)).to.equal(ethers.parseEther("10.0"));
+      expect(await assuranceContract.owed(0)).to.equal(ethers.parseEther("5.0"));
       expect(await assuranceContract.outstandingReimbursementTotal()).to.equal(ethers.parseEther("5.0"));
       expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("2.0"));
       expect(await assuranceContract.reimbursableAmount(bob.address)).to.equal(ethers.parseEther("3.0"));
 
       await expect(assuranceContract.connect(alice).withdrawReimbursement())
-        .to.emit(assuranceContract, "ReimbursementWithdrawn")
-        .withArgs(alice.address, ethers.parseEther("2.0"));
+        .to.emit(assuranceContract, "PoolWithdrawal")
+        .withArgs(alice.address, 0, alice.address, ethers.parseEther("2.0"));
       await expect(assuranceContract.connect(bob).withdrawReimbursement())
-        .to.emit(assuranceContract, "ReimbursementWithdrawn")
-        .withArgs(bob.address, ethers.parseEther("3.0"));
+        .to.emit(assuranceContract, "PoolWithdrawal")
+        .withArgs(bob.address, 0, bob.address, ethers.parseEther("3.0"));
     });
 
-    it("rejects retroactive donations above total early contributions", async function () {
+    it("closes scouting permanently after a full buyout", async function () {
+      await assuranceContract.setPricesERC1155([1], [ethers.parseEther("1")]);
+      await approveAndBuy(assuranceContract, alice, await erc1155Token.getAddress(), [1], [10], ethers.parseEther("10"));
+      await paymentToken.connect(charlie).approve(assuranceContract.target, ethers.parseEther("10"));
+      await assuranceContract.connect(charlie).reimburse(charlie.address, 1, ethers.parseEther("10"), true);
+      expect(await assuranceContract.P(0)).to.equal(0);
+      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("10"));
+      await expect(approveAndBuy(assuranceContract, bob, erc1155Token.target, [1], [1], ethers.parseEther("1"))).to.be.reverted;
+    });
+
+    it("a donation below outstanding leaves every holder with a remaining claim", async function () {
       await assuranceContract.connect(owner).setPricesERC1155([1], [ethers.parseEther("1.0")]);
-      await approveAndBuy(assuranceContract, alice, await erc1155Token.getAddress(), [1], [10], ethers.parseEther("10.0"));
+      await approveAndBuy(assuranceContract, alice, await erc1155Token.getAddress(), [1], [4], ethers.parseEther("4.0"));
+      await approveAndBuy(assuranceContract, bob, await erc1155Token.getAddress(), [1], [6], ethers.parseEther("6.0"));
 
-      await paymentToken.connect(charlie).approve(await assuranceContract.getAddress(), ethers.parseEther("10.000001"));
-      await expect(assuranceContract.connect(charlie).donateRetroactive(ethers.parseEther("10.000001")))
-        .to.be.revertedWithCustomError(assuranceContract, "RetroactiveDonationExceedsOutstandingReimbursement");
+      await paymentToken.connect(charlie).approve(await assuranceContract.getAddress(), ethers.parseEther("9.0"));
+      await assuranceContract.connect(charlie).reimburse(charlie.address, 1, ethers.parseEther("9.0"), true);
+
+      expect(await assuranceContract.futureReimbursementClaims(alice.address)).to.equal(ethers.parseEther("0.4"));
+      expect(await assuranceContract.futureReimbursementClaims(bob.address)).to.equal(ethers.parseEther("0.6"));
+      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("3.6"));
+      expect(await assuranceContract.reimbursableAmount(bob.address)).to.equal(ethers.parseEther("5.4"));
+      expect(await assuranceContract.totalShares(0)).to.equal(ethers.parseEther("10.0"));
     });
+
+    it("caps a reimbursement charge at remaining supply", async function () {
+      await assuranceContract.setPricesERC1155([1], [ethers.parseEther("1")]);
+      await approveAndBuy(assuranceContract, alice, erc1155Token.target, [1], [10], ethers.parseEther("10"));
+      await paymentToken.connect(charlie).approve(assuranceContract.target, ethers.parseEther("11"));
+      const before = await paymentToken.balanceOf(charlie.address);
+      await assuranceContract.connect(charlie).reimburse(charlie.address, 1, ethers.parseEther("11"), true);
+      expect(before - await paymentToken.balanceOf(charlie.address)).to.equal(ethers.parseEther("10"));
+    });
+
   });
 
   describe("Forgo reimbursement", function () {
@@ -602,7 +628,7 @@ describe("MultiERC1155AssuranceContract", function () {
 
     async function donateRetro(signer, amount) {
       await paymentToken.connect(signer).approve(await assuranceContract.getAddress(), amount);
-      return assuranceContract.connect(signer).donateRetroactive(amount);
+      return assuranceContract.connect(signer).reimburse(signer.address, 1, amount, true);
     }
 
     it("atomically contributes and forgoes the full claim while keeping the receipt", async function () {
@@ -618,13 +644,13 @@ describe("MultiERC1155AssuranceContract", function () {
           "0x"
         )
       )
-        .to.emit(assuranceContract, "ReimbursementForgone")
+        .to.emit(assuranceContract, "PoolNormalDonation")
         .withArgs(alice.address, amount);
 
       expect(await erc1155Token.balanceOf(alice.address, 1)).to.equal(4);
       expect(await assuranceContract.getAssuranceContractProgress()).to.equal(amount);
-      expect(await assuranceContract.earlyContributions(alice.address)).to.equal(0);
-      expect(await assuranceContract.totalEarlyContributions()).to.equal(0);
+      expect(await assuranceContract.unsold(alice.address, 0)).to.equal(0);
+      expect(await assuranceContract.totalShares(0)).to.equal(0);
     });
 
     it("atomically forgoes the recipient's claim when another address pays", async function () {
@@ -640,11 +666,11 @@ describe("MultiERC1155AssuranceContract", function () {
           "0x"
         )
       )
-        .to.emit(assuranceContract, "ReimbursementForgone")
+        .to.emit(assuranceContract, "PoolNormalDonation")
         .withArgs(bob.address, amount);
 
       expect(await erc1155Token.balanceOf(bob.address, 1)).to.equal(2);
-      expect(await assuranceContract.earlyContributions(bob.address)).to.equal(0);
+      expect(await assuranceContract.unsold(bob.address, 0)).to.equal(0);
     });
 
     it("lets a contributor forgo their whole claim, turning it into a pure donation", async function () {
@@ -653,11 +679,11 @@ describe("MultiERC1155AssuranceContract", function () {
       await approveAndBuy(assuranceContract, bob, tokenAddr, [1], [6], ethers.parseEther("6.0"));
 
       await expect(assuranceContract.connect(alice).forgoReimbursement(ethers.parseEther("4.0")))
-        .to.emit(assuranceContract, "ReimbursementForgone")
-        .withArgs(alice.address, ethers.parseEther("4.0"));
+        .to.emit(assuranceContract, "PoolForgone")
+        .withArgs(alice.address, ethers.parseEther("4.0"), ethers.parseEther("4.0"), 0);
 
-      expect(await assuranceContract.earlyContributions(alice.address)).to.equal(0);
-      expect(await assuranceContract.totalEarlyContributions()).to.equal(ethers.parseEther("6.0"));
+      expect(await assuranceContract.unsold(alice.address, 0)).to.equal(0);
+      expect(await assuranceContract.totalShares(0)).to.equal(ethers.parseEther("6.0"));
 
       // A retroactive donor can now only be asked for what Bob is still owed.
       expect(await assuranceContract.outstandingReimbursementTotal()).to.equal(ethers.parseEther("6.0"));
@@ -697,7 +723,7 @@ describe("MultiERC1155AssuranceContract", function () {
         .to.be.revertedWithCustomError(assuranceContract, "ForgoAmountExceedsAllowed");
       // Alice owns 40% of the remaining 2, so only 0.8 is hers to forgo.
       await expect(assuranceContract.connect(alice).forgoReimbursement(ethers.parseEther("0.8")))
-        .to.emit(assuranceContract, "ReimbursementForgone");
+        .to.emit(assuranceContract, "PoolForgone");
     });
 
     it("rejects forgo above your own contribution and zero forgo", async function () {
@@ -717,17 +743,14 @@ describe("MultiERC1155AssuranceContract", function () {
       await donateRetro(charlie, ethers.parseEther("5.0"));
       await assuranceContract.connect(alice).withdrawReimbursement(); // withdraws 2, earned == withdrawn
       await expect(assuranceContract.connect(alice).forgoReimbursement(ethers.parseEther("1.0")))
-        .to.emit(assuranceContract, "ReimbursementForgone");
+        .to.emit(assuranceContract, "PoolForgone");
       expect(await assuranceContract.reimbursementsWithdrawn(alice.address)).to.equal(ethers.parseEther("2.0"));
       expect(await assuranceContract.futureReimbursementClaims(alice.address)).to.equal(ethers.parseEther("1.0"));
     });
 
-    it("keeps future reimbursement claim tokens nontransferable", async function () {
-      await approveAndBuy(assuranceContract, alice, tokenAddr, [1], [4], ethers.parseEther("4.0"));
-
-      expect(await assuranceContract.balanceOf(alice.address)).to.equal(ethers.parseEther("4.0"));
-      await expect(assuranceContract.connect(alice).transfer(bob.address, 1n))
-        .to.be.revertedWithCustomError(assuranceContract, "NonTransferableReimbursementClaim");
+    it("has no ERC-20 transfer surface for reimbursement positions", async function () {
+      expect(assuranceContract.interface.hasFunction("transfer")).to.equal(false);
+      expect(assuranceContract.interface.hasFunction("balanceOf")).to.equal(false);
     });
 
     it("still refunds a forgoer if the project later fails (clamped, no underflow)", async function () {
@@ -735,8 +758,8 @@ describe("MultiERC1155AssuranceContract", function () {
       // while the project is still open and under threshold.
       await approveAndBuy(assuranceContract, alice, tokenAddr, [1], [4], ethers.parseEther("4.0"));
       await assuranceContract.connect(alice).forgoReimbursement(ethers.parseEther("4.0"));
-      expect(await assuranceContract.earlyContributions(alice.address)).to.equal(0);
-      expect(await assuranceContract.totalEarlyContributions()).to.equal(0);
+      expect(await assuranceContract.unsold(alice.address, 0)).to.equal(0);
+      expect(await assuranceContract.totalShares(0)).to.equal(0);
 
       // Project fails to reach threshold by the deadline.
       await hre.network.provider.send("evm_increaseTime", [86400]);
@@ -750,7 +773,7 @@ describe("MultiERC1155AssuranceContract", function () {
       const after = await paymentToken.balanceOf(alice.address);
       expect(after - before).to.equal(ethers.parseEther("4.0"));
       // Basis stays consistent (clamped, not underflowed).
-      expect(await assuranceContract.totalEarlyContributions()).to.equal(0);
+      expect(await assuranceContract.totalShares(0)).to.equal(0);
     });
   });
 
@@ -799,7 +822,7 @@ describe("MultiERC1155AssuranceContract", function () {
       );
 
       await expect(assuranceContract.connect(recipient).withdraw())
-        .to.emit(assuranceContract, "AssuranceContractWithdrawal")
+        .to.emit(assuranceContract, "PoolClaimed")
         .withArgs(recipient.address, ethers.parseEther("10.0"));
     });
 
@@ -952,7 +975,7 @@ describe("MultiERC1155AssuranceContract", function () {
 
       await expect(
         assuranceContract.connect(recipient).withdraw()
-      ).to.be.revertedWithCustomError(assuranceContract, "ConditionNotMet");
+      ).to.be.revertedWithCustomError(assuranceContract, "ConditionHasFailed");
 
       await erc1155Token
         .connect(alice)

@@ -35,15 +35,13 @@ loadEnvFile(process.env.COMMONALITY_OPERATOR_SECRETS_FILE || path.join(process.e
 /** @type import('hardhat/config').HardhatUserConfig */
 const config = {
   solidity: {
-    version: "0.8.33",
-    settings: {
-      optimizer: {
-        enabled: true,
-        runs: 200
-      },
-      viaIR: true,
-      evmVersion: "cancun"
-    }
+    compilers: [{ version: "0.8.33", settings: {
+      optimizer: { enabled: true, runs: 200 }, viaIR: true, evmVersion: "cancun"
+    } }],
+    // The notes custody facade is close to EIP-170; favor deployment size here.
+    overrides: { "contracts/delegation/DelegatableNotes.sol": { version: "0.8.33", settings: {
+      optimizer: { enabled: true, runs: 1 }, viaIR: true, evmVersion: "cancun"
+    } } }
   },
   docgen: {
     output: "./docs/contracts",

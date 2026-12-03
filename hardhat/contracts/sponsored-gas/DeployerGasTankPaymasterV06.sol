@@ -2,24 +2,24 @@
 pragma solidity 0.8.33;
 
 import {IEntryPoint} from "@account-abstraction/contracts/interfaces/IEntryPoint.sol";
-import {CreatorGasTank} from "./CreatorGasTank.sol";
+import {DeployerGasTank} from "./DeployerGasTank.sol";
 import {IPaymasterV06} from "./IPaymasterV06.sol";
 import {UserOperationV06} from "./UserOperationV06.sol";
 import {PaymasterV06Stake} from "./PaymasterV06Stake.sol";
 
-/// @title CreatorGasTankPaymasterV06
+/// @title DeployerGasTankPaymasterV06
 /// @notice EntryPoint v0.6 adapter. Same vault as the v0.7 face.
-contract CreatorGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
+contract DeployerGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
   uint256 private constant PAYMASTER_V06_HEADER_LENGTH = 20;
   uint256 private constant ADDRESS_BYTES = 20;
 
-  CreatorGasTank public immutable vault;
+  DeployerGasTank public immutable vault;
 
   error InvalidPaymasterDataLength(uint256 length);
   error InvalidVault();
   error NotFromEntryPoint();
 
-  constructor(IEntryPoint entryPoint_, CreatorGasTank vault_) PaymasterV06Stake(entryPoint_) {
+  constructor(IEntryPoint entryPoint_, DeployerGasTank vault_) PaymasterV06Stake(entryPoint_) {
     if (address(entryPoint_) == address(0) || address(vault_) == address(0)) revert InvalidVault();
     vault = vault_;
   }
@@ -35,12 +35,12 @@ contract CreatorGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
     uint256 maxCost
   ) external override returns (bytes memory context, uint256 validationData) {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
-    return (vault.validateCreatorUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
+    return (vault.validateDeployerUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
   }
 
   function postOp(PostOpMode, bytes calldata context, uint256 actualGasCost) external override {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
-    vault.debitCreator(context, actualGasCost);
+    vault.debitDeployer(context, actualGasCost);
   }
 
   function _decodeProject(bytes calldata paymasterAndData) private pure returns (address project) {

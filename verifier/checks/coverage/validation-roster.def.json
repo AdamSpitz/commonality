@@ -24,5 +24,7 @@
       "as": "validationRoster"
     }
   ],
-  "timeoutMs": 30000
+  "timeoutMs": 30000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

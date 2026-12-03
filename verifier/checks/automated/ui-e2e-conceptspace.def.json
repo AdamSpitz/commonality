@@ -38,5 +38,7 @@
       }
     }
   ],
-  "timeoutMs": 330000
+  "timeoutMs": 330000,
+  "subsystem": "statements",
+  "briefing": "none"
 }

@@ -241,7 +241,7 @@ export function ContentFundingAboutPage() {
             How money flows
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            A contributor puts funds into a project tied to a specific channel or content item. The funds stay in that project. The creator verifies ownership through the platform API, then claims or refuses that project. Verification does not take the money. If nobody claims within 90 days after success is noted, contributors can reclaim the surplus.
+            A contributor puts funds into a project tied to a specific channel or content item. The funds stay in that project. The creator verifies ownership through the platform API, then claims or refuses that project. Verification does not take the money. If the creator refuses, or nobody claims within 90 days after success is noted, each contributor can take back what they paid.
           </Typography>
         </Paper>
         <Paper sx={{ p: 2 }}>

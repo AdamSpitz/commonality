@@ -103,6 +103,7 @@ export function decodeDelegationEvents(rawEvents: Awaited<ReturnType<typeof fetc
         if (d) events.push({ type: 'refundedIntoNote', event: d });
         break;
       }
+      case 'PoolPrincipalRedeemedIntoNote':
       case 'ReimbursementClaimedIntoNote': {
         const d = decodeReimbursementClaimedIntoNoteEvent(raw);
         if (d) events.push({ type: 'reimbursementClaimedIntoNote', event: d });
@@ -254,7 +255,7 @@ function purchaseMentionsNotes(raw: { eventName: string }, noteIds: Set<string>)
     const decoded = decodeRefundedIntoNoteEvent(raw as Parameters<typeof decodeRefundedIntoNoteEvent>[0]);
     return !!decoded && (noteIds.has(decoded.inputNoteId.toString()) || noteIds.has(decoded.outputNoteId.toString()));
   }
-  if (raw.eventName === 'ReimbursementClaimedIntoNote') {
+  if (raw.eventName === 'ReimbursementClaimedIntoNote' || raw.eventName === 'PoolPrincipalRedeemedIntoNote') {
     const decoded = decodeReimbursementClaimedIntoNoteEvent(raw as Parameters<typeof decodeReimbursementClaimedIntoNoteEvent>[0]);
     return !!decoded && noteIds.has(decoded.receiptNoteId.toString());
   }

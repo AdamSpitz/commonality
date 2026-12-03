@@ -3,7 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 const workspace = process.env.VERIFIER_WORKSPACE ?? "verifier";
-const checkId = process.argv[2] ?? "root";
+const checkId = process.argv[2] ?? "facet.functionality";
 const resultDir = path.join(workspace, "results", checkId);
 
 async function latestResultFile(dir) {

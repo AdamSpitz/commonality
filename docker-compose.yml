@@ -52,6 +52,7 @@ services:
       - .:/workspace
       # /app/scripts/deploy-incremental.js imports ../../scripts/deployment-manifest.mjs
       - ./scripts/deployment-manifest.mjs:/scripts/deployment-manifest.mjs:ro
+      - ./scripts/contract-address-keys.mjs:/scripts/contract-address-keys.mjs:ro
       # Access chain data for deployment
       - ${COMMONALITY_DATA_DIR:-./data}/hardhat:/data
     working_dir: /app
@@ -688,9 +689,9 @@ services:
       - BENEFICIARY_VERIFIER_ADDRESS=${BENEFICIARY_VERIFIER_ADDRESS:-}
       - CHAIN_ID=${CHAIN_ID:-31337}
       - SUBMIT_VERIFICATION_TX=${SUBMIT_VERIFICATION_TX:-false}
-      - CREATOR_GAS_TANK_ADDRESS=${CREATOR_GAS_TANK_ADDRESS:-}
-      - CREATOR_GAS_TANK_PAYMASTER_ADDRESS=${CREATOR_GAS_TANK_PAYMASTER_ADDRESS:-}
-      - CREATOR_GAS_TANK_PAYMASTER_V06_ADDRESS=${CREATOR_GAS_TANK_PAYMASTER_V06_ADDRESS:-}
+      - DEPLOYER_GAS_TANK_ADDRESS=${DEPLOYER_GAS_TANK_ADDRESS:-}
+      - DEPLOYER_GAS_TANK_PAYMASTER_ADDRESS=${DEPLOYER_GAS_TANK_PAYMASTER_ADDRESS:-}
+      - DEPLOYER_GAS_TANK_PAYMASTER_V06_ADDRESS=${DEPLOYER_GAS_TANK_PAYMASTER_V06_ADDRESS:-}
       - STATEMENT_GAS_TANK_ADDRESS=${STATEMENT_GAS_TANK_ADDRESS:-}
       - STATEMENT_GAS_TANK_PAYMASTER_ADDRESS=${STATEMENT_GAS_TANK_PAYMASTER_ADDRESS:-}
       - STATEMENT_GAS_TANK_PAYMASTER_V06_ADDRESS=${STATEMENT_GAS_TANK_PAYMASTER_V06_ADDRESS:-}

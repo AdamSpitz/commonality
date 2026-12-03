@@ -17,5 +17,7 @@
     "node",
     "checks/known-bad/meta-verifier-health-significance.mjs"
   ],
-  "timeoutMs": 60000
+  "timeoutMs": 60000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

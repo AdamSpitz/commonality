@@ -521,6 +521,15 @@ export async function claimNoteReimbursement(
   return extractCreatedNoteId(clients, hash);
 }
 
+/** Recover remaining principal of a scout receipt note after successful pot release. */
+export async function redeemPoolIntoNote(clients: WriteClients, contract: DelegatableNotesContract,
+  params: { noteId: bigint; chain: Address[]; primaryMarket: Address }): Promise<{ hash: Hash; noteId: bigint }> {
+  const hash = await clients.walletClient.writeContract({ address: contract.address, abi: contract.abi,
+    functionName: 'redeemPoolIntoNote', args: [params.noteId, params.chain, params.primaryMarket],
+    chain: clients.walletClient.chain, account: clients.walletClient.account! });
+  return extractCreatedNoteId(clients, hash);
+}
+
 export async function setUnsuspiciousDelay(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,

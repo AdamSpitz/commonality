@@ -1,0 +1,121 @@
+{
+  "id": "known-bad.bytecode-match",
+  "description": "Proves testnet.bytecode-match fails when runtime bytecode differs outside immutable placeholder slots.",
+  "expense": {
+    "llm": "none",
+    "estimatedSeconds": 2
+  },
+  "trigger": {
+    "type": "cron",
+    "everyMinutes": 720
+  },
+  "retention": {
+    "keep": 5,
+    "keepDays": 30
+  },
+  "command": [
+    "node",
+    "checks/known-bad/expect-bad-result.mjs"
+  ],
+  "inputs": [
+    {
+      "kind": "params",
+      "data": {
+        "label": "testnet.bytecode-match known-bad fixture",
+        "targetScript": "checks/testnet/bytecode-match.mjs",
+        "expectedStatuses": [
+          "fail"
+        ],
+        "cases": [
+          {
+            "label": "different opcode fails",
+            "expectedStatuses": [
+              "fail"
+            ],
+            "targetInputs": [
+              {
+                "kind": "params",
+                "data": {
+                  "fixture": {
+                    "artifact": "0xaabb",
+                    "onChain": "0xccdd"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "label": "unregistered zero word fails",
+            "expectedStatuses": [
+              "fail"
+            ],
+            "targetInputs": [
+              {
+                "kind": "params",
+                "data": {
+                  "fixture": {
+                    "artifact": "0x0000000000000000000000000000000000000000000000000000000000000000",
+                    "onChain": "0x1111111111111111111111111111111111111111111111111111111111111111"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "label": "compiler immutable at unaligned offset passes",
+            "expectedStatuses": [
+              "pass"
+            ],
+            "targetInputs": [
+              {
+                "kind": "params",
+                "data": {
+                  "fixture": {
+                    "artifact": "0x7f000000000000000000000000000000000000000000000000000000000000000000",
+                    "onChain": "0x7f000000000000000000000000000000000000000000000000000000000000000100",
+                    "immutableReferences": {
+                      "1": [
+                        {
+                          "start": 1,
+                          "length": 32
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "label": "opcode outside immutable fails",
+            "expectedStatuses": [
+              "fail"
+            ],
+            "targetInputs": [
+              {
+                "kind": "params",
+                "data": {
+                  "fixture": {
+                    "artifact": "0x7f000000000000000000000000000000000000000000000000000000000000000000",
+                    "onChain": "0x7f000000000000000000000000000000000000000000000000000000000000000101",
+                    "immutableReferences": {
+                      "1": [
+                        {
+                          "start": 1,
+                          "length": 32
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "timeoutMs": 30000,
+  "subsystem": "cross-cutting",
+  "briefing": "none"
+}

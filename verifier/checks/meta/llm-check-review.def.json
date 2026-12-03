@@ -30,5 +30,7 @@
   "timeoutMs": 630000,
   "display": {
     "preferredArtifact": "report.md"
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "founder"
 }

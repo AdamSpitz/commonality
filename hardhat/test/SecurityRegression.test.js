@@ -564,7 +564,7 @@ describe("Security Regression - Reentrancy Protection", function () {
 
       const ValueThresholdCondition = await ethers.getContractFactory("ValueThresholdCondition");
       const condition = await ValueThresholdCondition.deploy(
-        assuranceAddress, ethers.parseEther("0.5"), latestBlock.timestamp + 86400
+        assuranceAddress, ethers.parseEther("0.9"), latestBlock.timestamp + 86400
       );
       await assuranceContract.connect(owner).setCondition(await condition.getAddress());
       await erc1155Token.setReceiptTransferBridge(assuranceAddress, true);
@@ -583,12 +583,12 @@ describe("Security Regression - Reentrancy Protection", function () {
 
       // Retroactive donation of 0.3, so R = 0.3 against T = 0.9: every
       // contributor's honest claim is a third of their contribution.
-      await assuranceContract.connect(bob).donateRetroactive(ethers.parseEther("0.3"));
+      await assuranceContract.connect(bob).reimburse(bob.address, 1, ethers.parseEther("0.3"), true);
     });
 
     it("never inflates the contribution basis during the mint callback", async function () {
-      const basisBefore = await assuranceContract.earlyContributions(receiverAddress);
-      const totalBefore = await assuranceContract.totalEarlyContributions();
+      const basisBefore = (await assuranceContract.positions(receiverAddress)).shares;
+      const totalBefore = await assuranceContract.totalShares(0);
       expect(basisBefore).to.equal(PRICE_1);
 
       // Point the callback at a view function and read what it saw. If
@@ -596,7 +596,7 @@ describe("Security Regression - Reentrancy Protection", function () {
       // observes PRICE_1 + PRICE_2 here and this fails.
       await maliciousReceiver.configureAttack(
         assuranceAddress,
-        assuranceContract.interface.encodeFunctionData("earlyContributions", [receiverAddress])
+        assuranceContract.interface.encodeFunctionData("positions", [receiverAddress])
       );
 
       await paymentToken.connect(alice).approve(assuranceAddress, PRICE_2);
@@ -609,8 +609,8 @@ describe("Security Regression - Reentrancy Protection", function () {
         ["uint256"], await maliciousReceiver.attackReturnData()
       );
       expect(basisDuringCallback).to.equal(basisBefore);
-      expect(await assuranceContract.earlyContributions(receiverAddress)).to.equal(basisBefore);
-      expect(await assuranceContract.totalEarlyContributions()).to.equal(totalBefore);
+      expect((await assuranceContract.positions(receiverAddress)).shares).to.equal(basisBefore);
+      expect(await assuranceContract.totalShares(0)).to.equal(totalBefore);
     });
 
     it("rejects a reentrant withdrawReimbursement from the mint callback", async function () {
@@ -644,7 +644,7 @@ describe("Security Regression - Reentrancy Protection", function () {
       // The donate-normally itself still worked: receipt minted, basis restored
       // to the pre-purchase 0.3 by the trailing forgo.
       expect(await erc1155Token.balanceOf(receiverAddress, 2)).to.equal(1);
-      expect(await assuranceContract.earlyContributions(receiverAddress)).to.equal(PRICE_1);
+      expect((await assuranceContract.positions(receiverAddress)).shares).to.equal(PRICE_1);
     });
 
     it("rejects a reentrant forgoReimbursement from the mint callback", async function () {
@@ -660,18 +660,18 @@ describe("Security Regression - Reentrancy Protection", function () {
 
       expect(await maliciousReceiver.attackAttempted()).to.equal(true);
       expect(await maliciousReceiver.attackSucceeded()).to.equal(false);
-      expect(await assuranceContract.earlyContributions(receiverAddress)).to.equal(PRICE_1);
+      expect((await assuranceContract.positions(receiverAddress)).shares).to.equal(PRICE_1);
     });
 
     it("rejects a reentrant donateRetroactive from the mint callback", async function () {
-      const retroBefore = await assuranceContract.totalRetroReceived();
+      const retroBefore = await assuranceContract.owed(0);
 
       await maliciousReceiver.approveERC20For(
         await paymentToken.getAddress(), assuranceAddress, ethers.parseEther("0.1")
       );
       await maliciousReceiver.configureAttack(
         assuranceAddress,
-        assuranceContract.interface.encodeFunctionData("donateRetroactive", [ethers.parseEther("0.1")])
+        assuranceContract.interface.encodeFunctionData("reimburse", [receiverAddress, 1, ethers.parseEther("0.1"), true])
       );
 
       await paymentToken.connect(alice).approve(assuranceAddress, PRICE_2);
@@ -681,7 +681,7 @@ describe("Security Regression - Reentrancy Protection", function () {
 
       expect(await maliciousReceiver.attackAttempted()).to.equal(true);
       expect(await maliciousReceiver.attackSucceeded()).to.equal(false);
-      expect(await assuranceContract.totalRetroReceived()).to.equal(retroBefore);
+      expect(await assuranceContract.owed(0)).to.equal(retroBefore);
     });
   });
 });

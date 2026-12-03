@@ -57,5 +57,7 @@
   "timeoutMs": 300000,
   "display": {
     "preferredArtifact": "page-load-timing.md"
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

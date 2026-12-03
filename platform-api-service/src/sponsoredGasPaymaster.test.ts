@@ -191,7 +191,7 @@ describe('sponsored gas paymaster RPC', () => {
       id: 1,
       method: 'pm_getPaymasterData',
       params: [{ sender: buyer, callData: kernelExecute(project, buyCall()) }, '0x0000000071727De22E5E9d8BAf0edAc6f37da032', '0x14a34'],
-    }, { creatorGasTankAddress: gasTank });
+    }, { deployerGasTankAddress: gasTank });
 
     assert.deepEqual(result, {
       jsonrpc: '2.0',
@@ -211,7 +211,7 @@ describe('sponsored gas paymaster RPC', () => {
       id: 2,
       method: 'pm_getPaymasterStubData',
       params: [{ sender: buyer, callData: kernelExecute(project, buyCall()) }, ENTRY_POINT_V06_ADDRESS, '0x14a34'],
-    }, { creatorGasTankAddress: gasTank, creatorGasTankPaymasterV06Address: '0x8888888888888888888888888888888888888888' });
+    }, { deployerGasTankAddress: gasTank, deployerGasTankPaymasterV06Address: '0x8888888888888888888888888888888888888888' });
 
     assert.deepEqual(result, {
       jsonrpc: '2.0',
@@ -230,7 +230,7 @@ describe('sponsored gas paymaster RPC', () => {
     }));
     assert.deepEqual(
       inferSponsoredCall(callData, {
-        creatorGasTankAddress: gasTank,
+        deployerGasTankAddress: gasTank,
         statementGasTankAddress: statementGasTank,
         beliefsAddress: beliefs,
       }),
@@ -289,7 +289,7 @@ describe('sponsored gas paymaster RPC', () => {
 
   it('does not fall back to the other tank when a sponsorship route is unconfigured', () => {
     assert.throws(() => inferSponsoredCall(kernelExecute(beliefs, beliefCall()), {
-      creatorGasTankAddress: gasTank,
+      deployerGasTankAddress: gasTank,
     }), /Statement gas tank is not configured/);
     assert.throws(() => inferSponsoredCall(kernelExecute(beliefs, beliefCall()), {
       statementGasTankAddress: statementGasTank,

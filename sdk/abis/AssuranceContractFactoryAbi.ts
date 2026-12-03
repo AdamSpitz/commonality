@@ -3,6 +3,11 @@
 
 export const AssuranceContractFactoryAbi = [
   {
+    "inputs": [],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
     "anonymous": false,
     "inputs": [
       {
@@ -14,6 +19,19 @@ export const AssuranceContractFactoryAbi = [
     ],
     "name": "LazyGivingAssuranceContractCreated",
     "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "beneficiaryDeployer",
+    "outputs": [
+      {
+        "internalType": "contract BeneficiaryAssuranceDeployer",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
   },
   {
     "inputs": [

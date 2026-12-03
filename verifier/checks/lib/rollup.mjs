@@ -1,11 +1,8 @@
 // Shared rollup/classification logic for supervisor checks.
 //
-// Both the generic `checks/supervisor.mjs` and the bespoke apex `checks/root.mjs`
-// fold a set of child Results into one status + a structured classification.
-// Keeping the logic here means the apex narrates over exactly the same rollup the
-// dashboard gates on, and that every supervisor propagates its children's salient
-// findings upward identically (so root can name the top issue under each red
-// facet without reaching past its direct children).
+// Shared by supervisor checks. Each supervisor folds its own children; there is
+// no apex check. Propagate salient child findings so a facet can name the top
+// issue without a parent reaching past its direct children.
 
 export function checkInputs(inputs) {
   return inputs.filter((input) => input.kind === "check");

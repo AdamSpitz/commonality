@@ -20,8 +20,8 @@ const PAYMASTER_POST_OP_GAS_LIMIT = 80_000n;
 export const ENTRY_POINT_V06_ADDRESS = getAddress('0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789');
 
 export interface SponsoredGasPaymasterConfig {
-  creatorGasTankAddress?: Address;
-  creatorGasTankPaymasterV06Address?: Address;
+  deployerGasTankAddress?: Address;
+  deployerGasTankPaymasterV06Address?: Address;
   statementGasTankAddress?: Address;
   statementGasTankPaymasterV06Address?: Address;
   beliefsAddress?: Address;
@@ -38,7 +38,7 @@ export function handleSponsoredGasPaymasterRpc(body: unknown, config: SponsoredG
   const request = body as JsonRpcRequest;
   const id = request?.id ?? null;
   try {
-    if (!config.creatorGasTankAddress && !config.statementGasTankAddress) {
+    if (!config.deployerGasTankAddress && !config.statementGasTankAddress) {
       throw new HttpError(503, 'sponsored_gas_not_configured', 'Sponsored gas paymaster is not configured.');
     }
     if (request?.jsonrpc !== '2.0' || typeof request.method !== 'string') {
@@ -98,10 +98,10 @@ export function inferSponsoredCall(accountCallData: Hex, config: SponsoredGasPay
     }
     return { paymaster: config.statementGasTankAddress, paymasterData: statementIds[0] };
   }
-  if (!config.creatorGasTankAddress) {
+  if (!config.deployerGasTankAddress) {
     throw new HttpError(503, 'sponsored_gas_not_configured', 'Sponsored gas paymaster is not configured.');
   }
-  return { paymaster: config.creatorGasTankAddress, paymasterData: inferExecutionsProject(executions) };
+  return { paymaster: config.deployerGasTankAddress, paymasterData: inferExecutionsProject(executions) };
 }
 
 function listAccountExecutions(accountCallData: Hex): KernelExecution[] {
@@ -298,7 +298,7 @@ function paymasterForEntryPoint(
   if (entryPoint !== ENTRY_POINT_V06_ADDRESS) return defaultPaymaster;
   const v06 = defaultPaymaster === config.statementGasTankAddress
     ? config.statementGasTankPaymasterV06Address
-    : config.creatorGasTankPaymasterV06Address;
+    : config.deployerGasTankPaymasterV06Address;
   if (!v06) {
     throw new HttpError(503, 'entrypoint_v06_not_configured', 'EntryPoint v0.6 paymaster is not configured.');
   }

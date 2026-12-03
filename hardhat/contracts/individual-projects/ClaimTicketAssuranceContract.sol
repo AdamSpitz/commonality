@@ -75,7 +75,7 @@ contract ClaimTicketAssuranceContract is IdentityHeldProceeds, EIP712 {
         }
         if (block.timestamp > deadline) revert RedemptionExpired();
         if (acceptanceClosed || redemptionCondition.hasFailed()) revert RedemptionClosed();
-        if (succeededAt != 0 && block.timestamp >= succeededAt + unclaimedProceedsWindow) revert RedemptionClosed();
+        if (succeededAt != 0 && block.timestamp >= succeededAt + unclaimedProceedsWindow()) revert RedemptionClosed();
 
         bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(
             REDEEM_TYPEHASH, destination_, deadline, REDEEM_NONCE

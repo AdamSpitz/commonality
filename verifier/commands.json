@@ -18,7 +18,7 @@
     {
       "name": "Advanced — open the complete check dashboard",
       "description": "Debugging view. Functionality means 'does it work?'; Product means 'does it make sense and feel usable?'; Docs and Security are separate concerns; Verifier health asks whether the evidence itself is trustworthy. Exit with q, then press Enter to return.",
-      "command": ["node", "../scripts/verifier-menu-command.mjs", "verifier-tree", "root"]
+      "command": ["node", "../scripts/verifier-menu-command.mjs", "verifier-tree"]
     }
   ]
 }

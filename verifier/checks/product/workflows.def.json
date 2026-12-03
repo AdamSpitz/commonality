@@ -1,6 +1,6 @@
 {
   "id": "product.workflows",
-  "description": "Product subfacet: are key user workflows clear and completable? Intermediate rollup so a changed workflow leaf refreshes through product.workflows, facet.product, and root rather than forcing one wide product supervisor to directly own every workflow check.",
+  "description": "Product subfacet: are key user workflows clear and completable? Intermediate rollup so a changed workflow leaf refreshes through product.workflows and facet.product rather than forcing one wide product supervisor to directly own every workflow check.",
   "trigger": {
     "type": "onInputChange",
     "debounceMinutes": 1
@@ -51,5 +51,7 @@
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

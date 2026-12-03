@@ -51,6 +51,8 @@ import {
 } from './folds.js';
 import { readConditionParams, readConditionStatus, readProjectPaymentTokenInfo } from '../../utils/chain-reads.js';
 import { ETH_CURRENCY, type Currency } from '../../utils/currency.js';
+import { decodePoolEvents, foldReimbursementPools } from './pools.js';
+import { AssuranceContractAbi } from '../../abis.js';
 
 async function fetchAndDecodeProjectEvents(
   machinery: SDKMachinery,
@@ -82,7 +84,7 @@ async function fetchAndDecodeProjectEvents(
             event: {
               ...d,
               assuranceContract: d.contractAddress,
-              creator: d.creator,
+              deployer: d.creator,
             },
           });
         }
@@ -113,6 +115,7 @@ async function fetchAndDecodeProjectEvents(
         if (d) projectEvents.push({ type: 'sold', event: d });
         break;
       }
+      case 'PoolClaimed':
       case 'AssuranceContractWithdrawal': {
         const d = decodeAssuranceContractWithdrawalEvent(raw);
         if (d) projectEvents.push({ type: 'withdrawal', event: d });
@@ -240,6 +243,17 @@ export async function getProjectFold(
     }
   }
 
+  if (machinery.publicClient) {
+    try {
+    const status = await machinery.publicClient.multicall({ allowFailure: true, authorizationList: undefined, contracts: [
+      { address: assuranceContractAddress as `0x${string}`, abi: AssuranceContractAbi, functionName: 'hasSucceeded' },
+      { address: assuranceContractAddress as `0x${string}`, abi: AssuranceContractAbi, functionName: 'hasFailed' },
+    ] });
+    if (status[0]?.status === 'success' && status[1]?.status === 'success') {
+      conditionStatus = status[0].result ? 'succeeded' : status[1].result ? 'refunding' : 'active';
+    }
+    } catch { /* Legacy markets retain their condition-level reads. */ }
+  }
   return { project: { ...partial, threshold, deadline, ...(conditionStatus ? { conditionStatus } : {}) }, accumulator };
 }
 
@@ -507,7 +521,7 @@ export async function getProjectContributions(
 /**
  * Get assurance-contract addresses of LazyGiving projects created by a wallet.
  *
- * Filters indexed `ProjectFactory.ProjectCreated` by creator (topic1). Does not
+ * Filters indexed `ProjectFactory.ProjectCreated` by deployer (topic1). Does not
  * walk `eth_getLogs` from block 0.
  */
 export async function getUserCreatedProjects(
@@ -574,6 +588,16 @@ async function getReimbursementSnapshot(
   assuranceContractAddress: string,
 ) {
   const rawEvents = await fetchLazyGivingProjectEvents(machinery, assuranceContractAddress);
+  const poolEvents = decodePoolEvents(rawEvents);
+  if (poolEvents.some(e => e.name.startsWith('Pool'))) {
+    if (!machinery.publicClient) throw new Error('Pool lifecycle queries require a chain client for current time and immutable claim window');
+    const [block, window, currency] = await Promise.all([
+      machinery.publicClient.getBlock(),
+      machinery.publicClient.readContract({ address: assuranceContractAddress as `0x${string}`, abi: AssuranceContractAbi, functionName: 'unclaimedProceedsWindow', authorizationList: undefined }),
+      readSettlementCurrency(machinery, assuranceContractAddress),
+    ]);
+    return foldReimbursementPools(assuranceContractAddress, poolEvents, currency, block.timestamp, window);
+  }
   const events: ReimbursementEvent[] = [];
   for (const raw of rawEvents) {
     if (raw.eventName === 'ERC1155Bought') {

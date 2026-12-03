@@ -105,7 +105,7 @@ This buys us three things at once:
 ### Embedded-wallet integration plan (Privy)
 
 Provider chosen: **Privy**, with EIP-4337 smart accounts (bundler: Pimlico; paymaster: our own
-`CreatorGasTank`). The provider comparison and the sponsored-gas constraints live in
+`DeployerGasTank`). The provider comparison and the sponsored-gas constraints live in
 [sponsored-gas.md](/specs/tech/sponsored-gas.md) §1–2; this section documents the rest of the
 integration plan — login, recovery, and the address-timing constraint the on-ramp depends on.
 Facts that can only be settled by the hands-on Privy+Pimlico spike (also tracked in

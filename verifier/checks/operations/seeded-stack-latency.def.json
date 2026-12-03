@@ -51,5 +51,7 @@
   "timeoutMs": 60000,
   "display": {
     "preferredArtifact": "seeded-stack-latency.md"
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

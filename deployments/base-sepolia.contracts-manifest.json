@@ -274,8 +274,8 @@
       "address": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
       "reused": true
     },
-    "CreatorGasTank": {
-      "contractName": "CreatorGasTank",
+    "DeployerGasTank": {
+      "contractName": "DeployerGasTank",
       "address": "0x2e0746fe7eE598273E3362f89C022DCe2dDff6AF",
       "fingerprint": "3159a2421446b4afb480eb6fcc53104a3c971bed832e20586ed18c68cf7f9c3e",
       "reused": true,
@@ -300,8 +300,8 @@
       "blockNumber": 54526992,
       "tx": "0xf2cf7a9229f18d84c10a680035b4d774896a6e965619a96707dd9699eca0f333"
     },
-    "CreatorGasTankPaymaster": {
-      "contractName": "CreatorGasTankPaymaster",
+    "DeployerGasTankPaymaster": {
+      "contractName": "DeployerGasTankPaymaster",
       "address": "0xD32a6a36D554B033FFE143204F0EadA4F85A5bE6",
       "fingerprint": "49684966e07fd41650a92bc8fab1baa490c6ce65800bf3bf1ffbf3b2b013dd01",
       "reused": true,
@@ -311,8 +311,8 @@
       ],
       "blockNumber": 53602260
     },
-    "CreatorGasTankPaymasterV06": {
-      "contractName": "CreatorGasTankPaymasterV06",
+    "DeployerGasTankPaymasterV06": {
+      "contractName": "DeployerGasTankPaymasterV06",
       "address": "0x6525Ec0F89FB2a295409FD977F3aCAb93152DD3e",
       "fingerprint": "12d6568791aa9afac94e836da00dfe0fb91223c422bc82850555001c2e9bc089",
       "reused": true,

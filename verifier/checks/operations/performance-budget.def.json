@@ -39,5 +39,7 @@
   "timeoutMs": 270000,
   "display": {
     "preferredArtifact": "performance-budget.md"
-  }
+  },
+  "subsystem": "cross-cutting",
+  "briefing": "none"
 }

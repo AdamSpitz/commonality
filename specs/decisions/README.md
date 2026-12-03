@@ -60,9 +60,14 @@ instance most needs answered and can't get anywhere else.
 | [0010](./0010-combinator-statements.md) | Combinator statements are the graph form of a promoted view | Accepted |
 | [0011](./0011-organizer-contact-is-pull.md) | Organizer contact is pull, not a message hub | Accepted |
 | [0012](./0012-mediator-is-an-address.md) | A mediator is an address; human and LLM are authors | Accepted |
-| [0013](./0013-checkpointed-reimbursement-claim-tokens.md) | Checkpointed reimbursement claim tokens | Accepted |
+| [0013](./0013-checkpointed-reimbursement-claim-tokens.md) | Checkpointed reimbursement claim tokens | Superseded by 0025 |
 | [0014](./0014-no-operated-generic-explorer.md) | Commonality does not run a generic explorer | Accepted |
-| [0015](./0015-per-project-beneficiary-proceeds.md) | Beneficiary proceeds stay in the project that raised them | Accepted |
+| [0015](./0015-per-project-beneficiary-proceeds.md) | Beneficiary proceeds stay in the project that raised them | Accepted; surplus split superseded by 0024 |
+| [0024](./0024-refused-proceeds-return-to-each-payer.md) | Refused or unclaimed proceeds return to each payer | Accepted; leftover-principal consequence superseded by 0025 |
+| [0025](./0025-reimbursement-pool-chain.md) | Reimbursement is a chain of face-value pools | Accepted |
+| [0026](./0026-preserve-fractional-reimbursement-through-forgo.md) | Preserve fractional reimbursement through forgo | Proposed; model validated |
+| [0027](./0027-terminal-failure-and-full-forgo.md) | Failure is terminal and full forgo removes all future exposure | Accepted; not implemented in contracts |
+| [0028](./0028-reimbursement-payment-guards.md) | Reimbursement payments preserve the payer's intended rights | Accepted; not implemented in contracts |
 | [0016](./0016-one-hop-delegation.md) | A delegated note has one delegate, and replacing that delegate mints a new note | Accepted |
 | [0017](./0017-spend-classification.md) | Delegated spends are classified, and only a current controller is unsuspicious | Accepted |
 | [0018](./0018-pledge-classification-before-first-note.md) | A standing pledge applies its fine list before the first note, and new delegations prefill a 72 hour wait | Accepted |
