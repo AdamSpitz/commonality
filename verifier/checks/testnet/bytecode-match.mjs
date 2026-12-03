@@ -37,7 +37,7 @@ function diffRuns(artifactHex, onChainHex) {
   return { kind: "bytes", runs };
 }
 
-export function compareRuntimeBytecode(artifactHex, onChainHex) {
+export function compareRuntimeBytecode(artifactHex, onChainHex, immutableReferences = {}) {
   const artifact = stripSolcMetadata(artifactHex);
   const onChain = stripSolcMetadata(onChainHex);
   const artifactHash = createHash("sha256").update(artifact).digest("hex");
@@ -46,13 +46,31 @@ export function compareRuntimeBytecode(artifactHex, onChainHex) {
     return { ok: true, matchKind: "exact", artifactHash, onChainHash };
   }
   const diff = diffRuns(artifact, onChain);
+  // Immutable PUSH operands have compiler-selected byte offsets, not aligned
+  // words. Only the compiler's reference map may authorize a differing byte.
+  const immutableBytes = new Set();
+  for (const reference of Object.values(immutableReferences).flat()) {
+    if (!Number.isInteger(reference.start) || !Number.isInteger(reference.length)
+      || reference.start < 0 || reference.length <= 0
+      || reference.start + reference.length > artifact.length / 2) continue;
+    for (let offset = reference.start; offset < reference.start + reference.length; offset += 1) immutableBytes.add(offset);
+  }
   const immutablePlaceholder = diff.kind === "bytes"
     && diff.runs.length > 0
-    && diff.runs.every((run) => run.artifactAllZero && run.length % 32 === 0 && run.start % 32 === 0);
+    && diff.runs.every((run) => Array.from({ length: run.length }, (_, index) => run.start + index)
+      .every((offset) => immutableBytes.has(offset)));
   if (immutablePlaceholder) {
     return { ok: true, matchKind: "immutable-placeholder", artifactHash, onChainHash, diffRuns: diff.runs.length };
   }
   return { ok: false, matchKind: "mismatch", artifactHash, onChainHash, diff };
+}
+
+async function readImmutableReferences(artifactPath, artifact) {
+  const debug = JSON.parse(await readFile(artifactPath.replace(/\.json$/, ".dbg.json"), "utf8"));
+  const buildInfo = JSON.parse(await readFile(path.resolve(path.dirname(artifactPath), debug.buildInfo), "utf8"));
+  const compiled = buildInfo.output?.contracts?.[artifact.sourceName]?.[artifact.contractName];
+  if (!compiled?.evm?.deployedBytecode) throw new Error(`Missing compiler output for ${artifact.contractName}`);
+  return compiled.evm.deployedBytecode.immutableReferences ?? {};
 }
 
 async function findArtifact(artifactsDir, contractName) {
@@ -86,7 +104,7 @@ emit(async () => {
   const params = Object.assign({}, ...inputs.filter((input) => input.kind === "params").map((input) => input.data ?? {}));
 
   if (params.fixture) {
-    const compared = compareRuntimeBytecode(params.fixture.artifact, params.fixture.onChain);
+    const compared = compareRuntimeBytecode(params.fixture.artifact, params.fixture.onChain, params.fixture.immutableReferences);
     if (!compared.ok) return fail("Fixture bytecode does not match.", { findings: compared });
     return pass(`Fixture bytecode matches (${compared.matchKind}).`, { findings: compared });
   }
@@ -106,7 +124,7 @@ emit(async () => {
 
   const byKey = keyToContract();
   const artifactsDir = workspacePath("..", "hardhat", "artifacts", "contracts");
-  const keys = (config.contractAddressKeys ?? []).filter((key) => env[key]);
+  const keys = config.contractAddressKeys ?? [];
   const checked = [];
   const mismatches = [];
   const unresolved = [];
@@ -114,6 +132,10 @@ emit(async () => {
   for (const key of keys) {
     const address = env[key];
     const contractName = byKey.get(key);
+    if (!address) {
+      unresolved.push({ key, error: "configured contract address is missing from deployment env" });
+      continue;
+    }
     if (!contractName) {
       unresolved.push({ key, address, error: "env key is not in scripts/contract-address-keys.mjs" });
       continue;
@@ -138,11 +160,22 @@ emit(async () => {
       continue;
     }
     const code = await rpcCall(rpcUrl, "eth_getCode", [address, "latest"]);
-    if (!code.ok || typeof code.result !== "string" || code.result === "0x") {
+    if (!code.ok || typeof code.result !== "string") {
+      unresolved.push({ key, contractName, address, error: "could not read on-chain bytecode", rpc: code });
+      continue;
+    }
+    if (code.result === "0x") {
       mismatches.push({ key, contractName, address, error: "no on-chain bytecode", rpc: code });
       continue;
     }
-    const compared = compareRuntimeBytecode(artifact.deployedBytecode, code.result);
+    let immutableReferences;
+    try {
+      immutableReferences = await readImmutableReferences(artifactPaths[0], artifact);
+    } catch (error) {
+      unresolved.push({ key, contractName, address, error: `Could not read compiler immutable references: ${error.message}` });
+      continue;
+    }
+    const compared = compareRuntimeBytecode(artifact.deployedBytecode, code.result, immutableReferences);
     const row = { key, contractName, address, ...compared, artifact: path.relative(workspacePath(".."), artifactPaths[0]) };
     checked.push(row);
     if (!compared.ok) mismatches.push(row);

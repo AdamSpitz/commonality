@@ -70,4 +70,3 @@ Commonality has various subsystems:
   - indexer code (not much here, we keep the indexer very thin)
   - UI code (we can have basic UI tests, e2e tests, and also LLM-level stuff that checks to make sure the copy makes sense, the UI design is well-thought-out in various ways, etc.)
   - peripheral stuff, like AI services (needs whatever kinds of tests are appropriate for that)
-

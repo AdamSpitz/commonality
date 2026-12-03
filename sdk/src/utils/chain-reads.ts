@@ -487,7 +487,8 @@ export async function readProjectFundingSnapshots(
       if (request.kind === 'deadline') snapshot.deadline = value;
     });
 
-    for (const [address, status] of conditions) {
+    for (const address of new Set([...conditions.keys(), ...projectConditions.keys()])) {
+      const status = conditions.get(address) ?? {};
       const recorded = projectConditions.get(address);
       if (typeof recorded?.hasSucceeded === 'boolean' && typeof recorded.hasFailed === 'boolean') {
         status.hasSucceeded = recorded.hasSucceeded; status.hasFailed = recorded.hasFailed;

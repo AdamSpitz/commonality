@@ -10,6 +10,7 @@ import {
   readExplanation,
   readMutableRef,
   readTotalReceivedValue,
+  readProjectFundingSnapshots,
   readOutstandingReimbursementTotal,
   readReimbursableAmount,
   readConditionStatus,
@@ -24,6 +25,23 @@ import { createSDKMachinery } from '../machinery.js';
 const CONDITION_ADDRESS = '0x2222222222222222222222222222222222222222' as const;
 const PROJECT_ADDRESS = '0x3333333333333333333333333333333333333333' as const;
 const NOTE_CONTRACT = '0x4444444444444444444444444444444444444444' as const;
+
+describe('readProjectFundingSnapshots', () => {
+  for (const conditionAddress of [null, CONDITION_ADDRESS]) {
+    it(`keeps recorded project success when condition status is unavailable (${conditionAddress ?? 'no condition'})`, async () => {
+      const publicClient = {
+        multicall: async ({ contracts }: { contracts: ReadContractArgs[] }) => contracts.map(call => {
+          if (call.address === CONDITION_ADDRESS) return { status: 'failure', error: new Error('condition unavailable') };
+          return { status: 'success', result: call.functionName === 'hasSucceeded' ? true : call.functionName === 'hasFailed' ? false : 10n };
+        }),
+      } as unknown as PublicClient;
+      const machinery = createSDKMachinery({ publicClient });
+      const [snapshot] = await readProjectFundingSnapshots(machinery, [{ projectAddress: PROJECT_ADDRESS, conditionAddress }]);
+      assert.strictEqual(snapshot.conditionStatus, 'succeeded');
+      assert.strictEqual(snapshot.totalReceived, 10n);
+    });
+  }
+});
 
 type ReadContractArgs = { address: Address; functionName: string; args?: readonly unknown[] };
 type GetBalanceArgs = { address: Address };

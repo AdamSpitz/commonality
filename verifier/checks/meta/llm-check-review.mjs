@@ -134,7 +134,7 @@ Status policy:
 - Do not use "fail"; speculative verifier-improvement ideas should not page directly.
 - If a file is missing, mention whether that is itself important.
 
-The verifier's own check inventory (every check definition plus the latest root result) follows. Read the PRODUCT docs yourself via the read/grep/find/ls tools to judge what these checks *should* be covering.
+The verifier's own check inventory (every check definition plus the latest facet and verifier-health results) follows. Read the PRODUCT docs yourself via the read/grep/find/ls tools to judge what these checks *should* be covering.
 
 ${renderedFiles}`;
 }
