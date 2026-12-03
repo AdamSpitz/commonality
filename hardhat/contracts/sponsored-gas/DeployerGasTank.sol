@@ -13,6 +13,10 @@ interface IProjectOwner {
   function owner() external view returns (address);
 }
 
+interface IRefundableProject {
+  function hasFailed() external view returns (bool);
+}
+
 interface IERC1155PrimaryMarketPricing {
   function erc1155TotalCost(
     address erc1155Addr,
@@ -140,6 +144,7 @@ contract DeployerGasTank is Ownable {
 
   function addPaymasterFace(address face) external onlyOwner {
     if (face == address(0)) revert InvalidPaymasterFace();
+    if (IGasTankPaymasterFace(face).vault() != address(this)) revert InvalidPaymasterFace();
     if (isPaymaster[face]) revert PaymasterFaceAlreadyAdded();
     IEntryPoint ep = IGasTankPaymasterFace(face).entryPoint();
     if (address(ep) == address(0)) revert InvalidPaymasterFace();
@@ -280,7 +285,10 @@ contract DeployerGasTank is Ownable {
       return true;
     }
 
-    if (target == project && selector == REFUND_ERC1155_SELECTOR) return true;
+    if (target == project && selector == REFUND_ERC1155_SELECTOR) {
+      _validateRefund(project, innerCallData);
+      return true;
+    }
 
     if (selector == ERC20_APPROVE_SELECTOR && target == settlementToken) {
       (address spender,) = abi.decode(_stripSelector(innerCallData), (address, uint256));
@@ -310,6 +318,25 @@ contract DeployerGasTank is Ownable {
     );
     if (contributionAmount < minimumAmount) {
       revert SponsoredContributionBelowMinimum(contributionAmount, minimumAmount);
+    }
+  }
+
+  function _validateRefund(address project, bytes memory callData) private view {
+    if (!IRefundableProject(project).hasFailed()) revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+    (address holder, address token, uint256[] memory ids, uint256[] memory counts,) = abi.decode(
+      _stripSelector(callData), (address, address, uint256[], uint256[], bytes)
+    );
+    if (ids.length == 0 || ids.length != counts.length
+      || IERC1155PrimaryMarketPricing(project).erc1155TotalCost(token, ids, counts) == 0) {
+      revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+    }
+    for (uint256 i = 0; i < ids.length; i++) {
+      if (counts[i] == 0 || IERC1155(token).balanceOf(holder, ids[i]) < counts[i]) {
+        revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+      }
+      for (uint256 j = 0; j < i; j++) {
+        if (ids[i] == ids[j]) revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+      }
     }
   }
 

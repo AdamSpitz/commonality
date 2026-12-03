@@ -55,6 +55,17 @@ async function materialize(ctx) {
 }
 
 describe("Prospective content funding", function () {
+  it("resolves the current payout at claim time after a channel rotation", async function () {
+    const ctx = await fixture();
+    await buy(ctx, 10n);
+    await ctx.channels.setChannel(channelId, ctx.bob.address, true);
+    await expect(ctx.round.connect(ctx.creator).claim()).to.be.revertedWithCustomError(ctx.round, "NotPayoutAddress");
+    await expect(ctx.round.connect(ctx.bob).withdraw()).to.be.revertedWithCustomError(ctx.round, "UseClaim");
+    const before = await ctx.payment.balanceOf(ctx.bob.address);
+    await ctx.round.connect(ctx.bob).claim();
+    expect(await ctx.payment.balanceOf(ctx.bob.address) - before).to.equal(10n);
+    expect(await ctx.round.pot()).to.equal(0);
+  });
   it("requires a verified channel owner and canonical channel ID", async function () {
     const unverified = await fixture({ verified: false });
     const zeroChannelParams = [...unverified.params];

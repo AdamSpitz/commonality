@@ -1,14 +1,14 @@
 //SPDX-License-Identifier: MIT
 pragma solidity 0.8.33;
 
-import {MultiERC1155AssuranceContract} from "../individual-projects/AssuranceContracts.sol";
+import {IdentityHeldProceeds} from "../individual-projects/IdentityHeldProceeds.sol";
 
 error OnlyProspectiveRoundFactory();
 error InvalidMaterializedContentTokens();
 error MaterializedContentTokensAlreadySet();
 
 /** Assurance market carrying the channel and one-time materialization link for a prospective round. */
-contract ProspectiveContentAssuranceContract is MultiERC1155AssuranceContract {
+contract ProspectiveContentAssuranceContract is IdentityHeldProceeds {
     address public immutable prospectiveRoundFactory;
     bytes32 public immutable channelId;
     address public materializedContentTokens;
@@ -17,12 +17,12 @@ contract ProspectiveContentAssuranceContract is MultiERC1155AssuranceContract {
 
     constructor(
         address owner,
-        address recipient,
+        address registry,
         address paymentToken,
         address erc1155Address,
         string memory metadataCid,
         bytes32 _channelId
-    ) MultiERC1155AssuranceContract(owner, recipient, paymentToken, erc1155Address, metadataCid) {
+    ) IdentityHeldProceeds(owner, paymentToken, erc1155Address, metadataCid, registry, _channelId, address(0), 90 days, false) {
         prospectiveRoundFactory = owner;
         channelId = _channelId;
     }

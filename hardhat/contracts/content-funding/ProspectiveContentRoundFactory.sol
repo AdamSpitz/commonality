@@ -35,8 +35,8 @@ contract ProspectiveRoundDeploymentHelper {
     function deployToken(address owner, bytes32 channelId, string calldata canonicalId, string calldata uri, string calldata contractUri) external returns (ProspectiveContentTokens) {
         return new ProspectiveContentTokens(owner, channelId, canonicalId, uri, contractUri);
     }
-    function deployRound(address owner, address recipient, address paymentToken, address token, string calldata metadataCid, bytes32 channelId) external returns (ProspectiveContentAssuranceContract) {
-        return new ProspectiveContentAssuranceContract(owner, recipient, paymentToken, token, metadataCid, channelId);
+    function deployRound(address owner, address registry, address paymentToken, address token, string calldata metadataCid, bytes32 channelId) external returns (ProspectiveContentAssuranceContract) {
+        return new ProspectiveContentAssuranceContract(owner, registry, paymentToken, token, metadataCid, channelId);
     }
 }
 
@@ -102,7 +102,7 @@ contract ProspectiveContentRoundFactory is ReentrancyGuard {
         if (!paymentTokenRegistry.isAllowed(p.paymentToken)) revert PaymentTokenNotAllowed(p.paymentToken);
 
         ProspectiveContentTokens token = roundDeploymentHelper.deployToken(address(this), p.channelId, p.channelCanonicalId, p.receiptMetadataUri, p.receiptContractUri);
-        ProspectiveContentAssuranceContract round = roundDeploymentHelper.deployRound(address(this), msg.sender, p.paymentToken, address(token), p.metadataCid, p.channelId);
+        ProspectiveContentAssuranceContract round = roundDeploymentHelper.deployRound(address(this), address(beneficiaryRegistry), p.paymentToken, address(token), p.metadataCid, p.channelId);
         ValueThresholdCondition condition = conditionFactory.createCondition(address(round), p.threshold, p.deadline);
         round.setCondition(condition);
         uint256[] memory ids = new uint256[](1);

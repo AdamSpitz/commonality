@@ -6,6 +6,7 @@ import {StatementGasTank} from "./StatementGasTank.sol";
 import {IPaymasterV06} from "./IPaymasterV06.sol";
 import {UserOperationV06} from "./UserOperationV06.sol";
 import {PaymasterV06Stake} from "./PaymasterV06Stake.sol";
+import {SponsoredGasFees} from "./SponsoredGasFees.sol";
 
 contract StatementGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
   uint256 private constant PAYMASTER_V06_HEADER_LENGTH = 20;
@@ -32,6 +33,7 @@ contract StatementGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
     uint256 maxCost
   ) external override returns (bytes memory context, uint256 validationData) {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
+    SponsoredGasFees.validate(userOp.maxFeePerGas, userOp.maxPriorityFeePerGas);
     vault.validateStatementUserOp(_decodeAnchor(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost);
     return ("", 0);
   }

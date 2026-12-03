@@ -6,6 +6,7 @@ import {ContentRegistry} from "../content-funding/ContentRegistry.sol";
 contract ProspectiveBeneficiaryRegistryHarness {
     mapping(bytes32 => address) public payoutAddress;
     mapping(bytes32 => bool) public isVerified;
+    mapping(bytes32 => uint256) public claimWithdrawableAt;
     function setChannel(bytes32 id, address payout, bool verified) external { payoutAddress[id] = payout; isVerified[id] = verified; }
 }
 

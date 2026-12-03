@@ -6,6 +6,9 @@ contract MockPrimaryMarket {
   bytes32 public beneficiaryId;
   address public recipient;
   address public proceedsRegistry;
+  bool public hasFailed;
+
+  function setFailed(bool failed) external { hasFailed = failed; }
 
   function setRoute(bytes32 beneficiaryId_, address recipient_, address registry_) external {
     beneficiaryId = beneficiaryId_;

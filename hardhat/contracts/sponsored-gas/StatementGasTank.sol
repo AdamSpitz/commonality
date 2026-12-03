@@ -105,6 +105,7 @@ contract StatementGasTank is Ownable {
 
   function addPaymasterFace(address face) external onlyOwner {
     if (face == address(0)) revert InvalidPaymasterFace();
+    if (IGasTankPaymasterFace(face).vault() != address(this)) revert InvalidPaymasterFace();
     if (isPaymaster[face]) revert PaymasterFaceAlreadyAdded();
     IEntryPoint ep = IGasTankPaymasterFace(face).entryPoint();
     if (address(ep) == address(0)) revert InvalidPaymasterFace();

@@ -123,6 +123,22 @@ export const ClaimTicketAssuranceContractAbi = [
     "type": "error"
   },
   {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "available",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "required",
+        "type": "uint256"
+      }
+    ],
+    "name": "InsufficientRedemptionPot",
+    "type": "error"
+  },
+  {
     "inputs": [],
     "name": "InvalidDestination",
     "type": "error"

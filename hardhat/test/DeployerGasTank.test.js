@@ -311,6 +311,29 @@ describe("DeployerGasTank", function () {
     expect(result.validationData).to.equal(0);
   });
 
+  it("sponsors only failed-project refunds with nonzero value and sufficient receipts", async function () {
+    await gasTank.connect(creator).enroll(mockMarket.target);
+    await gasTank.fundTank(creator.address, { value: ethers.parseEther("0.02") });
+    const receipts = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://tokens", "ipfs://contract"]);
+    await receipts.mintBatch(wallet.address, [1], [2]);
+    const op = (counts) => userOp(wallet.address,
+      accountInterface.encodeFunctionData("execute", [mockMarket.target, 0,
+        marketInterface.encodeFunctionData("refundERC1155", [wallet.address, receipts.target, [1], counts, "0x"])]),
+      paymasterData(paymaster.target, mockMarket.target));
+    await expect(entryPoint.validatePaymasterUserOp(paymaster, op([1]), 1000))
+      .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
+    await mockMarket.setFailed(true);
+    for (const counts of [[0], [3]]) {
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, op(counts), 1000))
+        .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
+    }
+    await mockMarket.setPrice(0);
+    await expect(entryPoint.validatePaymasterUserOp(paymaster, op([1]), 1000))
+      .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
+    await mockMarket.setPrice(1);
+    expect((await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op([1]), 1000)).validationData).to.equal(0);
+  });
+
   it("debits actual gas cost in postOp and applies the wallet cap to future validations", async function () {
     await fundAndEnroll();
     await gasTank.connect(deployer).setSponsorshipConfig(ethers.parseEther("0.002"), 3600);
