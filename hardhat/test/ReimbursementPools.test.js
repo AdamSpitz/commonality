@@ -5,11 +5,11 @@ import { IntegerPoolModel, ExactPoolModel } from './helpers/reimbursementPoolsMo
 import { tsImport } from 'tsx/esm/api';
 const { ethers } = hre;
 
-async function fixture() {
+async function fixture(contractName = 'MultiERC1155AssuranceContract') {
   const [owner, recipient, ...holders] = await ethers.getSigners();
   const token = await (await ethers.getContractFactory('PremintingERC20')).deploy(owner.address, 'Payment', 'PAY', '');
   const receipts = await (await ethers.getContractFactory('PremintingERC1155')).deploy(owner.address, '', '');
-  const pool = await (await ethers.getContractFactory('MultiERC1155AssuranceContract')).deploy(owner.address, recipient.address, token.target, receipts.target, '');
+  const pool = await (await ethers.getContractFactory(contractName)).deploy(owner.address, recipient.address, token.target, receipts.target, '');
   const condition = await (await ethers.getContractFactory('MockWorkCondition')).deploy();
   await pool.setCondition(condition.target);
   await pool.setPricesERC1155([1, 2], [1, 2]);
@@ -29,6 +29,41 @@ async function fixture() {
 }
 
 describe('Reimbursement pools: Solidity', function () {
+  for (const custodyExit of [false, true]) {
+    it(`preserves the entire claim on an underfunded ${custodyExit ? 'custody' : 'combined'} redemption`, async () => {
+      const { recipient, holders: [a], pool, token, scout, donate, reimburse, succeed } =
+        await fixture('ReimbursementPoolTestHarness');
+      await scout(a, 100); await donate(a, 40); await succeed(); await reimburse(a, 60);
+      await pool.connect(recipient).refuse();
+      // The holder owns 40 scout face, 60 replacement principal and 40 donated.
+      const required = custodyExit ? 40n : 140n;
+      await pool.setPotForTest(required - 1n);
+      const before = await token.balanceOf(a);
+      const redeem = () => custodyExit
+        ? pool.connect(a).redeemPoolSharesTo(a.address, 100)
+        : pool.connect(a).redeemPools();
+      await expect(redeem()).to.be.revertedWithCustomError(pool, 'InsufficientRedemptionPot')
+        .withArgs(required - 1n, required);
+      expect(await token.balanceOf(a)).to.equal(before);
+      expect(await pool.pot()).to.equal(required - 1n);
+      expect((await pool.positions(a)).shares).to.equal(100);
+      expect((await pool.positions(a)).credited).to.equal(0);
+      expect(await pool.totalShares(0)).to.equal(100);
+      expect(await pool.pool1Balance(a)).to.equal(60);
+      expect(await pool.unsoldSupply(1)).to.equal(60);
+      expect(await pool.donatedBalance(a)).to.equal(40);
+      expect(await pool.donatedSupply()).to.equal(40);
+      expect(await pool.owed(0)).to.equal(60);
+      expect(await pool.totalWithdrawable(0)).to.equal(0);
+      // Repair only the injected fault: the same claim is still fully payable.
+      await pool.setPotForTest(140);
+      await redeem();
+      expect(await token.balanceOf(a)).to.equal(before + required);
+      await pool.connect(a).withdrawReimbursement();
+      expect(await token.balanceOf(a)).to.equal(before + required + 60n);
+    });
+  }
+
   it('does not charge against a residual sale budget after all fractional exposure is forgone', async () => {
     const { holders: [a,b,c], pool, token, scout, reimburse, succeed } = await loadFixture(fixture);
     await scout(a,1); await scout(b,1); await succeed(); await reimburse(c,1);

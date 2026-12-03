@@ -20,6 +20,7 @@ error ForgoAmountExceedsAllowed();
 error PoolClosed();
 error InvalidPool();
 error PaymentLimitExceeded();
+error InsufficientRedemptionPot(uint256 available, uint256 required);
 error ClaimWindowStillOpen(uint256 opensAt);
 
 /// @notice Recognition receipts and internal, non-transferable face-value reimbursement pools.
@@ -318,7 +319,10 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, AssuranceCo
         emit PoolRedeemed(holder, 0, shares, amount);
     }
     function _payRedemption(address to, uint256 amount) internal {
-        amount = Math.min(amount, pot); pot -= amount;
+        // A broken backing invariant must preserve the entire claim, including
+        // shares burned and settlement performed earlier in this transaction.
+        if (amount > pot) revert InsufficientRedemptionPot(pot, amount);
+        pot -= amount;
         IERC20(paymentToken).safeTransfer(to, amount);
     }
 }
