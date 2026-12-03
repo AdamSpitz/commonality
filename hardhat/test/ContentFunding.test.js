@@ -397,17 +397,6 @@ describe("ContentFunding", function () {
       expect(await beneficiaryRegistry.claimWithdrawableAt(beneficiaryId)).to.equal(
         BigInt(verifiedBlock.timestamp) + BigInt(waitingPeriod)
       );
-
-      const depositAmount = ethers.parseEther("1.0");
-      await depositIntoEscrow(alice, beneficiaryId, depositAmount);
-      await expect(beneficiaryEscrow.connect(alice).withdraw(beneficiaryId, await paymentToken.getAddress()))
-        .to.be.revertedWithCustomError(beneficiaryEscrow, "ClaimWaitingPeriodNotElapsed");
-
-      await ethers.provider.send("evm_increaseTime", [waitingPeriod]);
-      await ethers.provider.send("evm_mine", []);
-      await expect(beneficiaryEscrow.connect(alice).withdraw(beneficiaryId, await paymentToken.getAddress()))
-        .to.emit(beneficiaryEscrow, "WithdrawnV2")
-        .withArgs(beneficiaryId, await paymentToken.getAddress(), alice.address, depositAmount);
     });
 
     it("Should keep the content verify path immediately withdrawable", async function () {
@@ -553,63 +542,14 @@ describe("ContentFunding", function () {
       channelId = ethers.id("test-channel-escrow");
     });
 
-    it("Should deposit settlement tokens successfully", async function () {
-      const depositAmount = ethers.parseEther("1.0");
-
-      await expect(depositIntoEscrow(alice, channelId, depositAmount))
-        .to.emit(beneficiaryEscrow, "DepositedV2")
-        .withArgs(channelId, await paymentToken.getAddress(), await alice.getAddress(), depositAmount);
-
-      expect(await beneficiaryEscrow.balance(channelId, await paymentToken.getAddress())).to.equal(depositAmount);
+    it("rejects new deposits", async function () {
+      await expect(depositIntoEscrow(alice, channelId, ethers.parseEther("1.0")))
+        .to.be.revertedWithCustomError(beneficiaryEscrow, "DepositsClosed");
     });
 
-    it("keeps balances and withdrawals separate for tokens with different decimals", async function () {
-      const other = await ethers.deployContract("FreeERC20", ["Other", "OTHER", 6]);
-      const otherAmount = 2_000_000n;
-      const originalAmount = ethers.parseEther("3");
-      await other.connect(bob).mint(otherAmount);
-      await other.connect(bob).approve(beneficiaryEscrow.target, otherAmount);
-      await beneficiaryEscrow.connect(bob).deposit(channelId, other.target, otherAmount);
-      await depositIntoEscrow(bob, channelId, originalAmount);
-      await mockVerifier.setValid(true);
-      await beneficiaryRegistry.verifyBeneficiary(
-        channelId, bob.address, ethers.id("multi-token-escrow"),
-        (await ethers.provider.getBlock("latest")).timestamp + 86400, proofHash, "0x"
-      );
-
-      await beneficiaryEscrow.connect(bob).withdraw(channelId, other.target);
-      expect(await other.balanceOf(bob.address)).to.equal(otherAmount);
-      expect(await beneficiaryEscrow.balance(channelId, other.target)).to.equal(0n);
-      expect(await beneficiaryEscrow.balance(channelId, paymentToken.target)).to.equal(originalAmount);
-      await beneficiaryEscrow.connect(bob).withdraw(channelId, paymentToken.target);
-      expect(await beneficiaryEscrow.balance(channelId, paymentToken.target)).to.equal(0n);
-    });
-
-    it("Should revert when depositing zero tokens", async function () {
+    it("rejects a zero deposit the same way as any other new deposit", async function () {
       await expect(beneficiaryEscrow.deposit(channelId, await paymentToken.getAddress(), 0))
-        .to.be.revertedWithCustomError(beneficiaryEscrow, "MustSendTokens");
-    });
-
-    it("Should withdraw settlement tokens successfully", async function () {
-      const depositAmount = ethers.parseEther("2.0");
-
-      await mockVerifier.setValid(true);
-      await beneficiaryRegistry.verifyBeneficiary(
-        channelId,
-        bob.address,
-        ethers.id("nonce-1"),
-        (await ethers.provider.getBlock("latest")).timestamp + 86400,
-        proofHash,
-        "0x"
-      );
-
-      await depositIntoEscrow(bob, channelId, depositAmount);
-
-      await expect(beneficiaryEscrow.connect(bob).withdraw(channelId, await paymentToken.getAddress()))
-        .to.emit(beneficiaryEscrow, "WithdrawnV2")
-        .withArgs(channelId, await paymentToken.getAddress(), await bob.getAddress(), depositAmount);
-
-      expect(await beneficiaryEscrow.balance(channelId, await paymentToken.getAddress())).to.equal(0);
+        .to.be.revertedWithCustomError(beneficiaryEscrow, "DepositsClosed");
     });
 
     it("Should allow cumulative escrow withdrawal after multiple deposits for the same channel", async function () {
@@ -729,8 +669,6 @@ describe("ContentFunding", function () {
         "0x"
       );
 
-      await depositIntoEscrow(bob, channelId, ethers.parseEther("1.0"));
-
       await expect(beneficiaryEscrow.connect(alice).withdraw(channelId, await paymentToken.getAddress()))
         .to.be.revertedWithCustomError(beneficiaryEscrow, "OnlyBeneficiaryPayoutAddress");
     });
@@ -750,26 +688,9 @@ describe("ContentFunding", function () {
         .to.be.revertedWithCustomError(beneficiaryEscrow, "NoBalance");
     });
 
-    it("Should pay existing escrow to an owner-authorized replacement address", async function () {
-      const depositAmount = ethers.parseEther("1.0");
-      await depositIntoEscrow(owner, channelId, depositAmount);
-      await mockVerifier.setValid(true);
-      await beneficiaryRegistry.verifyBeneficiary(
-        channelId,
-        alice.address,
-        ethers.id("nonce-owner-rotation"),
-        (await ethers.provider.getBlock("latest")).timestamp + 86400,
-        proofHash,
-        "0x"
-      );
-
-      await beneficiaryRegistry.connect(alice).rotatePayoutAddress(channelId, bob.address);
-
-      await expect(beneficiaryEscrow.connect(alice).withdraw(channelId, await paymentToken.getAddress()))
-        .to.be.revertedWithCustomError(beneficiaryEscrow, "OnlyBeneficiaryPayoutAddress");
-      await expect(beneficiaryEscrow.connect(bob).withdraw(channelId, await paymentToken.getAddress()))
-        .to.emit(beneficiaryEscrow, "WithdrawnV2")
-        .withArgs(channelId, await paymentToken.getAddress(), bob.address, depositAmount);
+    it("does not accept a deposit for a later payout rotation", async function () {
+      await expect(depositIntoEscrow(owner, channelId, ethers.parseEther("1.0")))
+        .to.be.revertedWithCustomError(beneficiaryEscrow, "DepositsClosed");
     });
   });
 
@@ -1774,7 +1695,7 @@ describe("ContentFunding", function () {
 
       await beneficiaryRegistry.connect(alice).takeBeneficiaryControl(channelId);
       await expect(contentVeto.connect(alice).vetoContract(contractAddr))
-        .to.be.revertedWithCustomError(condition, "ConditionAlreadySucceeded");
+        .to.be.revertedWithCustomError(contentVeto, "VetoWindowExpired");
       expect(await condition.hasSucceeded()).to.be.true;
       expect(await contentRegistry.isRegistered(contentId)).to.be.true;
     });

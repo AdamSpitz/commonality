@@ -34,8 +34,8 @@ interface IDeadlineCondition {
  * @dev Third-party content-funding contracts are gated until creator control plus veto-window
  *      expiry, so the creator can cancel even if the funding threshold was reached earlier.
  *      Once cancelled, hasSucceeded() always returns false and hasFailed() always returns true.
- *      The success gate reads live registry state (control can be released and retaken, and the
- *      veto window can be lengthened), so success alone could later flip back and reopen a veto.
+ *      Each contract's veto window starts the first time control is taken after that contract
+ *      exists. Releasing and retaking control does not start a new window for it.
  *      lockSuccess() freezes success; the assurance contract calls it before money moves.
  *      An unlocked condition fails permanently at the base condition's deadline,
  *      even when funded; later channel-control changes cannot revive it.

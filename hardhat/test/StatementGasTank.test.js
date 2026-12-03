@@ -31,7 +31,7 @@ function userOp(sender, callData, paymasterAndData) {
 }
 
 describe("StatementGasTank", function () {
-  let deployer, sponsor, otherSponsor, wallet, beliefs, stranger, entryPoint, gasTank, paymaster;
+  let deployer, sponsor, otherSponsor, wallet, beliefs, stranger, entryPoint, gasTank, paymaster, sponsoredAccount;
   let accountInterface, coinbaseInterface, kernelInterface, beliefsInterface;
 
   beforeEach(async function () {
@@ -49,6 +49,9 @@ describe("StatementGasTank", function () {
     const StatementGasTankPaymaster = await ethers.getContractFactory("StatementGasTankPaymaster");
     paymaster = await StatementGasTankPaymaster.deploy(await entryPoint.getAddress(), await gasTank.getAddress());
     await gasTank.addPaymasterFace(await paymaster.getAddress());
+    const stub = await (await ethers.getContractFactory("SponsoredAccountStub")).deploy();
+    sponsoredAccount = await stub.getAddress();
+    await gasTank.setAllowedAccountCodehash(ethers.keccak256(await ethers.provider.getCode(sponsoredAccount)), true);
 
     accountInterface = new ethers.Interface([
       "function execute(address dest,uint256 value,bytes func)",
@@ -95,7 +98,7 @@ describe("StatementGasTank", function () {
 
   async function signedOp(accountCall, statementId = STATEMENT_A) {
     return userOp(
-      wallet.address,
+      sponsoredAccount,
       accountCall,
       paymasterData(await paymaster.getAddress(), statementId),
     );
@@ -112,14 +115,18 @@ describe("StatementGasTank", function () {
     expect(await ethers.provider.getBalance(await gasTank.getAddress())).to.equal(amount - floor);
   });
 
-  it("lets a sponsor enroll a statement once", async function () {
+  it("lets a later sponsor replace an empty tank, but not a funded one", async function () {
     await expect(gasTank.connect(sponsor).enroll(STATEMENT_A))
       .to.emit(gasTank, "StatementEnrolled")
       .withArgs(sponsor.address, STATEMENT_A);
-    expect(await gasTank.sponsorOf(STATEMENT_A)).to.equal(sponsor.address);
-    await expect(gasTank.connect(otherSponsor).enroll(STATEMENT_A))
+    await gasTank.connect(otherSponsor).enroll(STATEMENT_A);
+    expect(await gasTank.sponsorOf(STATEMENT_A)).to.equal(otherSponsor.address);
+    await gasTank.connect(otherSponsor).fundTank(otherSponsor.address, { value: 1 });
+    await expect(gasTank.connect(sponsor).enroll(STATEMENT_A))
       .to.be.revertedWithCustomError(gasTank, "StatementAlreadyEnrolled")
-      .withArgs(sponsor.address);
+      .withArgs(otherSponsor.address);
+    await gasTank.connect(otherSponsor).release(STATEMENT_A);
+    expect(await gasTank.sponsorOf(STATEMENT_A)).to.equal(ethers.ZeroAddress);
   });
 
   it("enrolls many statements in one transaction and rejects a duplicate in the batch", async function () {
@@ -129,10 +136,8 @@ describe("StatementGasTank", function () {
       .and.to.emit(gasTank, "StatementEnrolled")
       .withArgs(sponsor.address, STATEMENT_B);
     expect(await gasTank.sponsorOf(STATEMENT_B)).to.equal(sponsor.address);
-    await expect(gasTank.connect(sponsor).enrollMany([STATEMENT_C, STATEMENT_A]))
-      .to.be.revertedWithCustomError(gasTank, "StatementAlreadyEnrolled")
-      .withArgs(sponsor.address);
-    expect(await gasTank.sponsorOf(STATEMENT_C)).to.equal(ethers.ZeroAddress);
+    await gasTank.connect(sponsor).enrollMany([STATEMENT_C, STATEMENT_A]);
+    expect(await gasTank.sponsorOf(STATEMENT_C)).to.equal(sponsor.address);
   });
 
   it("sponsors a Coinbase Smart Wallet executeBatch of setBelief", async function () {
@@ -230,7 +235,7 @@ describe("StatementGasTank", function () {
 
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.0015")))
       .to.emit(gasTank, "TankDebited")
-      .withArgs(sponsor.address, wallet.address, ethers.parseEther("0.0015"));
+      .withArgs(sponsor.address, sponsoredAccount, ethers.parseEther("0.0015"));
 
     expect(await gasTank.tankBalance(sponsor.address)).to.equal(ethers.parseEther("0.0185"));
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.001")))
@@ -274,7 +279,7 @@ describe("StatementGasTank", function () {
     await ethers.provider.send("evm_increaseTime", [3600]);
     await ethers.provider.send("evm_mine", []);
     await entryPoint.validatePaymasterUserOp(paymaster, op, 600);
-    expect((await gasTank.walletUsage(sponsor.address, wallet.address)).sponsoredWei).to.equal(600);
+    expect((await gasTank.walletUsage(sponsor.address, sponsoredAccount)).sponsoredWei).to.equal(600);
     expect(await gasTank.tankBalance(sponsor.address)).to.equal(ethers.parseEther("0.02") - 1600n);
   });
 });

@@ -66,6 +66,7 @@ describe("Gas tank real EntryPoint prefunding", function () {
       const account = await (await ethers.getContractFactory("GasTankTestAccount")).deploy();
       const tankFactory = await ethers.getContractFactory(`${kind}GasTank`);
       const tank = await tankFactory.deploy(target.address, ethers.parseEther("1"), 3600, ...(kind === "Deployer" ? [0] : []));
+      await tank.setAllowedAccountCodehash(ethers.keccak256(await ethers.provider.getCode(account)), true);
       const face = await (await ethers.getContractFactory(`${kind}GasTankPaymaster`)).deploy(ep, tank);
       await tank.addPaymasterFace(face);
       const anchor = kind === "Deployer" ? target.address : ethers.id("statement");

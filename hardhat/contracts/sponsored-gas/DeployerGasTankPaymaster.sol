@@ -38,9 +38,7 @@ contract DeployerGasTankPaymaster is VaultPaymaster {
     return (vault.validateDeployerUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
   }
 
-  function _postOp(PostOpMode, bytes calldata context, uint256 actualGasCost, uint256) internal override {
-    vault.debitDeployer(context, actualGasCost);
-  }
+  function _postOp(PostOpMode, bytes calldata, uint256, uint256) internal override {}
 
   function _decodeProject(bytes calldata paymasterAndData) private pure returns (address project) {
     if (paymasterAndData.length != PAYMASTER_HEADER_LENGTH + ADDRESS_BYTES) {

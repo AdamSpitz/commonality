@@ -9,7 +9,7 @@ import {CreatorAssuranceContract, CreatorAssuranceDeployer, ICreatorAssuranceCon
 import {ContentRegistry} from "./ContentRegistry.sol";
 import {BeneficiaryRegistry} from "./BeneficiaryRegistry.sol";
 import {BeneficiaryEscrow} from "./BeneficiaryEscrow.sol";
-import {PremintingERC1155} from "../utils/PremintingERC1155.sol";
+import {PremintingERC1155, PremintingERC1155Clone} from "../utils/PremintingERC1155.sol";
 import {PremintingERC1155Factory} from "../individual-projects/ProjectFactory.sol";
 import {ValueThresholdCondition} from "../individual-projects/ValueThresholdCondition.sol";
 import {ValueThresholdConditionFactory} from "../individual-projects/ProjectFactory.sol";
@@ -431,6 +431,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
                 params.channelId
             );
             conditionAddress = address(cancellableCondition);
+            contentVeto.registerThirdPartyContract(address(ac), conditionAddress);
         } else {
             ValueThresholdCondition condition = conditionFactory.createCondition(
                 address(ac),
@@ -450,6 +451,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
 
         erc1155.mintBatch(address(ac), content.ids, params.supplies);
         erc1155.setReceiptTransferBridge(address(ac), true);
+        PremintingERC1155Clone(address(erc1155)).setReceiptOutcome(address(ac));
         erc1155.renounceOwnership();
 
         contentRegistry.registerWorks(content.canonicalIds, address(ac), conditionAddress, msg.sender);
@@ -531,8 +533,10 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         uint256 index
     ) private view returns (uint256 contentId, string memory canonicalId) {
         if (bytes(contentSuffix).length == 0) revert EmptyContentSuffix(index);
-        // Substack uses publication/slug in both existing and prospective rounds.
-        string memory separator = bytes(channelCanonicalId)[0] == "s" ? "/" : contentIdSeparator;
+        // Substack publication/slug uses "/". Other platforms use the factory separator.
+        string memory separator = _startsWith(bytes(channelCanonicalId), bytes("substack:"))
+            ? "/"
+            : contentIdSeparator;
         bytes memory suffix = bytes(contentSuffix);
         for (uint256 i = 0; i < suffix.length; i++) {
             if (suffix[i] == bytes(separator)[0]) revert InvalidContentIdSeparator();
@@ -551,5 +555,13 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         for (uint256 i = prefix; i < value.length; i++) {
             if (value[i] == ":" || value[i] == "/") revert InvalidChannelId();
         }
+    }
+
+    function _startsWith(bytes memory value, bytes memory prefix) private pure returns (bool) {
+        if (value.length <= prefix.length) return false;
+        for (uint256 i = 0; i < prefix.length; i++) {
+            if (value[i] != prefix[i]) return false;
+        }
+        return true;
     }
 }

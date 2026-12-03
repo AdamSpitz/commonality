@@ -26,7 +26,7 @@ function userOp(sender, callData, paymasterAndData) {
 }
 
 describe("DeployerGasTank", function () {
-  let deployer, creator, wallet, attacker, project, settlementToken, entryPoint, gasTank, paymaster, mockMarket;
+  let deployer, creator, wallet, attacker, project, settlementToken, entryPoint, gasTank, paymaster, mockMarket, sponsoredAccount;
   let accountInterface, coinbaseInterface, kernelInterface, marketInterface, erc20Interface, erc1155Interface;
 
   beforeEach(async function () {
@@ -48,6 +48,9 @@ describe("DeployerGasTank", function () {
     const DeployerGasTankPaymaster = await ethers.getContractFactory("DeployerGasTankPaymaster");
     paymaster = await DeployerGasTankPaymaster.deploy(await entryPoint.getAddress(), await gasTank.getAddress());
     await gasTank.addPaymasterFace(await paymaster.getAddress());
+    const stub = await (await ethers.getContractFactory("SponsoredAccountStub")).deploy();
+    sponsoredAccount = await stub.getAddress();
+    await gasTank.setAllowedAccountCodehash(ethers.keccak256(await ethers.provider.getCode(sponsoredAccount)), true);
 
     accountInterface = new ethers.Interface([
       "function execute(address dest,uint256 value,bytes func)",
@@ -159,18 +162,15 @@ describe("DeployerGasTank", function () {
 
   it("validates a sponsored SimpleAccount buy call for an enrolled project", async function () {
     await fundAndEnroll();
-    const op = userOp(wallet.address, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
+    const op = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
 
     const result = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, ethers.parseEther("0.001"));
     expect(result.validationData).to.equal(0);
-    expect(ethers.AbiCoder.defaultAbiCoder().decode(["address", "address"], result.context)).to.deep.equal([
-      creator.address,
-      wallet.address,
-    ]);
+    expect(result.context).to.equal("0x");
   });
 
   it("rejects sponsored calls that target an unenrolled project", async function () {
-    const op = userOp(wallet.address, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
+    const op = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
 
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.001")))
       .to.be.revertedWithCustomError(gasTank, "ProjectNotEnrolled")
@@ -180,14 +180,14 @@ describe("DeployerGasTank", function () {
   it("rejects malformed account or inner sponsored call calldata explicitly", async function () {
     await fundAndEnroll();
 
-    const malformedAccountOp = userOp(wallet.address, "0x123456", paymasterData(await paymaster.getAddress(), project.address));
+    const malformedAccountOp = userOp(sponsoredAccount, "0x123456", paymasterData(await paymaster.getAddress(), project.address));
     await expect(entryPoint.validatePaymasterUserOp(paymaster, malformedAccountOp, ethers.parseEther("0.001")))
       .to.be.revertedWithCustomError(gasTank, "InvalidAccountCallDataLength")
       .withArgs(3);
 
     const malformedInnerCall = "0x123456";
     const accountCall = accountInterface.encodeFunctionData("execute", [project.address, 0, malformedInnerCall]);
-    const malformedInnerOp = userOp(wallet.address, accountCall, paymasterData(await paymaster.getAddress(), project.address));
+    const malformedInnerOp = userOp(sponsoredAccount, accountCall, paymasterData(await paymaster.getAddress(), project.address));
     await expect(entryPoint.validatePaymasterUserOp(paymaster, malformedInnerOp, ethers.parseEther("0.001")))
       .to.be.revertedWithCustomError(gasTank, "InvalidSponsoredCallDataLength")
       .withArgs(3);
@@ -197,7 +197,7 @@ describe("DeployerGasTank", function () {
     await fundAndEnroll();
     const badInnerCall = erc20Interface.encodeFunctionData("approve", [attacker.address, 1]);
     const badAccountCall = accountInterface.encodeFunctionData("execute", [settlementToken.address, 0, badInnerCall]);
-    const op = userOp(wallet.address, badAccountCall, paymasterData(await paymaster.getAddress(), project.address));
+    const op = userOp(sponsoredAccount, badAccountCall, paymasterData(await paymaster.getAddress(), project.address));
 
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.001")))
       .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
@@ -219,7 +219,7 @@ describe("DeployerGasTank", function () {
       [],
       [approveCall, setApprovalCall],
     ]);
-    const approvalOnlyOp = userOp(wallet.address, approvalOnlyAccountCall, paymasterData(await paymaster.getAddress(), project.address));
+    const approvalOnlyOp = userOp(sponsoredAccount, approvalOnlyAccountCall, paymasterData(await paymaster.getAddress(), project.address));
     await expect(entryPoint.validatePaymasterUserOp(paymaster, approvalOnlyOp, ethers.parseEther("0.001")))
       .to.be.revertedWithCustomError(gasTank, "MissingSponsoredPrimaryAction");
 
@@ -228,7 +228,7 @@ describe("DeployerGasTank", function () {
       [],
       [approveCall, setApprovalCall, buyCall],
     ]);
-    const op = userOp(wallet.address, accountCall, paymasterData(await paymaster.getAddress(), project.address));
+    const op = userOp(sponsoredAccount, accountCall, paymasterData(await paymaster.getAddress(), project.address));
 
     const result = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, ethers.parseEther("0.001"));
     expect(result.validationData).to.equal(0);
@@ -246,7 +246,7 @@ describe("DeployerGasTank", function () {
     const approveCall = erc20Interface.encodeFunctionData("approve", [project.address, 123]);
 
     const executeCall = kernelV3Single(project.address, 0, buyCall);
-    const executeOp = userOp(wallet.address, executeCall, paymasterData(await paymaster.getAddress(), project.address));
+    const executeOp = userOp(sponsoredAccount, executeCall, paymasterData(await paymaster.getAddress(), project.address));
     expect((await entryPoint.validatePaymasterUserOp.staticCall(paymaster, executeOp, ethers.parseEther("0.001"))).validationData)
       .to.equal(0);
 
@@ -254,7 +254,7 @@ describe("DeployerGasTank", function () {
       { target: settlementToken.address, value: 0, callData: approveCall },
       { target: project.address, value: 0, callData: buyCall },
     ]);
-    const batchOp = userOp(wallet.address, batchCall, paymasterData(await paymaster.getAddress(), project.address));
+    const batchOp = userOp(sponsoredAccount, batchCall, paymasterData(await paymaster.getAddress(), project.address));
     expect((await entryPoint.validatePaymasterUserOp.staticCall(paymaster, batchOp, ethers.parseEther("0.001"))).validationData)
       .to.equal(0);
   });
@@ -273,7 +273,7 @@ describe("DeployerGasTank", function () {
       [settlementToken.address, 0, approveCall],
       [project.address, 0, buyCall],
     ]]);
-    const op = userOp(wallet.address, accountCall, paymasterData(await paymaster.getAddress(), project.address));
+    const op = userOp(sponsoredAccount, accountCall, paymasterData(await paymaster.getAddress(), project.address));
     expect((await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, ethers.parseEther("0.001"))).validationData)
       .to.equal(0);
   });
@@ -282,7 +282,7 @@ describe("DeployerGasTank", function () {
     await fundAndEnroll();
     const badInnerCall = erc20Interface.encodeFunctionData("approve", [attacker.address, 1]);
     const executeCall = kernelV3Single(settlementToken.address, 0, badInnerCall);
-    const op = userOp(wallet.address, executeCall, paymasterData(await paymaster.getAddress(), project.address));
+    const op = userOp(sponsoredAccount, executeCall, paymasterData(await paymaster.getAddress(), project.address));
     await expect(entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, ethers.parseEther("0.001")))
       .to.be.reverted;
   });
@@ -300,7 +300,7 @@ describe("DeployerGasTank", function () {
       "0x",
     ]);
     const accountCall = accountInterface.encodeFunctionData("execute", [await mockMarket.getAddress(), 0, buyCall]);
-    const op = userOp(wallet.address, accountCall, paymasterData(await paymaster.getAddress(), await mockMarket.getAddress()));
+    const op = userOp(sponsoredAccount, accountCall, paymasterData(await paymaster.getAddress(), await mockMarket.getAddress()));
 
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.001")))
       .to.be.revertedWithCustomError(gasTank, "SponsoredContributionBelowMinimum")
@@ -315,10 +315,10 @@ describe("DeployerGasTank", function () {
     await gasTank.connect(creator).enroll(mockMarket.target);
     await gasTank.fundTank(creator.address, { value: ethers.parseEther("0.02") });
     const receipts = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://tokens", "ipfs://contract"]);
-    await receipts.mintBatch(wallet.address, [1], [2]);
-    const op = (counts) => userOp(wallet.address,
+    await receipts.mintBatch(attacker.address, [1], [2]);
+    const op = (counts) => userOp(sponsoredAccount,
       accountInterface.encodeFunctionData("execute", [mockMarket.target, 0,
-        marketInterface.encodeFunctionData("refundERC1155", [wallet.address, receipts.target, [1], counts, "0x"])]),
+        marketInterface.encodeFunctionData("refundERC1155", [attacker.address, receipts.target, [1], counts, "0x"])]),
       paymasterData(paymaster.target, mockMarket.target));
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op([1]), 1000))
       .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
@@ -334,18 +334,20 @@ describe("DeployerGasTank", function () {
     expect((await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op([1]), 1000)).validationData).to.equal(0);
   });
 
-  it("debits actual gas cost in postOp and applies the wallet cap to future validations", async function () {
+  it("reserves the maximum cost during validation and does not debit again in postOp", async function () {
     await fundAndEnroll();
-    await gasTank.connect(deployer).setSponsorshipConfig(ethers.parseEther("0.002"), 3600);
-    const op = userOp(wallet.address, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
-    const { context } = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, ethers.parseEther("0.001"));
+    await gasTank.connect(deployer).setSponsorshipConfig(ethers.parseEther("0.001"), 3600);
+    const op = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
+    const maxCost = ethers.parseEther("0.001");
 
-    await expect(entryPoint.postOp(paymaster, 0, context, ethers.parseEther("0.0015")))
+    await expect(entryPoint.validatePaymasterUserOp(paymaster, op, maxCost))
       .to.emit(gasTank, "TankDebited")
-      .withArgs(creator.address, wallet.address, ethers.parseEther("0.0015"));
+      .withArgs(creator.address, sponsoredAccount, maxCost);
+    expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.019"));
 
-    expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.0185"));
-    await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.001")))
+    await entryPoint.postOp(paymaster, 0, "0x", ethers.parseEther("0.0015"));
+    expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.019"));
+    await expect(entryPoint.validatePaymasterUserOp(paymaster, op, maxCost))
       .to.be.revertedWithCustomError(gasTank, "WalletCapExceeded");
   });
 
@@ -370,7 +372,7 @@ describe("DeployerGasTank", function () {
       [await paymasterV06.getAddress(), project.address],
     );
     const opV06 = {
-      sender: wallet.address,
+      sender: sponsoredAccount,
       nonce: 0,
       initCode: "0x",
       callData: buyExecuteCall(),

@@ -80,12 +80,44 @@ contract PremintingERC1155 is Ownable, ERC1155, ERC1155Burnable, ERC7572 {
 /// @dev The implementation's constructor locks its own initializer; clones start
 ///      with empty storage. The flag remains set after renounceOwnership, so the
 ///      project's irreversible ownership renunciation cannot reopen initialization.
+interface IReceiptOutcome {
+  function hasSucceeded() external view returns (bool);
+}
+
 contract PremintingERC1155Clone is PremintingERC1155 {
   error AlreadyInitialized();
+  error ReceiptBurnNotAllowed();
   bool private _initialized;
+  address public receiptOutcome;
 
   constructor() PremintingERC1155(msg.sender, "", "") {
     _initialized = true;
+  }
+
+  function setReceiptOutcome(address outcome) external onlyOwner {
+    if (outcome == address(0)) revert ReceiptBurnNotAllowed();
+    receiptOutcome = outcome;
+  }
+
+  function _update(
+    address from,
+    address to,
+    uint256[] memory ids,
+    uint256[] memory values
+  ) internal override {
+    address caller = _msgSender();
+    bool mintOrBurn = from == address(0) || to == address(0);
+    bool setupByOwner = from == owner() || to == owner();
+    bool bridgeMovement = isReceiptTransferBridge[caller] && (from == caller || to == caller);
+    if (!mintOrBurn && !setupByOwner && !bridgeMovement) revert NonTransferableReceipt();
+    if (
+      to == address(0) &&
+      from != address(0) &&
+      receiptOutcome != address(0) &&
+      caller != receiptOutcome &&
+      !IReceiptOutcome(receiptOutcome).hasSucceeded()
+    ) revert ReceiptBurnNotAllowed();
+    ERC1155._update(from, to, ids, values);
   }
 
   function initialize(address initialOwner, string memory initialURI, string memory initialContractURI) external {

@@ -56,7 +56,7 @@ contract ProspectiveContentTokens is PremintingERC1155 {
             revert ProspectiveReceiptBurnNotAllowed();
         }
         bool mintOrBurn = from == address(0) || to == address(0);
-        bool primaryMarketTransfer = from == primaryMarket || to == primaryMarket || _msgSender() == primaryMarket;
+        bool primaryMarketTransfer = _msgSender() == primaryMarket && (from == primaryMarket || to == primaryMarket);
         if (!mintOrBurn && !primaryMarketTransfer) revert NonTransferableReceipt();
         super._update(from, to, ids, values);
     }

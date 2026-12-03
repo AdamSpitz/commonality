@@ -33,8 +33,11 @@ contract CreatorAssuranceVeto is Ownable {
     ICreatorAssuranceContractFactory public immutable factory;
     BeneficiaryRegistry public immutable beneficiaryRegistry;
     uint256 public vetoWindowDuration = 7 days;
+    mapping(address contractAddress => uint256 timestamp) public contractCreatedAt;
+    mapping(address condition => address contractAddress) public assuranceContractOfCondition;
 
     event VetoWindowDurationUpdated(uint256 oldDuration, uint256 newDuration);
+    event ThirdPartyContractRegistered(address indexed contractAddress, address indexed condition);
     event ContractVetoed(bytes32 indexed channelId, address indexed contractAddress);
 
     constructor(address _factory, address _beneficiaryRegistry, address owner_) Ownable(owner_) {
@@ -54,9 +57,26 @@ contract CreatorAssuranceVeto is Ownable {
         emit VetoWindowDurationUpdated(oldDuration, _duration);
     }
 
+    function registerThirdPartyContract(address contractAddress, address condition) external {
+        if (msg.sender != address(factory)) revert ContractNotCreatedByFactory(contractAddress);
+        if (contractAddress == address(0) || condition == address(0)) revert ContractNotCreatedByFactory(contractAddress);
+        if (contractCreatedAt[contractAddress] != 0) revert ContractNotCreatedByFactory(contractAddress);
+        contractCreatedAt[contractAddress] = block.timestamp;
+        assuranceContractOfCondition[condition] = contractAddress;
+        emit ThirdPartyContractRegistered(contractAddress, condition);
+    }
+
     function canThirdPartyContractSucceed(bytes32 channelId) external view returns (bool) {
+        address contractAddress = assuranceContractOfCondition[msg.sender];
+        if (contractAddress == address(0)) return false;
+        return _vetoWindowElapsed(channelId, contractAddress);
+    }
+
+    function _vetoWindowElapsed(bytes32 channelId, address contractAddress) private view returns (bool) {
         if (!beneficiaryRegistry.isBeneficiaryControlled(channelId)) return false;
-        return block.timestamp > beneficiaryRegistry.controlTakenAt(channelId) + vetoWindowDuration;
+        uint256 anchor = beneficiaryRegistry.controlAnchorOnOrAfter(channelId, contractCreatedAt[contractAddress]);
+        if (anchor == 0) return false;
+        return block.timestamp > anchor + vetoWindowDuration;
     }
 
     function vetoContract(address contractAddress) external {
@@ -69,8 +89,8 @@ contract CreatorAssuranceVeto is Ownable {
         if (!factory.isThirdPartyCreated(contractAddress)) {
             revert ContractNotThirdParty(channelId, contractAddress);
         }
-        uint256 controlTaken = beneficiaryRegistry.controlTakenAt(channelId);
-        if (block.timestamp > controlTaken + vetoWindowDuration) revert VetoWindowExpired();
+        uint256 anchor = beneficiaryRegistry.controlAnchorOnOrAfter(channelId, contractCreatedAt[contractAddress]);
+        if (anchor == 0 || block.timestamp > anchor + vetoWindowDuration) revert VetoWindowExpired();
 
         address conditionAddress = factory.contractCondition(contractAddress);
         if (conditionAddress == address(0)) revert ContractNotCreatedByFactory(contractAddress);

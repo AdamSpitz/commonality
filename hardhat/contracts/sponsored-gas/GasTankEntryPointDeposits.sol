@@ -44,6 +44,16 @@ library GasTankEntryPointDeposits {
     ep.depositTo{value: send}(face);
   }
 
+  function custody(address[] storage faces) internal view returns (uint256 total) {
+    total = address(this).balance;
+    for (uint256 i = 0; i < faces.length; i++) {
+      address face = faces[i];
+      IEntryPoint ep = IGasTankPaymasterFace(face).entryPoint();
+      if (address(ep) == address(0)) continue;
+      total += ep.balanceOf(face);
+    }
+  }
+
   function pullDownToFloor(address[] storage faces, uint256 floor) internal {
     for (uint256 i = 0; i < faces.length; i++) {
       address face = faces[i];
