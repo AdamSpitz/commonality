@@ -34,6 +34,7 @@ abstract contract AssuranceContract {
     error ConditionAlreadySet();
     error ConditionNotSet();
     error InvalidPaymentTokenAddress();
+    error InvalidConditionAddress();
 
     /**
      * @notice Emitted when the assurance contract's condition is set
@@ -81,6 +82,7 @@ abstract contract AssuranceContract {
      */
     function _setCondition(IAssuranceCondition condition) internal {
         if (_conditionSet) revert ConditionAlreadySet();
+        if (address(condition) == address(0)) revert InvalidConditionAddress();
         _condition = condition;
         _conditionSet = true;
         (bool ok, bytes memory ret) = address(condition).staticcall(
@@ -147,6 +149,7 @@ abstract contract AssuranceContract {
      * @notice Reverts if the assurance contract has already failed
      */
     function requireAssuranceContractHasNotFailed() internal view {
+        if (!_conditionSet) revert ConditionNotSet();
         if (_successLocked) return;
         if (_conditionSet && _condition.hasFailed()) revert ConditionHasFailed();
     }

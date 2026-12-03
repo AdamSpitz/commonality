@@ -553,7 +553,6 @@ describe("ContentFunding", function () {
     });
 
     it("Should allow cumulative escrow withdrawal after multiple deposits for the same channel", async function () {
-      await factory.setThirdPartyMaxDuration(14 * 86400);
       const escrowedChannelCanonicalId = "twitter:uid:cumulative-escrow-channel";
       const escrowedChannelId = channelIdFromCanonical(escrowedChannelCanonicalId);
       const latestBlock = await ethers.provider.getBlock("latest");
@@ -708,7 +707,7 @@ describe("ContentFunding", function () {
       prices = [ethers.parseEther("0.1"), ethers.parseEther("0.2"), ethers.parseEther("0.3")];
       threshold = ethers.parseEther("5.0");
       const latestBlock = await ethers.provider.getBlock("latest");
-      deadline = latestBlock.timestamp + 86400;
+      deadline = latestBlock.timestamp + 10 * 86400;
       metadataCid = "ipfs://QmProjectMetadata";
       erc1155MetadataUri = "https://example.com/metadata/{id}.json";
       erc1155ContractUri = "ipfs://QmERC1155Contract";
@@ -751,6 +750,21 @@ describe("ContentFunding", function () {
         paymentToken: paymentToken.target,
       };
     }
+
+    it("rejects deadlines with no success timestamp, including after veto configuration changes", async function () {
+      await paymentToken.connect(thirdParty).approve(factory.target, prices[0]);
+      for (const duration of [7 * 86400, 12 * 86400]) {
+        if (duration !== 7 * 86400) await contentVeto.setVetoWindowDuration(duration);
+        const timestamp = (await ethers.provider.getBlock('latest')).timestamp + 10;
+        await ethers.provider.send('evm_setNextBlockTimestamp', [timestamp]);
+        const p = auditParams();
+        p.deadline = timestamp + duration + 1;
+        await expect(factory.connect(thirdParty).createThirdPartyContract(p))
+          .to.be.revertedWithCustomError(factory, 'ThirdPartyDeadlineTooShort')
+          .withArgs(p.deadline, p.deadline);
+        expect(await contentRegistry.isRegistered(contentIds[0])).to.equal(false);
+      }
+    });
 
     it("rejects content separator injection and truncated or nested channel ids", async function () {
       await expect(factory.connect(thirdParty).createThirdPartyContract(auditParams("twitter", ["uid:alice:tweet", "2", "3"])))
@@ -1050,7 +1064,6 @@ describe("ContentFunding", function () {
     });
 
     it("Should allow a successful unclaimed contract to move funds into escrow", async function () {
-      await factory.setThirdPartyMaxDuration(14 * 86400);
       deadline = (await ethers.provider.getBlock("latest")).timestamp + 14 * 86400;
       const unclaimedChannelCanonicalId = "twitter:uid:successful-unclaimed-channel";
       const unclaimedChannel = channelIdFromCanonical(unclaimedChannelCanonicalId);
@@ -1248,7 +1261,7 @@ describe("ContentFunding", function () {
       const channelCanonicalId = "twitter:uid:test-channel";
       const contentSuffix = "4001";
       const latestBlock = await ethers.provider.getBlock("latest");
-      const deadline = latestBlock.timestamp + 86400;
+      const deadline = latestBlock.timestamp + 10 * 86400;
 
       await beneficiaryRegistry.verifyBeneficiary(
         channelIdFromCanonical(channelCanonicalId),
@@ -1508,7 +1521,7 @@ describe("ContentFunding", function () {
       const contentSuffixes = ["7001", "7002"];
       const contentIds = contentIdsFromSuffixes(channelCanonicalId, contentSuffixes);
       const latestBlock = await ethers.provider.getBlock("latest");
-      const deadline = latestBlock.timestamp + 86400;
+      const deadline = latestBlock.timestamp + 10 * 86400;
 
       // Verify channel
       await beneficiaryRegistry.verifyBeneficiary(
@@ -1587,7 +1600,7 @@ describe("ContentFunding", function () {
       const contentSuffix = "7411";
       const contentId = contentIdFromParts(channelCanonicalId, contentSuffix);
       const latestBlock = await ethers.provider.getBlock("latest");
-      const deadline = latestBlock.timestamp + 86400;
+      const deadline = latestBlock.timestamp + 10 * 86400;
 
       await beneficiaryRegistry.verifyBeneficiary(
         channelId,
@@ -1636,7 +1649,6 @@ describe("ContentFunding", function () {
     });
 
     async function succeededThirdPartyContract(label) {
-      await factory.setThirdPartyMaxDuration(14 * 86400);
       await mockVerifier.setValid(true);
       const channelCanonicalId = `twitter:uid:lock-${label}`;
       const channelId = channelIdFromCanonical(channelCanonicalId);
@@ -1734,7 +1746,7 @@ describe("ContentFunding", function () {
       const channelCanonicalId = "twitter:uid:veto-reregister-channel";
       const channelId = channelIdFromCanonical(channelCanonicalId);
       const latestBlock = await ethers.provider.getBlock("latest");
-      const deadline = latestBlock.timestamp + 86400;
+      const deadline = latestBlock.timestamp + 10 * 86400;
       const vetoedContentSuffix = "7301";
       const vetoedContentId = contentIdFromParts(channelCanonicalId, vetoedContentSuffix);
 
@@ -1796,7 +1808,7 @@ describe("ContentFunding", function () {
       const channelId = channelIdFromCanonical(channelCanonicalId);
       const contentSuffix = "7101";
       const latestBlock = await ethers.provider.getBlock("latest");
-      const deadline = latestBlock.timestamp + 86400;
+      const deadline = latestBlock.timestamp + 10 * 86400;
 
       await beneficiaryRegistry.verifyBeneficiary(channelId, alice.address, ethers.id("nonce-v2"), deadline, proofHash, "0x");
 
@@ -1958,7 +1970,7 @@ describe("ContentFunding", function () {
       prices = [ethers.parseEther("0.5"), ethers.parseEther("1.0")];
       threshold = ethers.parseEther("10.0");
       const latestBlock = await ethers.provider.getBlock("latest");
-      deadline = latestBlock.timestamp + 86400;
+      deadline = latestBlock.timestamp + 10 * 86400;
 
       await mockVerifier.setValid(true);
     });

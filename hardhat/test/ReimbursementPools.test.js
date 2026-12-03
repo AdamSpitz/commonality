@@ -5,13 +5,13 @@ import { IntegerPoolModel, ExactPoolModel } from './helpers/reimbursementPoolsMo
 import { tsImport } from 'tsx/esm/api';
 const { ethers } = hre;
 
-async function fixture(contractName = 'MultiERC1155AssuranceContract') {
+async function fixture(contractName = 'MultiERC1155AssuranceContract', initialize = true) {
   const [owner, recipient, ...holders] = await ethers.getSigners();
   const token = await (await ethers.getContractFactory('PremintingERC20')).deploy(owner.address, 'Payment', 'PAY', '');
   const receipts = await (await ethers.getContractFactory('PremintingERC1155')).deploy(owner.address, '', '');
   const pool = await (await ethers.getContractFactory(contractName)).deploy(owner.address, recipient.address, token.target, receipts.target, '');
   const condition = await (await ethers.getContractFactory('MockWorkCondition')).deploy();
-  await pool.setCondition(condition.target);
+  if (initialize) await pool.setCondition(condition.target);
   await pool.setPricesERC1155([1, 2], [1, 2]);
   await receipts.mintBatch(pool.target, [1, 2], [2n ** 96n, 100]);
   await receipts.setReceiptTransferBridge(pool.target, true);
@@ -29,6 +29,21 @@ async function fixture(contractName = 'MultiERC1155AssuranceContract') {
 }
 
 describe('Reimbursement pools: Solidity', function () {
+  it('rejects every funding path before a nonzero condition is installed', async () => {
+    const { holders: [a], pool, token, condition, scout, donate, reimburse } = await fixture('MultiERC1155AssuranceContract', false);
+    await expect(pool.setCondition(ethers.ZeroAddress)).to.be.revertedWithCustomError(pool, 'InvalidConditionAddress');
+    await expect(scout(a, 10)).to.be.revertedWithCustomError(pool, 'ConditionNotSet');
+    await expect(donate(a, 10)).to.be.revertedWithCustomError(pool, 'ConditionNotSet');
+    await expect(reimburse(a, 10)).to.be.revertedWithCustomError(pool, 'ConditionNotSet');
+    expect(await pool.totalPaid()).to.equal(0);
+    expect(await token.balanceOf(pool.target)).to.equal(0);
+    await pool.setCondition(condition.target);
+    await scout(a, 10);
+    await donate(a, 5);
+    await expect(pool.setCondition(condition.target)).to.be.revertedWithCustomError(pool, 'PaymentsAlreadyRecorded');
+    expect(await pool.pot()).to.equal(15);
+  });
+
   for (const custodyExit of [false, true]) {
     it(`preserves the entire claim on an underfunded ${custodyExit ? 'custody' : 'combined'} redemption`, async () => {
       const { recipient, holders: [a], pool, token, scout, donate, reimburse, succeed } =
@@ -153,13 +168,17 @@ describe('Reimbursement pools: Solidity', function () {
   });
 
   it('blocks scouts on live success, records final success on reimbursement', async () => {
-    const { holders: [a, b], pool, condition, scout, reimburse, succeed } = await loadFixture(fixture);
+    const { holders: [a, b], pool, receipts, condition, scout, reimburse, succeed } = await loadFixture(fixture);
     await scout(a, 10); await succeed();
     await expect(scout(b, 1)).to.be.reverted;
     await reimburse(b, 1);
     await condition.setOutcome(false, true);
     await reimburse(b, 1);
     await expect(pool.noteFailure()).to.be.reverted;
+    await expect(pool.connect(a).refundERC1155(a.address, receipts.target, [1], [10], '0x'))
+      .to.be.revertedWithCustomError(pool, 'ConditionNotFailed');
+    expect(await pool.failureRecorded()).to.equal(false);
+    expect(await pool.pot()).to.equal(10);
   });
 
   it('makes failure terminal and refunds mixed ids after forgo and sponsored purchases', async () => {

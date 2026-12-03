@@ -40,6 +40,7 @@ error InvalidFundingThreshold();
 error InvalidFundingDeadline(uint256 deadline, uint256 currentTimestamp);
 error ThresholdMustExceedInitialPurchase();
 error ThirdPartyDeadlineTooLong(uint256 deadline, uint256 maxDeadline);
+error ThirdPartyDeadlineTooShort(uint256 deadline, uint256 earliestSuccess);
 error InvalidThirdPartyMaxDuration();
 error InvalidProspectiveRoundFactory();
 error OnlyProspectiveRoundFactory();
@@ -169,8 +170,8 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
     uint256 public thirdPartyMinPurchase = 1;
 
     /// @notice Maximum duration from creation to deadline for third-party contracts.
-    /// @dev Defaults to 7 days to reduce cheap squatting.
-    uint256 public thirdPartyMaxDuration = 7 days;
+    /// @dev Defaults to 14 days, leaving time beyond the default 7-day veto window.
+    uint256 public thirdPartyMaxDuration = 14 days;
 
     /// @notice Content-only veto/success-gate module for third-party contracts
     CreatorAssuranceVeto public immutable contentVeto;
@@ -378,6 +379,13 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         uint256 maxDeadline = block.timestamp + thirdPartyMaxDuration;
         if (params.deadline > maxDeadline) {
             revert ThirdPartyDeadlineTooLong(params.deadline, maxDeadline);
+        }
+        // Control cannot start before creation. Success is strictly after the
+        // veto window and strictly before the deadline, leaving at least one
+        // valid timestamp. Later control or a longer window can still cause failure.
+        uint256 earliestSuccess = block.timestamp + contentVeto.vetoWindowDuration() + 1;
+        if (params.deadline <= earliestSuccess) {
+            revert ThirdPartyDeadlineTooShort(params.deadline, earliestSuccess);
         }
         // Third-party contracts must not become successful during creation. Otherwise an unclaimed
         // channel's content IDs can remain squatted indefinitely because the funding condition will
