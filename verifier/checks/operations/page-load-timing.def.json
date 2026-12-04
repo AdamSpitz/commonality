@@ -1,6 +1,6 @@
 {
   "id": "operations.page-load-timing",
-  "name": "Page-load timing",
+  "name": "Do pages load fast enough?",
   "description": "Builds representative UI domain pages, serves them locally, and enforces a browser page-load timing budget as a stronger UX-performance signal than bundle size alone.",
   "expense": {
     "llm": "none",
@@ -60,6 +60,7 @@
     "preferredArtifact": "page-load-timing.md"
   },
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
   "concern": "operations",
   "intelligence": "no-judgment",

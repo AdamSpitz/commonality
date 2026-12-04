@@ -1,6 +1,6 @@
 {
   "id": "automated.dependency-audit",
-  "name": "Dependency audit",
+  "name": "Any known-vulnerable dependencies?",
   "description": "Run npm audit and gate on high/critical vulnerabilities in direct or production dependencies; record lower-risk/dev-only findings for review.",
   "expense": {
     "llm": "none",
@@ -32,6 +32,7 @@
   ],
   "timeoutMs": 120000,
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
   "concern": "security",
   "intelligence": "no-judgment",

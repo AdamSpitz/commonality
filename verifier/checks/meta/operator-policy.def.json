@@ -1,7 +1,7 @@
 {
   "id": "meta.operator-policy",
-  "name": "Operator policy consistency",
-  "description": "The intent-based verifier operator policy is internally consistent: referenced checks and cost profiles exist, change rules are meaningful, and the focused/milestone views remain runnable.",
+  "name": "Are the check tags and run rules valid?",
+  "description": "Each check must have valid filter tags, and the rules for which checks to run after a change or before a milestone must refer to checks that exist.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
@@ -27,6 +27,7 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
   "concern": "meta-verifier",
   "intelligence": "no-judgment",

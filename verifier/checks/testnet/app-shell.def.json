@@ -1,6 +1,6 @@
 {
   "id": "testnet.app-shell",
-  "name": "Testnet pages load",
+  "name": "Do the testnet pages load?",
   "description": "Guarded deployed testnet app-shell check: each configured app URL returns nonblank HTML rather than an error shell.",
   "expense": {
     "llm": "none",
@@ -32,6 +32,7 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
   "concern": "operations",
   "intelligence": "no-judgment",

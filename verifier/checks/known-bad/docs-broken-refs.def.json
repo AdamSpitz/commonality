@@ -1,6 +1,6 @@
 {
   "id": "known-bad.docs-broken-refs",
-  "name": "Fixture: broken doc link",
+  "name": "Would we notice a broken doc link?",
   "description": "Proves review.docs-broken-refs rejects synthetic missing relative Markdown links.",
   "expense": {
     "llm": "none",
@@ -37,8 +37,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
-  "concern": "meta-verifier",
+  "concern": "self-test",
   "intelligence": "no-judgment",
   "environment": "none"
 }

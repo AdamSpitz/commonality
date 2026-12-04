@@ -1,7 +1,7 @@
 {
   "id": "coverage.pages",
-  "name": "Page inventory",
-  "description": "Derive the UI page inventory on the fly from app source and confirm every in-scope coverage overlay domain still exists. Out-of-scope Vite domains may exist in source without an overlay entry.",
+  "name": "Can the verifier still list the UI pages?",
+  "description": "Other checks loop over a list of UI pages worked out from the source code. This confirms that list can still be built and is not empty for the sites we cover. It does not check whether pages have tests.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
@@ -27,8 +27,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
-  "concern": "coverage",
+  "concern": "meta-verifier",
   "intelligence": "no-judgment",
   "environment": "none"
 }

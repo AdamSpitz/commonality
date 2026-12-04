@@ -1,7 +1,7 @@
 {
   "id": "review.landing-compelling",
-  "name": "Landing page compelling?",
-  "description": "Standing advisory LLM-judgment leaf: reads the landing/marketing copy against the product's actual value proposition and flags where it's unconvincing or misaligned; writes deterministic rendered-copy evidence and can optionally attach Playwright screenshots with COMMONALITY_VERIFIER_CAPTURE_LANDING_SCREENSHOTS=1; returns uncertain for plausible problems needing triage (never fail).",
+  "name": "Is the landing page compelling?",
+  "description": "An LLM reads the landing-page copy and flags where it is unconvincing or does not match what the product really offers. Advisory: problems are uncertain, never a failure. Set COMMONALITY_VERIFIER_CAPTURE_LANDING_SCREENSHOTS=1 to attach screenshots.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 600
@@ -33,6 +33,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "founder",
   "concern": "product",
   "intelligence": "clear-communication",

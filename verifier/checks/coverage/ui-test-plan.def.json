@@ -1,7 +1,7 @@
 {
   "id": "coverage.ui-test-plan",
-  "name": "UI test-plan drift",
-  "description": "Detect stale references in ui/test-plan.md by verifying named UI test files still exist and route-mapping rows are well formed.",
+  "name": "Does every planned UI route have a test?",
+  "description": "Each route listed in ui/test-plan.md must have a unit or browser test, and every test file named there must exist. Does not notice routes missing from that document.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
@@ -27,6 +27,7 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
   "concern": "coverage",
   "intelligence": "no-judgment",

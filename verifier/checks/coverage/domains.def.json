@@ -1,7 +1,7 @@
 {
   "id": "coverage.domains",
-  "name": "Domain coverage map",
-  "description": "Verify Commonality has an intentional smoke/review/docs coverage story. Extracted political apps belong to common-sense-politics; other Vite domains are supporting tools outside this inventory.",
+  "name": "Does every site have checks?",
+  "description": "Each site we list in coverage/domains.json (currently just Commonality) must have an automated smoke check, a human or LLM review (or a stated reason it is deferred), and a note on its docs coverage. Fails if one is missing. Does not run those checks.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
@@ -32,6 +32,7 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
   "concern": "coverage",
   "intelligence": "no-judgment",

@@ -1,7 +1,7 @@
 {
   "id": "review.page-usability",
-  "name": "Page usability",
-  "description": "Manual/cost-guarded LLM pass over a sample of the source-derived UI page inventory: does each page appear usable to a first-time user?",
+  "name": "Can a first-time user use the pages?",
+  "description": "An LLM looks at a sample of UI pages and judges whether a first-time user could use them. Only a sample, not every page.",
   "expense": {
     "llm": "cheap",
     "estimatedSeconds": 600
@@ -30,6 +30,7 @@
   ],
   "timeoutMs": 900000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "narrow",
   "concern": "product",
   "intelligence": "clear-communication",

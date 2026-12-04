@@ -1,6 +1,6 @@
 {
   "id": "known-bad.performance-source-canary",
-  "name": "Fixture: heavy UI source",
+  "name": "Would we notice slow UI source?",
   "description": "Proves operations.performance-source-canary passes a clean source tree and rejects both an oversized source file and synchronous localStorage/sessionStorage access in a page/component render path.",
   "expense": {
     "llm": "none",
@@ -20,8 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
-  "concern": "meta-verifier",
+  "concern": "self-test",
   "intelligence": "no-judgment",
   "environment": "none"
 }

@@ -1,6 +1,6 @@
 {
   "id": "automated.build",
-  "name": "Build",
+  "name": "Does everything build?",
   "description": "Run the project build/typecheck feedback loop: npm run build:raw.",
   "expense": {
     "llm": "none",
@@ -34,8 +34,9 @@
   ],
   "timeoutMs": 930000,
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

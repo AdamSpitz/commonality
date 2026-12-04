@@ -1,6 +1,6 @@
 {
   "id": "known-bad.bytecode-match",
-  "name": "Fixture: bytecode mismatch",
+  "name": "Would we notice mismatched bytecode?",
   "description": "Proves testnet.bytecode-match fails when runtime bytecode differs outside immutable placeholder slots.",
   "expense": {
     "llm": "none",
@@ -118,8 +118,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
-  "concern": "meta-verifier",
+  "concern": "self-test",
   "intelligence": "no-judgment",
   "environment": "none"
 }

@@ -1,6 +1,6 @@
 {
   "id": "automated.ui-e2e-smoke",
-  "name": "Browser smoke tests",
+  "name": "Do basic pages and routes work in a browser?",
   "description": "Run UI Playwright smoke/routing specs.",
   "expense": {
     "llm": "none",
@@ -41,8 +41,9 @@
   ],
   "timeoutMs": 330000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

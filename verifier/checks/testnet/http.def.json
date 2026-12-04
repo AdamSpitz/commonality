@@ -1,6 +1,6 @@
 {
   "id": "testnet.http",
-  "name": "Testnet HTTP",
+  "name": "Are the testnet services reachable?",
   "description": "Guarded HTTP reachability check for deployed testnet app and service endpoints.",
   "expense": {
     "llm": "none",
@@ -32,6 +32,7 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
+  "part": "infrastructure",
   "briefing": "none",
   "concern": "operations",
   "intelligence": "no-judgment",

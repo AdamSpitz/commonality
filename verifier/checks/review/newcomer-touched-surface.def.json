@@ -1,7 +1,7 @@
 {
   "id": "review.newcomer.touched-surface",
-  "name": "Newcomer report",
-  "description": "Attest that a fresh cold-start newcomer report exists for the touched surface.",
+  "name": "Is there a recent newcomer report?",
+  "description": "Checks that a recent, complete report exists from someone (human or LLM) meeting the recently changed area with no prior knowledge. It does not do that review itself.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -41,6 +41,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
   "concern": "product",
   "intelligence": "no-judgment",

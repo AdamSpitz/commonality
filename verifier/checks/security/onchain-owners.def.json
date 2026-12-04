@@ -1,6 +1,6 @@
 {
   "id": "security.onchain-owners",
-  "name": "Contract admin owners",
+  "name": "Do the right accounts own the contracts?",
   "description": "Gating check: BeneficiaryVerifier, BeneficiaryRegistry, and DelegatableNotes owners still equal CONTRACT_ADMIN_ADDRESS.",
   "expense": {
     "llm": "none",
@@ -42,6 +42,7 @@
   ],
   "timeoutMs": 120000,
   "subsystem": "cross-cutting",
+  "part": "contracts",
   "briefing": "none",
   "concern": "security",
   "intelligence": "no-judgment",

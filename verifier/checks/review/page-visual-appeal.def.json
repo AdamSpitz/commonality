@@ -1,7 +1,7 @@
 {
   "id": "review.page-visual-appeal",
-  "name": "Visual appeal",
-  "description": "Manual/cost-guarded LLM pass over a sample of the source-derived UI page inventory: does each page appear visually polished and credible to a first-time user?",
+  "name": "Do the pages look good?",
+  "description": "An LLM looks at a sample of UI pages and judges whether they look polished and credible. Only a sample, not every page.",
   "expense": {
     "llm": "cheap",
     "estimatedSeconds": 600
@@ -30,6 +30,7 @@
   ],
   "timeoutMs": 900000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "narrow",
   "concern": "product",
   "intelligence": "clear-communication",

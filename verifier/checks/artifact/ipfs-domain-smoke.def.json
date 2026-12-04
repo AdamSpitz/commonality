@@ -1,6 +1,6 @@
 {
   "id": "artifact.ipfs-domain-smoke",
-  "name": "IPFS bundle smoke",
+  "name": "Does the deployable site bundle work?",
   "description": "Build IPFS-mode domain UI artifacts and run Playwright smoke against served deployable bundles, including reload/deep-link/domain-routing behavior. Guarded because the Playwright global setup restarts/clears local E2E stack state.",
   "expense": {
     "llm": "none",
@@ -50,8 +50,9 @@
   ],
   "timeoutMs": 630000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

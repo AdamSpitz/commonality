@@ -1,6 +1,6 @@
 {
   "id": "automated.ui-vitest-lazy-giving",
-  "name": "Lazy-giving unit tests",
+  "name": "Do the project-funding UI tests pass?",
   "description": "Run UI Vitest LazyGiving tests.",
   "expense": {
     "llm": "none",
@@ -37,8 +37,9 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "fundable-projects",
+  "part": "ui",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

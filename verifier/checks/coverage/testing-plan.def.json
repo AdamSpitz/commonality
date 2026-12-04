@@ -1,7 +1,7 @@
 {
   "id": "coverage.testing-plan",
-  "name": "Testing-plan coverage",
-  "description": "Verify that the big testing plan's major sections and explicit release-confidence dimensions are represented in the verifier coverage inventory.",
+  "name": "Does every test-plan area have checks?",
+  "description": "Each broad area of the test plan (smart contracts, SDK, indexer, UI, AI services, performance and so on) must name its checks, or be recorded as a known gap or as intentionally manual. Fails if an area is missing. Does not look at individual contracts or pages.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
@@ -27,6 +27,7 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
   "concern": "coverage",
   "intelligence": "no-judgment",

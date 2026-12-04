@@ -1,6 +1,6 @@
 {
   "id": "known-bad.testnet-focused",
-  "name": "Fixture: bad testnet signal",
+  "name": "Would we notice a broken testnet?",
   "description": "Proves focused deployed-testnet checks reject representative bad fixtures: wrong chain id, stale indexer, blank app shell, forbidden dev config, and no contract bytecode.",
   "expense": {
     "llm": "none",
@@ -34,8 +34,9 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
-  "concern": "meta-verifier",
+  "concern": "self-test",
   "intelligence": "no-judgment",
   "environment": "none"
 }

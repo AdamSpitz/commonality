@@ -1,6 +1,6 @@
 {
   "id": "review.testnet-two-person-lab",
-  "name": "Two-person testnet lab",
+  "name": "Can two people use testnet together?",
   "description": "LLM/chat judgment of whether the live Base Sepolia Commonality lab is usable as a two-person shared world. Prefer two independent browser or HTTP sessions. Wallet-injected dual-signer walks are skipped unless this chat actually has two funded wallets. Manual; chat-session path via npm run verifier:llm.",
   "expense": {
     "llm": "expensive",
@@ -38,6 +38,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "founder",
   "concern": "product",
   "intelligence": "big-picture-thinking",

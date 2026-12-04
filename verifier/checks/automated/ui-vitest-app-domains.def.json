@@ -1,6 +1,6 @@
 {
   "id": "automated.ui-vitest-app-domains",
-  "name": "App shell unit tests",
+  "name": "Do the app-shell and routing tests pass?",
   "description": "Run UI Vitest app shell, docs, domain, and routing tests.",
   "expense": {
     "llm": "none",
@@ -40,8 +40,9 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

@@ -1,6 +1,6 @@
 {
   "id": "automated.ui-vitest-shared",
-  "name": "Shared UI unit tests",
+  "name": "Do the shared UI tests pass?",
   "description": "Run UI Vitest shared component/hook/store/trust tests.",
   "expense": {
     "llm": "none",
@@ -37,8 +37,9 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

@@ -1,6 +1,6 @@
 {
   "id": "automated.indexer-integrity-canaries",
-  "name": "Indexer replay canaries",
+  "name": "Are replayed events counted only once?",
   "description": "Run the focused SDK fold canaries that prove replayed/resumed indexer event batches are not double-applied.",
   "expense": {
     "llm": "none",
@@ -38,8 +38,9 @@
   ],
   "timeoutMs": 150000,
   "subsystem": "cross-cutting",
+  "part": "indexer",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

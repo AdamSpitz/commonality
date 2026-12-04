@@ -1,6 +1,6 @@
 {
   "id": "staleness.known-gaps",
-  "name": "Known-gap review dates",
+  "name": "Have the known gaps been reviewed lately?",
   "description": "Verify known-gap records have owner/status/review metadata and are not stale.",
   "expense": {
     "llm": "none",
@@ -27,6 +27,7 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
   "concern": "meta-verifier",
   "intelligence": "no-judgment",

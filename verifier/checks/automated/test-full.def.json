@@ -50,6 +50,7 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
   "concern": "rollup",
   "intelligence": "no-judgment",

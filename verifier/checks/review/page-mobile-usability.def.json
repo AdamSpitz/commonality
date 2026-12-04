@@ -1,7 +1,7 @@
 {
   "id": "review.page-mobile-usability",
-  "name": "Mobile usability",
-  "description": "Manual/cost-guarded LLM pass over a sample of the source-derived UI page inventory: does each page work well on mobile devices?",
+  "name": "Do pages work well on a phone?",
+  "description": "An LLM looks at a sample of UI pages and judges whether they work well on a phone. Only a sample, not every page.",
   "expense": {
     "llm": "cheap",
     "estimatedSeconds": 600
@@ -30,6 +30,7 @@
   ],
   "timeoutMs": 900000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "narrow",
   "concern": "product",
   "intelligence": "clear-communication",

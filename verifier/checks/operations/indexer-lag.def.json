@@ -1,6 +1,6 @@
 {
   "id": "operations.indexer-lag",
-  "name": "Indexer lag",
+  "name": "Does the indexer catch up after a burst?",
   "description": "Guarded local-stack probe that optionally runs a configured local event-burst command, mines a short burst of blocks, and verifies the indexer /status catches up within a block-lag budget. Optionally also requires a numeric JSON canary on that status body to advance, so a caught-up block without the burst's events cannot pass.",
   "expense": {
     "llm": "none",
@@ -41,6 +41,7 @@
     "preferredArtifact": "indexer-lag.md"
   },
   "subsystem": "cross-cutting",
+  "part": "indexer",
   "briefing": "none",
   "concern": "operations",
   "intelligence": "no-judgment",

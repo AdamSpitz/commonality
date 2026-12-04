@@ -1,6 +1,6 @@
 {
   "id": "automated.ui-vitest-content-funding",
-  "name": "Content-funding unit tests",
+  "name": "Do the content-funding UI tests pass?",
   "description": "Run UI Vitest content-funding tests.",
   "expense": {
     "llm": "none",
@@ -37,8 +37,9 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "content-funding",
+  "part": "ui",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

@@ -1,6 +1,6 @@
 {
   "id": "testnet.contracts",
-  "name": "Testnet contracts deployed",
+  "name": "Are all the contracts on testnet?",
   "description": "Guarded deployed testnet contract check: every expected address in deployments/base-sepolia.env is present and has bytecode on the configured chain.",
   "expense": {
     "llm": "none",
@@ -37,6 +37,7 @@
   ],
   "timeoutMs": 120000,
   "subsystem": "cross-cutting",
+  "part": "contracts",
   "briefing": "none",
   "concern": "operations",
   "intelligence": "no-judgment",

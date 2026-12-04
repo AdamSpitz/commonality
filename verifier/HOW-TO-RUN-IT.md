@@ -31,7 +31,7 @@ To browse the dashboard interactively: `npm run verifier:tree`. It opens on the
 flat **Leaf checks** tab; **All checks** shows the complete DAG from its unparented checks. There is no apex `root` check. Rows show each check's short `name` (the id if it has none). `j`/`k` move, `n` renames the selected check, `r` reruns the selected
 check, `d` toggles the details pane between a check's report artifact and its
 findings JSON, and `Tab` focuses the details pane so `j`/`k` scroll it. Press `f`
-to open filters as a panel above the check list (the list stays visible and updates as you toggle): space toggles subsystem, briefing, concern, intelligence, environment, and cost (empty group means all; within a group any checked value matches); `f` or Esc closes the panel. The choice is saved in `verifier/state/tree-focus.json` and restored next launch. Press `c`
+to open filters as a panel above the check list (the list stays visible and updates as you toggle): space toggles concern, part, subsystem, environment, intelligence, briefing, and cost (empty group means all; within a group any checked value matches); `f` or Esc closes the panel. The choice is saved in `verifier/state/tree-focus.json` and restored next launch. Press `c`
 for the legacy commands/debug menu.
 
 Tree rows distinguish verdict from refresh cost. The glyph is the verdict:

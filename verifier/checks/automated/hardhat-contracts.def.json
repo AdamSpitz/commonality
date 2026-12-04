@@ -1,6 +1,6 @@
 {
   "id": "automated.hardhat-contracts",
-  "name": "Contract tests",
+  "name": "Do the contract tests pass?",
   "description": "Runs the full Hardhat smart-contract test suite as a separately visible contract-safety signal (also included indirectly in npm run test:fast:raw).",
   "expense": {
     "llm": "none",
@@ -36,8 +36,9 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "cross-cutting",
+  "part": "contracts",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

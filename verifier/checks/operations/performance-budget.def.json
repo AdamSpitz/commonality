@@ -1,6 +1,6 @@
 {
   "id": "operations.performance-budget",
-  "name": "Bundle-size budget",
+  "name": "Are the UI bundles small enough?",
   "description": "Builds the UI domain artifacts and enforces a deterministic bundle-size budget as a cheap proxy for launch performance regressions.",
   "expense": {
     "llm": "none",
@@ -42,6 +42,7 @@
     "preferredArtifact": "performance-budget.md"
   },
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
   "concern": "operations",
   "intelligence": "no-judgment",

@@ -1,7 +1,7 @@
 {
   "id": "review.founder-e2e.commonality",
-  "name": "Founder walkthrough",
-  "description": "Founder-authored E2E LLM check of Commonality. The spec is Adam's own description of the landing page, Start Cause, cause-page roles, cause board, project page, and contributing \u2014 stored verbatim in checks/review/founder-e2e/commonality.md and not rewritten. The model looks at the built surface and reports whether it more-or-less matches, plus independent user-judgment notes.",
+  "name": "Does the UI match the founder's description?",
+  "description": "An LLM compares the built UI with Adam's own description of it (landing page, starting a cause, cause pages, project page, contributing) and reports where they differ, plus its own impressions as a user. The description, checks/review/founder-e2e/commonality.md, is kept word for word.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 600
@@ -45,6 +45,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "founder",
   "concern": "product",
   "intelligence": "big-picture-thinking",

@@ -1,7 +1,7 @@
 {
   "id": "security.contract-invariants",
-  "name": "Contract invariants",
-  "description": "Runs the security-focused Hardhat regression/property tests for access control, malicious receiver behavior, assurance-contract accounting invariants, and DelegatableNotes payment-note audit regressions as a separately visible security signal.",
+  "name": "Do the contract security tests pass?",
+  "description": "Runs the contract tests that focus on security: who may call what, malicious receivers, money always adding up, and bugs found in past audits.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -42,6 +42,7 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "cross-cutting",
+  "part": "contracts",
   "briefing": "none",
   "concern": "security",
   "intelligence": "no-judgment",

@@ -1,7 +1,7 @@
 {
   "id": "coverage.validation-roster",
-  "name": "Validation roster coverage",
-  "description": "Verify manual/LLM validation roster roles have verifier coverage or explicit exclusions.",
+  "name": "Does every reviewer role have a check?",
+  "description": "Each kind of human or LLM review we planned (newcomer, docs, per-site and so on) must have a check, or a stated reason it is deferred. Fails if one has neither.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
@@ -27,6 +27,7 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
   "concern": "coverage",
   "intelligence": "no-judgment",

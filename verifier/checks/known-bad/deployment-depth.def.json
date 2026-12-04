@@ -1,6 +1,6 @@
 {
   "id": "known-bad.deployment-depth",
-  "name": "Fixture: never booted",
+  "name": "Would we notice the stack was never booted?",
   "description": "Proves stack.deployment-depth reports 'never booted' when no deep check has passed (including when they only ever refused their opt-in), flags a stale boot, and passes a fresh boot.",
   "expense": {
     "llm": "none",
@@ -20,8 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
-  "concern": "meta-verifier",
+  "concern": "self-test",
   "intelligence": "no-judgment",
   "environment": "none"
 }

@@ -1,6 +1,6 @@
 {
   "id": "known-bad.pages",
-  "name": "Fixture: phantom page",
+  "name": "Would we notice a site missing from source?",
   "description": "Proves coverage.pages rejects a broken domain overlay that names a phantom domain absent from source.",
   "expense": {
     "llm": "none",
@@ -37,8 +37,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
-  "concern": "meta-verifier",
+  "concern": "self-test",
   "intelligence": "no-judgment",
   "environment": "none"
 }

@@ -1,7 +1,7 @@
 {
   "id": "quality.line-coverage",
-  "name": "Line coverage",
-  "description": "Advisory code-coverage report: runs the full UI Vitest suite under v8 coverage and reports totals, change from the previous run, and the lowest-covered production files with uncovered branch counts. Generated code, tests, and fixtures are excluded from hotspots. Deliberately a REPORT, not a gate \u2014 no threshold fails it, and a failed instrumented suite remains uncertain. See specs/decisions/0002-code-quality-metrics.md.",
+  "name": "How much of the UI code do tests run?",
+  "description": "Runs the UI unit tests and reports what share of the UI code they execute, the change since last time, and the least-tested files. A report only: low coverage never fails it. See specs/decisions/0002-code-quality-metrics.md.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -20,8 +20,9 @@
   ],
   "timeoutMs": 1260000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
-  "concern": "code-quality",
+  "concern": "coverage",
   "intelligence": "no-judgment",
   "environment": "none"
 }

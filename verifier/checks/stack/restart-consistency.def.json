@@ -1,6 +1,6 @@
 {
   "id": "stack.restart-consistency",
-  "name": "Restart keeps state",
+  "name": "Does data survive a restart?",
   "description": "Release-candidate smoke: explicitly opt-in, restart local services without wiping data, and verify indexed state/core endpoints survive.",
   "expense": {
     "llm": "none",
@@ -42,8 +42,9 @@
   ],
   "timeoutMs": 930000,
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "local"
 }

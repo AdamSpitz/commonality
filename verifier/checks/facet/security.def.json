@@ -96,6 +96,7 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
   "concern": "rollup",
   "intelligence": "no-judgment",

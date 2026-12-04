@@ -41,6 +41,7 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
+  "part": "docs",
   "briefing": "none",
   "concern": "rollup",
   "intelligence": "no-judgment",

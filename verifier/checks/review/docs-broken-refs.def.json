@@ -1,7 +1,7 @@
 {
   "id": "review.docs-broken-refs",
-  "name": "Broken doc links",
-  "description": "Deterministic broken-reference scan over the bounded docs-coherence surface: extracts relative Markdown links and documented npm run commands, then verifies targets/scripts exist. No model calls; always returns pass or fail. Scheduled every 12 hours because it is cheap.",
+  "name": "Are there broken links in the docs?",
+  "description": "Each relative link and npm command mentioned in the main docs must point to something that exists. No LLM.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 45
@@ -125,6 +125,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "docs",
   "briefing": "none",
   "concern": "docs",
   "intelligence": "no-judgment",

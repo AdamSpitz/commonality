@@ -1,6 +1,6 @@
 {
   "id": "security.agent-wallet-activity",
-  "name": "Agent wallet activity",
+  "name": "Any unexpected agent-wallet spending?",
   "description": "Advisory check: report agent-wallet balances and flag nonzero nonces for human review of unexpected spend/activity.",
   "expense": {
     "llm": "none",
@@ -37,6 +37,7 @@
   ],
   "timeoutMs": 120000,
   "subsystem": "cross-cutting",
+  "part": "infrastructure",
   "briefing": "none",
   "concern": "security",
   "intelligence": "no-judgment",

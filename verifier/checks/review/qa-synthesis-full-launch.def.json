@@ -1,7 +1,7 @@
 {
   "id": "review.qa-synthesis.full-launch",
-  "name": "QA: full launch",
-  "description": "Attest that a fresh full-launch QA synthesis report exists.",
+  "name": "Is there a recent full-launch QA report?",
+  "description": "Checks that a recent, complete report exists that pulls together all the QA for a full launch. It does not do that QA itself.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -43,6 +43,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
   "concern": "product",
   "intelligence": "no-judgment",

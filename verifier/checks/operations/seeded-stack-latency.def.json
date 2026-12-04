@@ -1,6 +1,6 @@
 {
   "id": "operations.seeded-stack-latency",
-  "name": "Seeded stack latency",
+  "name": "Does the local stack respond fast enough?",
   "description": "Probes repeated real HTTP latency and availability samples for representative endpoints on a running seeded local stack, complementing bundle-size-only performance checks with a live runtime p95 signal.",
   "expense": {
     "llm": "none",
@@ -54,6 +54,7 @@
     "preferredArtifact": "seeded-stack-latency.md"
   },
   "subsystem": "cross-cutting",
+  "part": "infrastructure",
   "briefing": "none",
   "concern": "operations",
   "intelligence": "no-judgment",

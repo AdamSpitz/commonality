@@ -1,6 +1,6 @@
 {
   "id": "meta.report-currency",
-  "name": "Is the report still current?",
+  "name": "Is the latest verifier report still current?",
   "description": "Advisory: judges whether the latest verifier report is still current or whether commits landed since it was generated should invalidate specific checks. Records the evaluated commit as a watermark so repeated asks are free until new commits land. Never gates.",
   "expense": {
     "llm": "cheap",
@@ -155,6 +155,7 @@
     "preferredArtifact": "report-currency.md"
   },
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "narrow",
   "concern": "meta-verifier",
   "intelligence": "easy",

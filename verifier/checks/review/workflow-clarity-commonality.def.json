@@ -1,7 +1,7 @@
 {
   "id": "review.workflow-clarity.commonality",
-  "name": "Can you start a cause?",
-  "description": "Standing gating LLM-judgment leaf: judges whether Commonality exposes a clear path to start or retrieve a cause and then sign, fund, or inspect work in cause context.",
+  "name": "Is it clear how to start a cause?",
+  "description": "An LLM judges whether there is a clear path to start or find a cause, then sign, fund or inspect work within it.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 600
@@ -46,6 +46,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "founder",
   "concern": "product",
   "intelligence": "big-picture-thinking",

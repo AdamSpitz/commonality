@@ -1,6 +1,6 @@
 {
   "id": "automated.seed-implication-regression",
-  "name": "Seed implication regression",
+  "name": "Do the seed statement implications hold?",
   "description": "Run the curated seed implication regression check after seed statement/variant edits.",
   "expense": {
     "llm": "none",
@@ -35,8 +35,9 @@
   ],
   "timeoutMs": 630000,
   "subsystem": "statements",
+  "part": "whole-system",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

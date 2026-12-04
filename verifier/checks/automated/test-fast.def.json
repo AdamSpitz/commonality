@@ -1,6 +1,6 @@
 {
   "id": "automated.test-fast",
-  "name": "Fast tests",
+  "name": "Do the fast tests pass?",
   "description": "Run the fast automated suite: npm run test:fast:raw.",
   "expense": {
     "llm": "none",
@@ -34,8 +34,9 @@
   ],
   "timeoutMs": 930000,
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

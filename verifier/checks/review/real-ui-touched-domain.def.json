@@ -1,7 +1,7 @@
 {
   "id": "review.real-ui.touched-domain",
-  "name": "Real-UI report",
-  "description": "Attest that a fresh adversarial real-UI report exists for the touched domain.",
+  "name": "Is there a recent hands-on UI report?",
+  "description": "Checks that a recent, complete report exists from someone (human or LLM) using the recently changed site and trying to break it. It does not do that review itself.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -42,6 +42,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
   "concern": "product",
   "intelligence": "no-judgment",

@@ -1,7 +1,7 @@
 {
   "id": "review.docs-coherence",
-  "name": "Docs coherence",
-  "description": "Standing LLM-judgment leaf: reads the product/docs surface and flags incoherence, contradictions, and stale instructions; high-severity findings fail, lesser plausible coherence gaps return uncertain.",
+  "name": "Do the docs make sense and agree?",
+  "description": "An LLM reads the product and project docs and looks for contradictions, confusing parts and out-of-date instructions. Serious problems fail; smaller ones are uncertain.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 600
@@ -33,6 +33,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "docs",
   "briefing": "founder",
   "concern": "docs",
   "intelligence": "clear-communication",

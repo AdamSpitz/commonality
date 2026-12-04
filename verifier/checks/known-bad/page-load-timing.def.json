@@ -1,6 +1,6 @@
 {
   "id": "known-bad.page-load-timing",
-  "name": "Fixture: slow page load",
+  "name": "Would we notice a slow page?",
   "description": "Proves operations.page-load-timing passes a healthy static page and rejects a synthetic browser load-time budget breach.",
   "expense": {
     "llm": "none",
@@ -20,8 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "verifier",
   "briefing": "none",
-  "concern": "meta-verifier",
+  "concern": "self-test",
   "intelligence": "no-judgment",
   "environment": "none"
 }

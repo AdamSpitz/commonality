@@ -1,6 +1,6 @@
 {
   "id": "automated.integration-tests-harness",
-  "name": "Integration harness tests",
+  "name": "Does the integration-test harness work?",
   "description": "Run the integration-test harness unit suite: npm run integration-tests:test:harness:raw.",
   "expense": {
     "llm": "none",
@@ -34,8 +34,9 @@
   ],
   "timeoutMs": 150000,
   "subsystem": "cross-cutting",
+  "part": "whole-system",
   "briefing": "none",
-  "concern": "build",
+  "concern": "functionality",
   "intelligence": "no-judgment",
   "environment": "none"
 }

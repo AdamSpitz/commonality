@@ -1,6 +1,6 @@
 {
   "id": "review.security.contract-audit",
-  "name": "Contract audit, with spec",
+  "name": "Contract bugs? (LLM audit, with specs)",
   "description": "Hostile LLM audit of the Solidity contracts against their specs. Looks for bugs, especially really bad ones. A high or medium finding fails the check. A low finding stays uncertain. This is not the human attestation.",
   "expense": {
     "llm": "expensive",
@@ -32,6 +32,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "contracts",
   "briefing": "founder",
   "concern": "security",
   "intelligence": "big-picture-thinking",

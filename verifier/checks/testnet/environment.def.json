@@ -99,6 +99,7 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
+  "part": "infrastructure",
   "briefing": "none",
   "concern": "rollup",
   "intelligence": "no-judgment",

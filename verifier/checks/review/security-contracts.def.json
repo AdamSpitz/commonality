@@ -1,7 +1,7 @@
 {
   "id": "review.security.contracts",
-  "name": "Contract review report",
-  "description": "Attest that a fresh smart-contract security review report exists.",
+  "name": "Is there a recent contract review report?",
+  "description": "Checks that a recent, complete security review report on the smart contracts exists. It does not review the contracts itself.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -41,6 +41,7 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
+  "part": "contracts",
   "briefing": "none",
   "concern": "security",
   "intelligence": "no-judgment",

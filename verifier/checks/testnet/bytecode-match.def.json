@@ -1,6 +1,6 @@
 {
   "id": "testnet.bytecode-match",
-  "name": "Testnet bytecode matches",
+  "name": "Do testnet contracts match this code?",
   "description": "Guarded check that deployed testnet runtime bytecode matches this tree's Hardhat artifacts after Solidity metadata is stripped. Immutable placeholder slots may differ; any other difference fails.",
   "expense": {
     "llm": "none",
@@ -37,6 +37,7 @@
   ],
   "timeoutMs": 180000,
   "subsystem": "cross-cutting",
+  "part": "contracts",
   "briefing": "none",
   "concern": "security",
   "intelligence": "no-judgment",

@@ -1,6 +1,6 @@
 {
   "id": "testnet.dns",
-  "name": "Testnet DNS",
+  "name": "Does testnet DNS work?",
   "description": "Guarded DNS/TLS check for the public *.testnet.commonality.works app hostnames listed in verifier/environments/testnet.json.",
   "expense": {
     "llm": "none",
@@ -32,6 +32,7 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
+  "part": "infrastructure",
   "briefing": "none",
   "concern": "operations",
   "intelligence": "no-judgment",

@@ -1,7 +1,7 @@
 {
   "id": "review.ui-banned-terms",
-  "name": "Banned UI jargon",
-  "description": "Deterministic lint: crypto/web3 jargon in visitor-facing UI copy. Offloads the mechanical blocklist scan from the LLM review.not-crypto-scary so the model can focus on qualitative 'crypto-scary' judgment. Un-excused hits fail (failOnHit) so regressions page; deliberate uses (wallet-connect CTAs, honest 'do I need crypto?' copy, technical error strings) are excused via the allow-list below. No model calls.",
+  "name": "Is there crypto jargon in the UI text?",
+  "description": "Searches visitor-facing UI text for a fixed list of crypto jargon. Fails on any use not on the allow-list (such as wallet-connect buttons). No LLM; review.not-crypto-scary judges the overall impression.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -130,8 +130,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
+  "part": "ui",
   "briefing": "none",
-  "concern": "build",
+  "concern": "product",
   "intelligence": "no-judgment",
   "environment": "none"
 }
