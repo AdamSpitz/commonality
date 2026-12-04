@@ -30,7 +30,8 @@ A known failure that is expensive to fix can be parked in [`parked-failures.json
 To browse the dashboard interactively: `npm run verifier:tree`. It opens on the
 flat **Leaf checks** tab; **All checks** shows the complete DAG from its unparented checks. There is no apex `root` check. `j`/`k` move, `r` reruns the selected
 check, `d` toggles the details pane between a check's report artifact and its
-findings JSON, and `Tab` focuses the details pane so `j`/`k` scroll it. Press `c`
+findings JSON, and `Tab` focuses the details pane so `j`/`k` scroll it. Press `f`
+to filter: space toggles subsystem, briefing, id-prefix kind, and cost (empty group means all; within a group any checked value matches); the choice is saved in `verifier/state/tree-focus.json` and restored next launch. Press `c`
 for the legacy commands/debug menu.
 
 Tree rows distinguish verdict from refresh cost. The glyph is the verdict:

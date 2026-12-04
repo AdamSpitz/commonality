@@ -15,13 +15,23 @@ If this project were a startup and I were the founder, I'd have employees — no
 
 I don't want to hire real humans; I want to use LLMs for those roles. (Not necessarily as long-running autonomous agents — just: define the "employees'" roles and use LLMs to carry them out.)
 
-## In the moment, there are various mini-goals
+## How I interact with this system
+
+### There's also a terminal UI
+
+I haven't quite been able to get this UI to the point where it's actually useful to me, so I don't use it much. But "npm run verifier:tree" should open up a tool that shows you the various checks and their status and so on.
+
+Maybe we can figure out how to make it good.
+
+### In the moment, there are various mini-goals
 
 Sometimes the question is something big like "are we ready to show this to the world?".
 
 But sometimes I'm not ready for a big release or whatever, and I just want to know "are we ready for testnet?" or "did my recent changes to the UI break any important use case?" or whatever.
 
-## Just ask an LLM for a summary of what you care about at the moment
+Sometimes I'm just working on a particular subsystem and I want to know how it's looking.
+
+### Just ask an LLM for a summary of what you care about at the moment
 
 We *used* to have a hierarchy of checks, where we rolled up a whole bunch of related checks into a higher-level one that summarized it.
 
@@ -30,6 +40,18 @@ One problem with that was that it was depressing: if ever one leaf was red, all 
 Also, I often don't care about some checks. e.g. "I know testnet is broken right now, don't worry about it, I'm making some changes and then I'll get testnet back up later." Or "I've made some changes to the way this subsystem works; I don't need you to be verifying the coherence of the documentation right now, we'll get around to that after I'm done with this." Or whatever.
 
 So the current approach is basically to just have a bunch of leaves, and I'll interact with them via LLM (which is basically what I'm inclined to do anyway): "We've been working on the content-funding UI; how are we doing in that area?" And then the LLM can summarize only the relevant checks for me.
+
+### Rambling about what kind of UI might be useful
+
+Some thoughts:
+  - I've already mentioned that having a single hierarchy didn't work well for me. Having a big flat collection of leaves is better. But that has its own problems: it's too unstructured and too big, not really useful for helping me with whatever my focus is at any particular moment.
+    - Maybe some kind of filtering system would help? i.e. It's still a flat collection of leaves, but I can toggle some checkboxes to make it show only the ones I want to see at the moment.
+  - In my experience, trying to make this system *automatically* run stale checks doesn't feel good; I worry that the more-expensive ones will be run too often, or that the cheap ones won't be run often enough. We've got some heuristics to try to address that (making sure we can tell how much each check is likely to cost in both time and tokens, and how recently it was last run, and whether any of the changes made to the code should be considered to invalidate the latest run, etc.), but for now I think running them manually is probably fine as long as I have a UI that shows me that info.
+
+Let's imagine some kind of filtering UI. Maybe we can make it easy for me to filter the list so that it's showing only the checks for some subsystem, or only the smart-contract-related checks (for any subsystem), or only the meta-level "let's improve the verifier checks themselves" checks, or whatever.
+
+If we had that, I could start up the UI, choose filters that match what I want to focus on at the moment, and see a list of only those checks. Then hopefully the UI would show me how long it's been since they were last run, etc. Maybe that's a good place to start.
+
 
 ## What different kinds of checks do we have?
 
@@ -40,10 +62,6 @@ Another reason why it doesn't quite make sense to have a big rigid hierarchy of 
   - how much knowledge of the project is needed to run the check
 
 It might make sense to have something like "tagging", or in general for that info to be something that can be easily discerned by examining each check's definition.
-
-## There's also a terminal UI
-
-I haven't quite been able to get this to the point where it's actually useful to me, so I don't use it much. But "npm run verifier:tree" should open up a tool that shows you the various checks and their status and so on.
 
 ## Different dimensions along which we have different kinds of checks
 
@@ -70,3 +88,10 @@ Commonality has various subsystems:
   - indexer code (not much here, we keep the indexer very thin)
   - UI code (we can have basic UI tests, e2e tests, and also LLM-level stuff that checks to make sure the copy makes sense, the UI design is well-thought-out in various ways, etc.)
   - peripheral stuff, like AI services (needs whatever kinds of tests are appropriate for that)
+
+## Meta checks
+
+
+I want to look at what verifier checks we have, how they're structured, how we might improve them, and how we might improve the UI so that it's easier for me to stay on top of what's been run recently, what's stale, etc.
+
+
