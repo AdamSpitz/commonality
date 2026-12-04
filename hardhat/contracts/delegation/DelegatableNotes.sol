@@ -739,6 +739,10 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   ) external returns (uint256 delegatedNoteId, uint256 remainderNoteId) {
     (delegatedNoteId, remainderNoteId) = delegate(noteId, owners, delegateTo, amountToDelegate);
     spendPolicies[delegatedNoteId].delay = delay;
+    if (spendPolicies[delegatedNoteId].unsuspiciousDelay > delay) {
+      spendPolicies[delegatedNoteId].unsuspiciousDelay = delay;
+      emit UnsuspiciousDelaySet(delegatedNoteId, delay);
+    }
     emit SpendDelaySet(delegatedNoteId, delay);
   }
 
@@ -1089,7 +1093,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     emit SpendClassResolved(noteId, class, _routeBeneficiaryId(pending.primaryMarket));
   }
 
-  /// @notice Current deadline, including registry changes not yet stored by an execution attempt.
+  /// @notice Deadline from the waits copied at schedule time. A later normal wait does not apply, even if the spend loses its short-wait match.
   function effectivePendingSpendDeadline(uint256 noteId) public view returns (uint256) {
     PendingSpend storage pending = pendingSpends[noteId];
     if (!pending.exists) return 0;

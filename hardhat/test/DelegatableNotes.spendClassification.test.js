@@ -157,6 +157,24 @@ describe("DelegatableNotes spend classification", function () {
     expect(spendClass).to.equal(0);
   });
 
+  it("clamps a copied short wait down to the delay set with the delegation", async function () {
+    await token.connect(alice).approve(await notes.getAddress(), ethers.parseEther("0.1"));
+    const noteId = await notes.connect(alice).deposit.staticCall(
+      await token.getAddress(), 0, 0, ethers.parseEther("0.1")
+    );
+    await notes.connect(alice).deposit(await token.getAddress(), 0, 0, ethers.parseEther("0.1"));
+    await notes.connect(alice).setSpendDelay(noteId, [alice.address], 100);
+    await notes.connect(alice).setUnsuspiciousDelay(noteId, [alice.address], 80);
+    const [delegatedId] = await notes.connect(alice).delegateWithDelay.staticCall(
+      noteId, [alice.address], bob.address, ethers.parseEther("0.1"), 10
+    );
+    await notes.connect(alice).delegateWithDelay(
+      noteId, [alice.address], bob.address, ethers.parseEther("0.1"), 10
+    );
+    expect((await notes.spendPolicies(delegatedId)).delay).to.equal(10);
+    expect((await notes.spendPolicies(delegatedId)).unsuspiciousDelay).to.equal(10);
+  });
+
   it("keeps the fine list and delays when a takeback is partially delegated again", async function () {
     await notes.connect(alice).setUnsuspiciousDelay(1, owners(), 40);
     await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);

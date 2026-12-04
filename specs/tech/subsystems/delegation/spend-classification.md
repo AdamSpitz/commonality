@@ -76,7 +76,9 @@ A suspicious warning is off-chain and follows her existing notification opt-in. 
 
 `setSpendDelay` does not move a deadline already given. That rule stays in [waiting-period.md](./waiting-period.md).
 
-Classification is different. The schedule stores the time it was created. While it has not executed, the contract reclassifies it when the fine list, `U`, the project's route, or the registry payout changes the answer. The deadline becomes `scheduledAt +` the delay for the class it is in now. A deadline already in the past may be executed. Losing a match restores `T` from that same `scheduledAt`, which can put the spend back into the waiting period. The clock does not restart at the edit.
+Scheduling copies `T` and `U`. An in-flight payment uses those copies, not a later edit to `T`. Lengthening `T` after the payment is scheduled does not stretch it, including if it later loses its fine-list match. The donor cannot pull a payment back by changing the normal wait once the countdown has started. That would be unfair to the recipient, who may already be treating the money as about to arrive.
+
+Classification still changes which copied wait applies. While the payment has not executed, the contract reclassifies it when the fine list, `U`, the project's route, or the registry payout changes the answer. The deadline becomes `scheduledAt +` the copied delay for the class it is in now. Editing `U` updates the copied short wait and can move that deadline. A deadline already in the past may be executed. Losing a match restores the copied `T` from that same `scheduledAt`, which can put the spend back into the waiting period relative to the short timer. It does not restore a `T` set after scheduling. The clock does not restart at the edit.
 
 ## What she sees
 
