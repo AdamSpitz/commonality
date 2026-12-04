@@ -38,8 +38,9 @@ contract StatementGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
     return ("", 0);
   }
 
-  function postOp(PostOpMode, bytes calldata, uint256) external view override {
+  function postOp(PostOpMode, bytes calldata context, uint256) external override {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
+    vault.noteSponsoredGas(context);
   }
 
   function _decodeAnchor(bytes calldata paymasterAndData) private pure returns (bytes32 anchor) {

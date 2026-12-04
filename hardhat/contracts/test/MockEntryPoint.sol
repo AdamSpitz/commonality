@@ -23,6 +23,10 @@ contract MockEntryPoint is IERC165 {
     return balances[account];
   }
 
+  function setBalance(address account, uint256 amount) external {
+    balances[account] = amount;
+  }
+
   function withdrawTo(address payable withdrawAddress, uint256 withdrawAmount) external {
     balances[msg.sender] -= withdrawAmount;
     (bool ok,) = withdrawAddress.call{value: withdrawAmount}("");

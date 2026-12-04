@@ -32,8 +32,11 @@ contract StatementGasTankPaymaster is VaultPaymaster {
     uint256 maxCost
   ) internal override returns (bytes memory context, uint256 validationData) {
     SponsoredGasFees.validate(uint128(uint256(userOp.gasFees)), uint256(userOp.gasFees) >> 128);
-    vault.validateStatementUserOp(_decodeAnchor(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost);
-    return ("", 0);
+    return (vault.validateStatementUserOp(_decodeAnchor(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
+  }
+
+  function _postOp(PostOpMode, bytes calldata context, uint256, uint256) internal override {
+    vault.noteSponsoredGas(context);
   }
 
   function _decodeAnchor(bytes calldata paymasterAndData) private pure returns (bytes32 anchor) {
