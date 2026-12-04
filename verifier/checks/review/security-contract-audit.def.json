@@ -1,6 +1,6 @@
 {
   "id": "review.security.contract-audit",
-  "description": "Hostile LLM audit of the Solidity contracts and their accounting specs. High-severity findings fail; any other finding is uncertain. This is not the human attestation.",
+  "description": "Hostile LLM audit of the Solidity contracts against their specs. Looks for bugs, especially really bad ones. A high or medium finding fails the check. A low finding stays uncertain. This is not the human attestation.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 900

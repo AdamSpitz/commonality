@@ -1,6 +1,6 @@
 {
   "id": "review.security.contract-intent",
-  "description": "Code-only LLM audit. Infers what the author probably intended from the contracts alone, and flags behavior that disagrees with that intent or places where the intent is unclear. Specs and other docs are out of bounds.",
+  "description": "Code-only LLM audit. Looks for bugs, especially really bad ones, without reading the specs, so a bad spec cannot launder bad code. A high or medium finding fails the check. A low finding stays uncertain.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 900

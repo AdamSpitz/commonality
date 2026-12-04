@@ -1,4 +1,5 @@
 import { emit, errorResult, fail, pass, readInputs, uncertain, writeTextArtifact } from "../lib/result.mjs";
+import { CONTRACT_AUDIT_EVIDENCE_PROMPT } from "../lib/contract-audit-evidence.mjs";
 import {
   FILES_READ_FIELD_SPEC,
   getLlmResponse,
@@ -15,16 +16,10 @@ const DEFAULT_TASK_KIND = "big-picture-thinking";
 function buildPrompt() {
   return `You are auditing Commonality's Solidity contracts. You have read-only repository tools. Use them only under hardhat/contracts/, and do not open hardhat/contracts/test/.
 
-Do not read the README, specs, docs, tests, comments outside those contracts, or any other description of what the system is supposed to do. Those descriptions would prejudice the audit. If a tool result would take you outside the contracts, stop and do not follow it.
+Do not read the README, specs, docs, tests, or any other description of what the system is supposed to do. If a tool result would take you outside the contracts, stop and do not follow it. The specs are out of bounds so a stupid spec cannot make stupid code look fine.
 
-Read the contracts. From the code, the function names, and the comments in those files, infer what the author probably meant the contract to do. Then answer two questions:
-
-- Where does the code fail to do what the author obviously intended?
-- Where is it not obvious what the author intended?
-
-A contract that clearly promises something silly and then does that silly thing is not a pass. The question is whether it does what a careful reader would conclude the author wanted, not whether it is internally consistent with a bad promise. Unclear intent is a finding, not something to paper over with a guess.
-
-Do not limit yourself to a checklist. Do not report style, naming, or gas nits unless the name or comment is what makes the intent unclear. Do not invent a finding you cannot point at a function.
+Read the contracts. Look for bugs, especially really bad ones. Judge that from the code itself: what a careful reader would think the author meant, and where the code does something stupid or unclear anyway. A contract that clearly promises a silly thing and then does it is still a problem.
+${CONTRACT_AUDIT_EVIDENCE_PROMPT}
 
 Return ONLY a single JSON object with this exact shape:
 {
@@ -35,19 +30,14 @@ ${FILES_READ_FIELD_SPEC}
     {
       "title": "short title",
       "severity": "high" | "medium" | "low",
-      "kind": "not-what-was-intended" | "intent-unclear" | "other",
-      "evidence": ["contract, function, and what you think was intended"],
-      "recommendation": "what should be true, or what needs to be made obvious"
+      "evidence": ["where, and what actually happens"],
+      "recommendation": "what should be true instead"
     }
   ],
-  "reportMarkdown": "Markdown report with sections: What I think was intended, Where the code disagrees, Where the intent is unclear, Skipped scope"
+  "reportMarkdown": "the report a human auditor would write"
 }
 
-Severity, which the harness will override from the findings:
-- "high" when the code clearly does not do what the author intended, and that can move funds, freeze funds, or grant a caller a power the code itself presents as unauthorized.
-- "medium" when the intent of a fund-moving or access-control path is unclear, or when behavior disagrees with the apparent intent in a way you cannot fully close.
-- "low" when intent is unclear somewhere that does not move funds.
-- Empty findings only if you read the fund-moving contracts and their apparent intent is both clear and kept.`;
+"high" means really bad, "medium" means bad. The harness fails on either. A low finding stays uncertain. Empty findings only if you actually read the contracts and found nothing.`;
 }
 
 function outsideContracts(filesRead) {
@@ -99,7 +89,7 @@ emit(async () => {
   }
   const findings = { filesRead: review.filesRead ?? [], findings: findingsList, prejudiced, model: model ?? "command-default", usage: llmResult.usage };
   const artifacts = [promptArtifact, rawArtifact, reportArtifact, filesReadArtifact];
-  const status = statusFromFindings(findingsList);
+  const status = statusFromFindings(findingsList, { failSeverities: ["high", "medium"] });
   const summary = prejudiced.length > 0
     ? `${review.summary} Audit also read outside hardhat/contracts, so it cannot pass.`
     : review.summary;

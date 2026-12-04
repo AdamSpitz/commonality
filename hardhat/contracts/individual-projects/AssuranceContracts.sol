@@ -22,6 +22,7 @@ error InvalidPool();
 error PaymentLimitExceeded();
 error InsufficientRedemptionPot(uint256 available, uint256 required);
 error ClaimWindowStillOpen(uint256 opensAt);
+error PaymentsAlreadyRecorded();
 
 /// @notice Recognition receipts and internal, non-transferable face-value reimbursement pools.
 /// @dev Purchases and settlement are O(1) in holder count. See reimbursement-pools.md.
@@ -84,7 +85,10 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, AssuranceCo
         return failureRecorded || (succeededAt == 0 && address(_condition) != address(0) && _condition.hasFailed());
     }
     function unclaimedProceedsWindow() public view virtual returns (uint256) { return 365 days; }
-    function setCondition(IAssuranceCondition condition) external onlyOwner { _setCondition(condition); }
+    function setCondition(IAssuranceCondition condition) external onlyOwner {
+        if (totalPaid != 0) revert PaymentsAlreadyRecorded();
+        _setCondition(condition);
+    }
     function setPricesERC1155(uint256[] memory ids, uint256[] memory prices) external onlyOwner {
         if (ids.length != prices.length) revert ArrayLengthMismatch();
         for (uint256 i; i < ids.length; ++i) {
