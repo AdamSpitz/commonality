@@ -1,5 +1,6 @@
 {
   "id": "known-bad.guarded-check-policy",
+  "name": "Fixture: bad guarded policy",
   "description": "Proves coverage.guarded-check-policy rejects a synthetic policy missing a guarded check and opt-in env declaration.",
   "expense": {
     "llm": "none",
@@ -36,5 +37,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

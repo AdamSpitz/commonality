@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-e2e-conceptspace",
+  "name": "Conceptspace browser tests",
   "description": "Run UI Playwright ConceptSpace/Subjectiv specs.",
   "expense": {
     "llm": "none",
@@ -40,5 +41,8 @@
   ],
   "timeoutMs": 330000,
   "subsystem": "statements",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

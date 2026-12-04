@@ -1,5 +1,6 @@
 {
   "id": "coverage.workflows",
+  "name": "Workflow coverage",
   "description": "Verify the Commonality workflow inventory maps each required workflow to a workflow-clarity check, objective smoke, and existing surface files. Political app workflows are owned by common-sense-politics.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "coverage",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

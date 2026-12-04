@@ -1,5 +1,6 @@
 {
   "id": "meta.flakiness",
+  "name": "Flaky or slowing checks",
   "description": "Trend watchdog: flags verifier checks whose retained history flips pass/fail or whose runtime drifts steadily upward, so a flaky or degrading green is not trusted.",
   "expense": {
     "llm": "none",
@@ -27,5 +28,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

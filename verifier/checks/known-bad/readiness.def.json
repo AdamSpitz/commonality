@@ -1,5 +1,6 @@
 {
   "id": "known-bad.readiness",
+  "name": "Fixture: unplaced gap",
   "description": "Proves coverage.readiness fails when an open known-gap has no targetConfidence tier to place it in.",
   "expense": {
     "llm": "none",
@@ -36,5 +37,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

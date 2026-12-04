@@ -1,5 +1,6 @@
 {
   "id": "review.demo-dry-run",
+  "name": "Demo dry-run report",
   "description": "Attest that a fresh demo dry-run / whole-system narrative report exists.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "product",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

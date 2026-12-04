@@ -1,5 +1,6 @@
 {
   "id": "security.trust-roots",
+  "name": "Trusted-attester baseline",
   "description": "Gating check: trusted-attester and nudger lists in deployment env files match the reviewed baseline.",
   "expense": {
     "llm": "none",
@@ -36,5 +37,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "security",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

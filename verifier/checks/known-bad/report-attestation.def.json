@@ -1,5 +1,6 @@
 {
   "id": "known-bad.report-attestation",
+  "name": "Fixture: incomplete report",
   "description": "Proves report-attestation rejects a synthetic incomplete manual-validation report.",
   "expense": {
     "llm": "none",
@@ -114,5 +115,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

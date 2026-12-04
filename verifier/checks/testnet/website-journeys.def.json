@@ -1,5 +1,6 @@
 {
   "id": "testnet.website-journeys",
+  "name": "Testnet website journeys",
   "description": "Guarded deployed website browser smoke journeys against configured *.testnet.commonality.works app URLs.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,8 @@
   ],
   "timeoutMs": 180000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

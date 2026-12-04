@@ -1,5 +1,6 @@
 {
   "id": "known-bad.workflows",
+  "name": "Fixture: unbacked workflow",
   "description": "Proves coverage.workflows rejects synthetic workflows without objective backing or valid bounded UI surface files.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

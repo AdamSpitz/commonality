@@ -1,5 +1,6 @@
 {
   "id": "facet.docs",
+  "name": "Docs facet",
   "description": "Do the docs cohere? Combines documentation judgment with a deterministic broken-reference scan.",
   "trigger": {
     "type": "onInputChange",
@@ -40,5 +41,8 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

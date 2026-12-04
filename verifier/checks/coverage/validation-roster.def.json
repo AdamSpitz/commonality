@@ -1,5 +1,6 @@
 {
   "id": "coverage.validation-roster",
+  "name": "Validation roster coverage",
   "description": "Verify manual/LLM validation roster roles have verifier coverage or explicit exclusions.",
   "expense": {
     "llm": "none",
@@ -26,5 +27,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "coverage",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

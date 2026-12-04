@@ -1,5 +1,6 @@
 {
   "id": "automated.integration-tests",
+  "name": "Integration tests",
   "description": "Runs the full cross-package integration-test suite, including the local on-chain/indexer paths that are too expensive for the fast PR harness.",
   "expense": {
     "llm": "none",
@@ -35,5 +36,8 @@
   ],
   "timeoutMs": 330000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

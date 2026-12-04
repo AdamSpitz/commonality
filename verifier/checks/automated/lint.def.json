@@ -1,5 +1,6 @@
 {
   "id": "automated.lint",
+  "name": "Lint",
   "description": "Run the project lint feedback loop: npm run lint:raw.",
   "expense": {
     "llm": "none",
@@ -33,5 +34,8 @@
   ],
   "timeoutMs": 630000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

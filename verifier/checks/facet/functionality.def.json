@@ -1,5 +1,6 @@
 {
   "id": "facet.functionality",
+  "name": "Does it work?",
   "description": "Does it work? Covers change-local validation, the full suite, deployable artifacts, the local stack, degradation, and testnet behavior.",
   "trigger": {
     "type": "onInputChange",
@@ -70,5 +71,8 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -1,5 +1,6 @@
 {
   "id": "automated.dependency-audit",
+  "name": "Dependency audit",
   "description": "Run npm audit and gate on high/critical vulnerabilities in direct or production dependencies; record lower-risk/dev-only findings for review.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,8 @@
   ],
   "timeoutMs": 120000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "security",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

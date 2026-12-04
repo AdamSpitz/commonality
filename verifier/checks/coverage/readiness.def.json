@@ -1,5 +1,6 @@
 {
   "id": "coverage.readiness",
+  "name": "Launch-readiness gaps",
   "description": "Aggregate open known-gaps by target confidence tier into a single go-live readiness narrative; fail only if a gap has no target tier to place it in.",
   "expense": {
     "llm": "none",
@@ -29,5 +30,8 @@
     "preferredArtifact": "readiness.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "coverage",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

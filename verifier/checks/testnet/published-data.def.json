@@ -1,5 +1,6 @@
 {
   "id": "testnet.published-data",
+  "name": "Testnet published data",
   "description": "Guarded mutating deployed testnet journey: publishes verifier-owned bytes through PublishedData, waits for inclusion, and asserts the deployed CID-first PublishedData API lists the tx as an active publication pointer.",
   "expense": {
     "llm": "none",
@@ -36,5 +37,8 @@
   ],
   "timeoutMs": 180000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

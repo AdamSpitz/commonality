@@ -1,5 +1,6 @@
 {
   "id": "meta.backlog-reminder",
+  "name": "Backlog still visible",
   "description": "Are outstanding tasks visible? Checks that inbox.md retains its backlog reminder while TODO.md has actionable items; advisory only.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,8 @@
   ],
   "timeoutMs": 15000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -1,5 +1,6 @@
 {
   "id": "review.page-usability",
+  "name": "Page usability",
   "description": "Manual/cost-guarded LLM pass over a sample of the source-derived UI page inventory: does each page appear usable to a first-time user?",
   "expense": {
     "llm": "cheap",
@@ -29,5 +30,8 @@
   ],
   "timeoutMs": 900000,
   "subsystem": "cross-cutting",
-  "briefing": "narrow"
+  "briefing": "narrow",
+  "concern": "product",
+  "intelligence": "clear-communication",
+  "environment": "none"
 }

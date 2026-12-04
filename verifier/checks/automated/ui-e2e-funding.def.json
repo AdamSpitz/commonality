@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-e2e-funding",
+  "name": "Funding browser tests",
   "description": "Run UI Playwright LazyGiving/content-funding/delegation specs.",
   "expense": {
     "llm": "none",
@@ -38,5 +39,8 @@
   ],
   "timeoutMs": 330000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -1,5 +1,6 @@
 {
   "id": "known-bad.llm-json-parsing",
+  "name": "Fixture: messy LLM JSON",
   "description": "Exercises the actual LLM-judgment check path with prose/fenced output, multiple JSON-looking objects, raw control characters, malformed shapes, and non-JSON responses.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,8 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

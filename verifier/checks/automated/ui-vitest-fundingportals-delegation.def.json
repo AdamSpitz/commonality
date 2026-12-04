@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-vitest-fundingportals-delegation",
+  "name": "Funding & delegation tests",
   "description": "Run UI Vitest funding portals, delegation, and mutable refs tests.",
   "expense": {
     "llm": "none",
@@ -38,5 +39,8 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "fundable-projects",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

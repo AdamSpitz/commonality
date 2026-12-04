@@ -1,5 +1,6 @@
 {
   "id": "operations.local-stack-health",
+  "name": "Local stack health",
   "description": "Cheap unguarded canary for the local Dockerized stack. Probes representative RPC, indexer, API, and UI endpoints. If the stack is down, it starts it automatically and may wipe ephemeral local data if startup is still unhealthy.",
   "expense": {
     "llm": "none",
@@ -80,5 +81,8 @@
     "preferredArtifact": "local-stack-health.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "operations",
+  "intelligence": "no-judgment",
+  "environment": "local"
 }

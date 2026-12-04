@@ -1,5 +1,6 @@
 {
   "id": "quality.structure-metrics",
+  "name": "Structure metrics",
   "description": "Advisory ESLint structure-metrics report grouped by rule, ranked by production-source hotspot, and compared with the previous run. Generated/report artifacts are excluded. This is a report, never a gate; see ADR 0002.",
   "expense": {
     "llm": "none",
@@ -22,5 +23,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "code-quality",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-e2e",
+  "name": "Browser tests rollup",
   "description": "UI Playwright rollup split by journey area. Re-run only the failing shard while debugging.",
   "trigger": {
     "type": "manual"
@@ -44,5 +45,8 @@
     "estimatedSeconds": 300
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

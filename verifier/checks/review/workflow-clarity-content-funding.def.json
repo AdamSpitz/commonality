@@ -1,5 +1,6 @@
 {
   "id": "review.workflow-clarity.content-funding",
+  "name": "Content-funding workflow",
   "description": "Standing gating LLM-judgment leaf: judges whether Content Funding exposes clear creator contract-creation and supporter-backing workflows.",
   "expense": {
     "llm": "expensive",
@@ -49,5 +50,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "content-funding",
-  "briefing": "founder"
+  "briefing": "founder",
+  "concern": "product",
+  "intelligence": "big-picture-thinking",
+  "environment": "none"
 }

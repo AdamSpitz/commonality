@@ -1,5 +1,6 @@
 {
   "id": "testnet.onchain-to-indexer",
+  "name": "Testnet chain to indexer",
   "description": "Guarded mutating deployed testnet journey: submits a verifier-funded AlignmentAttestation, waits for inclusion, and asserts the deployed indexer event cache reflects it.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,8 @@
   ],
   "timeoutMs": 180000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

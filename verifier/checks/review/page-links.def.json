@@ -1,5 +1,6 @@
 {
   "id": "review.page-links",
+  "name": "Page links resolve",
   "description": "Deterministic per-page health check: derive in-scope UI pages from coverage/domains.json and verify each route resolves to a real, exported component. Out-of-scope domains are not gated.",
   "expense": {
     "llm": "none",
@@ -22,5 +23,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

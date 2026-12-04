@@ -1,5 +1,6 @@
 {
   "id": "automated.integration-tests-harness",
+  "name": "Integration harness tests",
   "description": "Run the integration-test harness unit suite: npm run integration-tests:test:harness:raw.",
   "expense": {
     "llm": "none",
@@ -33,5 +34,8 @@
   ],
   "timeoutMs": 150000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

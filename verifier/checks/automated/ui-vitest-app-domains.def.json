@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-vitest-app-domains",
+  "name": "App shell unit tests",
   "description": "Run UI Vitest app shell, docs, domain, and routing tests.",
   "expense": {
     "llm": "none",
@@ -39,5 +40,8 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

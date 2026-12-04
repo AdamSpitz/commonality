@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-e2e-smoke",
+  "name": "Browser smoke tests",
   "description": "Run UI Playwright smoke/routing specs.",
   "expense": {
     "llm": "none",
@@ -40,5 +41,8 @@
   ],
   "timeoutMs": 330000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

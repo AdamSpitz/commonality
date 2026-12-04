@@ -1,5 +1,6 @@
 {
   "id": "automated.build",
+  "name": "Build",
   "description": "Run the project build/typecheck feedback loop: npm run build:raw.",
   "expense": {
     "llm": "none",
@@ -33,5 +34,8 @@
   ],
   "timeoutMs": 930000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

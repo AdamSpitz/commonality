@@ -1,5 +1,6 @@
 {
   "id": "stack.user-journeys",
+  "name": "Local user journeys",
   "description": "Release-candidate end-to-end data-correctness / user-journey smoke: against the real local stack (Hardhat + IPFS + Ponder indexer), the canonical journey Playwright projects write on-chain via the SDK, wait for the indexer, and assert the rendered UI reads the value back. Proves the whole on-chain \u2192 indexed row \u2192 GraphQL \u2192 rendered UI round-trip, not just that source looks completable. Guarded because Playwright global setup restarts/clears local E2E stack state.",
   "expense": {
     "llm": "none",
@@ -48,5 +49,8 @@
   ],
   "timeoutMs": 1530000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "local"
 }

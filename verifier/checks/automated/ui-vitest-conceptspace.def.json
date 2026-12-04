@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-vitest-conceptspace",
+  "name": "Conceptspace unit tests",
   "description": "Run UI Vitest ConceptSpace tests.",
   "expense": {
     "llm": "none",
@@ -36,5 +37,8 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "statements",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

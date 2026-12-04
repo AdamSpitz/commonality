@@ -1,5 +1,6 @@
 {
   "id": "coverage.pages",
+  "name": "Page inventory",
   "description": "Derive the UI page inventory on the fly from app source and confirm every in-scope coverage overlay domain still exists. Out-of-scope Vite domains may exist in source without an overlay entry.",
   "expense": {
     "llm": "none",
@@ -26,5 +27,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "coverage",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -1,5 +1,6 @@
 {
   "id": "known-bad.founder-ui",
+  "name": "Fixture: missing brief heading",
   "description": "Proves coverage.founder-ui rejects a sidecar that does not account for every founder-brief heading.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -1,5 +1,6 @@
 {
   "id": "review.founder-ui-thoroughness",
+  "name": "Brief vs the real UI",
   "description": "Advisory manual LLM check: does the founder-authored Commonality brief mention the real UI surfaces, and do the conventional tests bound in coverage/founder-ui.json plausibly exercise those headings? Does not rewrite the brief. Incomplete writeup is uncertain, not a product failure.",
   "expense": {
     "llm": "expensive",
@@ -41,5 +42,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "narrow"
+  "briefing": "narrow",
+  "concern": "product",
+  "intelligence": "big-picture-thinking",
+  "environment": "none"
 }

@@ -1,5 +1,6 @@
 {
   "id": "review.newcomer.touched-surface",
+  "name": "Newcomer report",
   "description": "Attest that a fresh cold-start newcomer report exists for the touched surface.",
   "expense": {
     "llm": "none",
@@ -40,5 +41,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "product",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

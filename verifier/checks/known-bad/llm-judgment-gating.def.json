@@ -1,5 +1,6 @@
 {
   "id": "known-bad.llm-judgment-gating",
+  "name": "Fixture: LLM cannot self-pass",
   "description": "Exercises an actual LLM-judgment leaf with fixture responses to prove structured findings, not the model's self-reported status, determine gating status.",
   "expense": {
     "llm": "cheap",
@@ -19,5 +20,8 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

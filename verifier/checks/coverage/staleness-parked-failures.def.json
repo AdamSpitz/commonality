@@ -1,5 +1,6 @@
 {
   "id": "staleness.parked-failures",
+  "name": "Parked-failure dates",
   "description": "Fail when a parked failure expires, no longer matches the latest result, or the check starts passing.",
   "expense": {
     "llm": "none",
@@ -26,5 +27,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

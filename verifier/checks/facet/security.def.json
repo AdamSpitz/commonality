@@ -1,5 +1,6 @@
 {
   "id": "facet.security",
+  "name": "Security facet",
   "description": "Is the system secure? Covers contract tests, invariants, a spec-aware LLM audit, a code-only intent audit, review attestations, static analysis, dependencies, trust boundaries, deployed bytecode, and deployed contracts.",
   "trigger": {
     "type": "onInputChange",
@@ -95,5 +96,8 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

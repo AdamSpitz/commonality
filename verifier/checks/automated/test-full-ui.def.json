@@ -1,5 +1,6 @@
 {
   "id": "automated.test-full-ui",
+  "name": "UI tests rollup",
   "description": "UI test suite rollup: Vitest shards plus Playwright shards. Re-run only the failing sub-check to avoid repeating the whole suite.",
   "expense": {
     "llm": "none",
@@ -39,5 +40,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

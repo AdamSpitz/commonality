@@ -1,5 +1,6 @@
 {
   "id": "meta.liveness",
+  "name": "Never-run or missed checks",
   "description": "Watchdog: flags verifier checks that have never run, or whose scheduled run was missed. A past nextRunAt is ignored when the check has run since that stamp.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

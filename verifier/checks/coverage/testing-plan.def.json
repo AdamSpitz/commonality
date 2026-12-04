@@ -1,5 +1,6 @@
 {
   "id": "coverage.testing-plan",
+  "name": "Testing-plan coverage",
   "description": "Verify that the big testing plan's major sections and explicit release-confidence dimensions are represented in the verifier coverage inventory.",
   "expense": {
     "llm": "none",
@@ -26,5 +27,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "coverage",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

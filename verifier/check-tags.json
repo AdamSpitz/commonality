@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "omitIdPrefixKind": true,
   "dimensions": {
     "subsystem": [
       "statements",
@@ -9,7 +10,20 @@
       "bridges",
       "cross-cutting"
     ],
-    "briefing": ["none", "narrow", "founder"]
+    "briefing": ["none", "narrow", "founder"],
+    "concern": [
+      "build",
+      "docs",
+      "product",
+      "operations",
+      "security",
+      "coverage",
+      "code-quality",
+      "meta-verifier",
+      "rollup"
+    ],
+    "intelligence": ["no-judgment", "clear-communication", "big-picture-thinking", "easy"],
+    "environment": ["none", "local", "testnet", "mainnet"]
   },
-  "notes": "Required on every check definition. subsystem is the product area the check is about. briefing is how much project understanding a run needs: none = conventional script or mechanical rollup, narrow = bounded prompt, founder = read the project and judge. Id prefixes already say code-kind and check-kind; do not duplicate those here."
+  "notes": "Required on every check definition. subsystem is the product area. briefing is how much of the project a run must read (none / narrow / founder). concern is the question the check answers; rollup is a supervisor fold, not a leaf. intelligence is no-judgment, or the task kind passed to the model router. environment is none unless the check talks to the local stack, testnet, or mainnet. Id-prefix kind is omitted from the tree filter (omitIdPrefixKind)."
 }

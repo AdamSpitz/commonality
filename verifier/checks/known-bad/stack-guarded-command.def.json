@@ -1,5 +1,6 @@
 {
   "id": "known-bad.stack-guarded-command",
+  "name": "Fixture: unhealthy stack command",
   "description": "Proves guarded stack commands reject unhealthy structured health evidence even when the wrapped command exits zero.",
   "expense": {
     "llm": "none",
@@ -54,5 +55,8 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

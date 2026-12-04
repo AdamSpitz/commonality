@@ -1,5 +1,6 @@
 {
   "id": "review.workflow-clarity.lazy-giving",
+  "name": "Lazy-giving workflow",
   "description": "Standing gating LLM-judgment leaf: judges whether LazyGiving exposes a clear project-creation and project-backing workflow.",
   "expense": {
     "llm": "expensive",
@@ -48,5 +49,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "fundable-projects",
-  "briefing": "founder"
+  "briefing": "founder",
+  "concern": "product",
+  "intelligence": "big-picture-thinking",
+  "environment": "none"
 }

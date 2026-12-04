@@ -1,5 +1,6 @@
 {
   "id": "security.onchain-owners",
+  "name": "Contract admin owners",
   "description": "Gating check: BeneficiaryVerifier, BeneficiaryRegistry, and DelegatableNotes owners still equal CONTRACT_ADMIN_ADDRESS.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,8 @@
   ],
   "timeoutMs": 120000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "security",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

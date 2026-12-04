@@ -1,5 +1,6 @@
 {
   "id": "stack.deployment-depth",
+  "name": "Last full boot",
   "description": "Reads the deep stack checks' retained history and reports 'last end-to-end boot: N days ago', aging facet.functionality toward yellow when the whole-stack boot proof is stale or has never run. Deterministic; reads stored results only.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "local"
 }

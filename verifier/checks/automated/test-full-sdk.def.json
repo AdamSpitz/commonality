@@ -1,5 +1,6 @@
 {
   "id": "automated.test-full-sdk",
+  "name": "SDK tests",
   "description": "Run the SDK test suite: npm run sdk:test:raw.",
   "expense": {
     "llm": "none",
@@ -33,5 +34,8 @@
   ],
   "timeoutMs": 330000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

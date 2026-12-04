@@ -1,5 +1,6 @@
 {
   "id": "known-bad.security-slither",
+  "name": "Fixture: Slither high",
   "description": "Proves review.security.slither fails when slither reports a High-impact detector, rather than treating exit-code or self-report as the signal.",
   "expense": {
     "llm": "none",
@@ -72,5 +73,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

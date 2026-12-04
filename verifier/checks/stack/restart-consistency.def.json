@@ -1,5 +1,6 @@
 {
   "id": "stack.restart-consistency",
+  "name": "Restart keeps state",
   "description": "Release-candidate smoke: explicitly opt-in, restart local services without wiping data, and verify indexed state/core endpoints survive.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,8 @@
   ],
   "timeoutMs": 930000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "local"
 }

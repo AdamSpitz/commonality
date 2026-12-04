@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-vitest-lazy-giving",
+  "name": "Lazy-giving unit tests",
   "description": "Run UI Vitest LazyGiving tests.",
   "expense": {
     "llm": "none",
@@ -36,5 +37,8 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "fundable-projects",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -1,5 +1,6 @@
 {
   "id": "testnet.alignment-trust",
+  "name": "Testnet alignment trust",
   "description": "Guarded mutating Base Sepolia check: publishes an alignment vouch, waits for the Commonality bootstrap root to trust its attester directly, and verifies the denylist canary remains excluded.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,8 @@
   ],
   "timeoutMs": 240000,
   "subsystem": "cause-boards",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

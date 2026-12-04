@@ -1,5 +1,6 @@
 {
   "id": "ai-fixtures.deterministic",
+  "name": "AI service fixtures",
   "description": "Runs the deterministic fixture harnesses for AI-facing services (benign + prompt-injection inputs, untrusted-data wrapping, schema/confidence normalization, publication/personalization shape, curation/bridge prompt construction, platform API fixtures, finder candidates, LLM-failure fallback, and downstream SDK/UI discoverability) with no live model calls.",
   "expense": {
     "llm": "none",
@@ -114,5 +115,8 @@
   ],
   "timeoutMs": 180000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "build",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

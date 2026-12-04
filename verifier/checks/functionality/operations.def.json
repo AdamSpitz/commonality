@@ -1,5 +1,6 @@
 {
   "id": "functionality.operations",
+  "name": "Operations rollup",
   "description": "Functionality subfacet: operational resilience and performance-budget backstops. Intermediate rollup keeps operations checks on a small branch beneath facet.functionality.",
   "trigger": {
     "type": "onInputChange",
@@ -60,5 +61,8 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

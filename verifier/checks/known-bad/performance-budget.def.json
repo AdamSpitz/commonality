@@ -1,5 +1,6 @@
 {
   "id": "known-bad.performance-budget",
+  "name": "Fixture: oversized bundle",
   "description": "Proves operations.performance-budget rejects synthetic oversized UI assets.",
   "expense": {
     "llm": "none",
@@ -50,5 +51,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

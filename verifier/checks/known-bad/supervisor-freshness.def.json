@@ -1,5 +1,6 @@
 {
   "id": "known-bad.supervisor-freshness",
+  "name": "Fixture: stale child result",
   "description": "Proves the generic supervisor treats stale passing child results as uncertain while preserving concrete child failure/error rollup behavior.",
   "trigger": {
     "type": "cron",
@@ -111,5 +112,8 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

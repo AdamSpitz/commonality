@@ -1,5 +1,6 @@
 {
   "id": "testnet.indexer",
+  "name": "Testnet indexer",
   "description": "Guarded deployed testnet indexer check: GET /status responds and is not too far behind the configured RPC.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,8 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "operations",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

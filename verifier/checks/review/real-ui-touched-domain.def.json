@@ -1,5 +1,6 @@
 {
   "id": "review.real-ui.touched-domain",
+  "name": "Real-UI report",
   "description": "Attest that a fresh adversarial real-UI report exists for the touched domain.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "product",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

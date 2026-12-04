@@ -1,5 +1,6 @@
 {
   "id": "product.workflows",
+  "name": "Workflow rollup",
   "description": "Product subfacet: are key user workflows clear and completable? Intermediate rollup so a changed workflow leaf refreshes through product.workflows and facet.product rather than forcing one wide product supervisor to directly own every workflow check.",
   "trigger": {
     "type": "onInputChange",
@@ -53,5 +54,8 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

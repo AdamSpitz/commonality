@@ -1,5 +1,6 @@
 {
   "id": "known-bad.domains",
+  "name": "Fixture: bad domain map",
   "description": "Proves coverage.domains rejects a broken domain inventory with missing product domains and missing smoke/review/docs coverage.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

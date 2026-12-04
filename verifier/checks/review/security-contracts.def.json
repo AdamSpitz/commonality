@@ -1,5 +1,6 @@
 {
   "id": "review.security.contracts",
+  "name": "Contract review report",
   "description": "Attest that a fresh smart-contract security review report exists.",
   "expense": {
     "llm": "none",
@@ -40,5 +41,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "security",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

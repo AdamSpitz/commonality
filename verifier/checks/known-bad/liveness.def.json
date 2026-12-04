@@ -1,5 +1,6 @@
 {
   "id": "known-bad.liveness",
+  "name": "Fixture: missed check",
   "description": "Proves meta.liveness rejects silent and overdue verifier checks in synthetic fixture workspaces.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

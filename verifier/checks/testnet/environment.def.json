@@ -1,5 +1,6 @@
 {
   "id": "testnet.environment",
+  "name": "Testnet environment",
   "description": "Deployed testnet environment rollup over DNS, HTTP, RPC, indexer, app-shell, app-config, contract bytecode, and guarded deployed-journey checks.",
   "trigger": {
     "type": "onInputChange",
@@ -98,5 +99,8 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

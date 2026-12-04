@@ -1,5 +1,6 @@
 {
   "id": "known-bad.flakiness",
+  "name": "Fixture: flaky history",
   "description": "Proves meta.flakiness flags pass/fail-flapping history, flags green-but-slowing duration drift, ignores neutral pass/uncertain alternation and sub-noise-floor runtime growth, and passes stable history.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

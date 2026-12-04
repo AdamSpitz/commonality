@@ -1,5 +1,6 @@
 {
   "id": "coverage.guarded-check-policy",
+  "name": "Guarded-check policy",
   "description": "Verifies guarded/deep checks have an explicit mandatory-by milestone, freshness budget, opt-in env policy, and manual trigger semantics.",
   "expense": {
     "llm": "none",
@@ -26,5 +27,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "coverage",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

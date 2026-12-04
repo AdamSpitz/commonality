@@ -13,5 +13,5 @@ For more info:
 ## Short list of most common things you might want to do
 
 - Ask in English. The agent should run `npm run verifier:stand` for a stored-evidence answer, `npm run verifier:work` for checks affected by the current diff, or `npm run verifier:prepare -- <milestone>` before a campaign. Those commands are tools, not something to memorize.
-- `npm run verifier:tree` — TUI. The default **Leaf checks** tab is a flat list of every leaf check (failing first, then code-changed-since-run, then never-run, then passing), so one broken subcheck doesn't paint a whole rollup red. Press `f` to narrow that list by subsystem, briefing, or id-prefix kind; the filter sticks across launches. The **All checks** tab still shows the full DAG. There is no `root` check.
-- Check definitions declare `subsystem` and `briefing`. Allowed values are in [`check-tags.json`](./check-tags.json).
+- `npm run verifier:tree` — TUI. The default **Leaf checks** tab is a flat list of every leaf check (failing first, then code-changed-since-run, then never-run, then passing), so one broken subcheck doesn't paint a whole rollup red. Press `f` to narrow that list by subsystem, briefing, concern, intelligence, or environment; the filter sticks across launches. The **All checks** tab still shows the full DAG. There is no `root` check.
+- Check definitions declare `subsystem`, `briefing`, `concern`, `intelligence`, and `environment`. Allowed values are in [`check-tags.json`](./check-tags.json). `concern: rollup` marks a supervisor fold; those stay out of the leaf list.

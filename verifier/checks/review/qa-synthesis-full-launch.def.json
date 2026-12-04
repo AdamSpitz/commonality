@@ -1,5 +1,6 @@
 {
   "id": "review.qa-synthesis.full-launch",
+  "name": "QA: full launch",
   "description": "Attest that a fresh full-launch QA synthesis report exists.",
   "expense": {
     "llm": "none",
@@ -42,5 +43,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "product",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

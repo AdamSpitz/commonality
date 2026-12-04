@@ -1,5 +1,6 @@
 {
   "id": "review.workflow-clarity",
+  "name": "Workflow clarity",
   "description": "Standing advisory LLM-judgment leaf: default Commonality workflow-clarity pass. Named review.workflow-clarity.<domain> checks cover the other in-scope domains. Uses coverage/domains.json as the in-scope surface enumerator.",
   "expense": {
     "llm": "expensive",
@@ -32,5 +33,8 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "founder"
+  "briefing": "founder",
+  "concern": "product",
+  "intelligence": "big-picture-thinking",
+  "environment": "none"
 }

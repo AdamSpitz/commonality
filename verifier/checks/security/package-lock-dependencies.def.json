@@ -1,5 +1,6 @@
 {
   "id": "security.package-lock-dependencies",
+  "name": "New lockfile dependencies",
   "description": "Gating check: flag new package-lock dependency entries since the reviewed baseline.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,8 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "briefing": "none",
+  "concern": "security",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }
