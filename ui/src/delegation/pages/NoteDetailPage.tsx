@@ -129,21 +129,22 @@ interface DelegateDialogProps {
   note: Note | null
   title: string
   submitLabel: string
+  wholeNote: boolean
   onClose: () => void
   onSubmit: (noteId: string, toAddress: string, amount: string) => void
 }
 
-function DelegateDialog({ open, note, title, submitLabel, onClose, onSubmit }: DelegateDialogProps) {
+function DelegateDialog({ open, note, title, submitLabel, wholeNote, onClose, onSubmit }: DelegateDialogProps) {
   const [toAddress, setToAddress] = useState('')
   const [amount, setAmount] = useState('')
 
   useEffect(() => {
     if (note) setAmount(formatEther(BigInt(note.amount)))
-  }, [note])
+  }, [note, open])
 
   const handleSubmit = () => {
     if (note && toAddress) {
-      onSubmit(note.id, toAddress, amount)
+      onSubmit(note.id, toAddress, wholeNote ? formatEther(BigInt(note.amount)) : amount)
       onClose()
       setToAddress('')
       setAmount('')
@@ -162,18 +163,20 @@ function DelegateDialog({ open, note, title, submitLabel, onClose, onSubmit }: D
           margin="normal"
           placeholder="0x..."
         />
-        <TextField
+        {wholeNote ? (
+          <Typography>The entire fund will be delegated to this address.</Typography>
+        ) : <TextField
           label="Amount (ETH)"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           fullWidth
           margin="normal"
           helperText={note ? `Max: ${formatEther(BigInt(note.amount))} ETH` : ''}
-        />
+        />}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button onClick={handleSubmit} variant="contained" disabled={!toAddress || !amount}>
+        <Button onClick={handleSubmit} variant="contained" disabled={!toAddress || (!wholeNote && !amount)}>
           {submitLabel}
         </Button>
       </DialogActions>
@@ -850,6 +853,7 @@ export function NoteDetailPage() {
         note={note}
         title={delegateMode === 'replace' ? `Replace delegate on fund #${note.id}` : `Delegate fund #${note.id}`}
         submitLabel={delegateMode === 'replace' ? 'Replace' : 'Delegate'}
+        wholeNote={delegateMode === 'replace' || note.tokenType === 1}
         onClose={() => setDelegateDialogOpen(false)}
         onSubmit={handleDelegateSubmit}
       />

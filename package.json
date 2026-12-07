@@ -118,7 +118,7 @@
     "verifier:summarize": "verifier-summarize",
     "verifier:go": "node scripts/verifier-operator.mjs stand",
     "verifier:tree": "verifier-tree",
-    "verifier:web": "verifier-web",
+    "verifier:web": "verifier-web --workspace verifier",
     "prepare": "husky",
     "check:docs-inventory": "node scripts/check-docs-inventory.mjs",
     "lint:raw": "turbo run lint",

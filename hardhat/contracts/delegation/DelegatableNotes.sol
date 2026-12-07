@@ -625,6 +625,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (!isDonor && pending.paused) revert SpendPaused();
     uint256 nonce = pending.nonce;
     delete pendingSpends[noteId];
+    delete pendingPolicies[noteId];
     emit SpendCancelled(noteId, nonce, caller);
   }
 

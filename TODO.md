@@ -34,7 +34,7 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 - Make `common-sense-politics` independently installable and deployable: its local checkout has no Git remote or declared package dependencies, and currently uses local symlinks, Commonality docs, and build aliases. Establish versioned package dependencies and its own CI/deploy setup before treating the source extraction as an independently releasable application. Document the UI package's consumer build contract, including the docs virtual module and runtime configuration plugin.
 
-- The verifier dev dependency points at the sibling checkout `../verifier` so local harness changes do not need a publish. Image builds receive that checkout as the `localverifier` Docker context. Publish a release and switch back to the registry only when the published package has skipped results, expense metadata, and tree views.
+- The verifier dev dependency points at the sibling checkout `../verifier` so local harness changes do not need a publish. Image builds receive that checkout as the `localverifier` Docker context. Publish a release and switch back to the registry only when the published package has skipped results, expense metadata, tree views, and the `verifier-web` executable.
 
 - Rebuild the local stack on a schedule instead of deciding when it is stale. Adam's preference: a nightly job (around 2am) that runs `stack.fresh-seeded` (wipe + rebuild + seed) followed by the deep local checks (`stack.restart-consistency`, `stack.user-journeys`, `artifact.ipfs-domain-smoke`, `operations.indexer-lag`, `operations.seeded-stack-latency`). Local data is always disposable. Keep it simple: a cron trigger on the verifier defs or a user crontab/systemd timer, not a stack-fingerprint system. Daytime test runs should reuse whatever stack exists. Make sure a failed nightly rebuild is visible in the leaf-check view.
 
@@ -52,6 +52,8 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 
 - Before a sponsorship tank holds real ETH, set the allowed wallet code hashes to the Base Account and the local test wallet, and redeploy the tanks. The contracts now reserve the maximum cost at validation, allow only an approved wallet code hash, let the owner withdraw surplus that is not part of any sponsor balance, and let a statement signup be released or replaced only while the current sponsor's tank is empty. A per-wallet cap is the abuse budget, not a per-person limit. The exact cap still needs a real measurement.
+
+- Resolve sponsored-gas refund attribution before merging. Preserve the earlier funder’s pending refund across successive bundles and verify that unrelated EntryPoint deposit changes cannot be credited as fee refunds.
 
 - Validate sponsored-gas hardening against real v0.6/v0.7 EntryPoint bundles before production: exercise multiple operations sharing a sponsor, execution reverts, unused-gas penalties, and surplus withdrawal while preserving all sponsor balances. Existing real v0.7 coverage exercises a single operation; policy tests use a mock EntryPoint and an allowed stub wallet. Confirm the wallet code-hash policy pins trusted execution for the actual Base Account deployment; a proxy runtime hash alone does not authenticate an upgradeable implementation. Sponsors pay the quoted maximum up front. `settleSponsoredGas` returns the unused fee to that sponsor after the network has finished the bill. Do not refund from the paymaster callback itself.
 

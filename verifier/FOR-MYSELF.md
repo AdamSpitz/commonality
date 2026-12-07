@@ -93,5 +93,3 @@ Commonality has various subsystems:
 
 
 I want to look at what verifier checks we have, how they're structured, how we might improve them, and how we might improve the UI so that it's easier for me to stay on top of what's been run recently, what's stale, etc.
-
-
