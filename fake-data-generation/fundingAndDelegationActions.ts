@@ -492,14 +492,11 @@ class FundingAndDelegationActions {
         throw new Error('Not note owner');
       }
 
-      const owners: `0x${string}`[] = [user.address];
-
       const { hash, delegatedNoteId, remainderNoteId } = await sdkDelegateNote(
         clients,
         { address: this.contracts.delegatableNotes.address!, abi: this.contracts.delegatableNotes.abi },
         {
           noteId: BigInt(noteId),
-          owners,
           delegateTo,
           amount: amountToDelegate
         }
@@ -556,14 +553,11 @@ class FundingAndDelegationActions {
         throw new Error('Note not found');
       }
 
-      const owners: `0x${string}`[] = [note.owner, user.address];
-
       const hash = await sdkRevokeNote(
         clients,
         { address: this.contracts.delegatableNotes.address!, abi: this.contracts.delegatableNotes.abi },
         {
           noteId: BigInt(noteId),
-          owners
         }
       );
 
@@ -611,7 +605,6 @@ class FundingAndDelegationActions {
       const remainderShares = totalShares % BigInt(noteIds.length);
       const purchaseShares = noteIds.map((noteId, index) => ({
         noteId: BigInt(noteId),
-        chain: [user.address] as `0x${string}`[],
         shares: baseShares + (BigInt(index) < remainderShares ? 1n : 0n)
       })).filter(share => share.shares > 0n);
 

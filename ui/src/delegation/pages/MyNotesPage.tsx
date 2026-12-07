@@ -26,7 +26,7 @@ import { useAccount, usePublicClient } from 'wagmi'
 import { decodeEventLog, formatEther, parseEther, type Hex } from 'viem'
 import { DelegatableNotesAbi, RecurringPledgesAbi } from '@commonality/sdk/abis'
 import { getStatement } from '@commonality/sdk/conceptspace'
-import { getNotesByOwner, getNotesByRoot, getDelegationChain, getDonationActivityByRoot, delegateNote, partialTakeback, replaceDelegate, reclaimFunds, getActiveStandingPledgesByUser, cancelStandingPledge, type DonationActivity, type Note, type StandingPledge, type DelegatableNotesContract, type RecurringPledgesContract } from '@commonality/sdk/delegation'
+import { getNotesByOwner, getNotesByRoot, getDonationActivityByRoot, delegateNote, partialTakeback, replaceDelegate, reclaimFunds, getActiveStandingPledgesByUser, cancelStandingPledge, type DonationActivity, type Note, type StandingPledge, type DelegatableNotesContract, type RecurringPledgesContract } from '@commonality/sdk/delegation'
 import { fetchEventsComplete, type Currency, type IpfsCidV1 } from '@commonality/sdk/utils'
 import { AccountAddress, getDomainUrl, useMachinery } from '../../shared'
 import { useWriteClients } from '../../shared'
@@ -637,23 +637,16 @@ export function MyNotesPage({ experience = 'delegation' }: { experience?: 'deleg
     try {
       setActionLoading(true)
       setActionError(null)
-      const chain = await getDelegationChain(machinery, noteScopedKey(note))
-      // SDK expects owners as leaf-first, root-last
-      const owners = chain
-        .sort((a, b) => b.position - a.position)
-        .map(link => link.address as `0x${string}`)
       const amountWei = parseEther(amount)
       if (delegateMode === 'replace') {
         await replaceDelegate(clients, contract, {
           noteId: BigInt(note.id),
-          owners,
           newDelegate: toAddress as `0x${string}`,
-          amount: amountWei,
+          newDelay: 0n,
         })
       } else {
         await delegateNote(clients, contract, {
           noteId: BigInt(note.id),
-          owners,
           delegateTo: toAddress as `0x${string}`,
           amount: amountWei,
         })
@@ -680,13 +673,8 @@ export function MyNotesPage({ experience = 'delegation' }: { experience?: 'deleg
     try {
       setActionLoading(true)
       setActionError(null)
-      const chain = await getDelegationChain(machinery, noteScopedKey(note))
-      const owners = chain
-        .sort((a, b) => b.position - a.position)
-        .map(link => link.address as `0x${string}`)
       await partialTakeback(clients, contract, {
         noteId: BigInt(note.id),
-        owners,
         amount: parsed,
       })
       await loadNotes()

@@ -2,7 +2,8 @@ import type { RawEvent } from '../events-common.js';
 
 export interface NoteCreatedEvent extends RawEvent {
   noteId: bigint;
-  owner: `0x${string}`;
+  donor: `0x${string}`;
+  delegate: `0x${string}`;
   amount: bigint;
   token: `0x${string}`;
   tokenType: number;
@@ -10,23 +11,14 @@ export interface NoteCreatedEvent extends RawEvent {
 }
 
 export interface NoteDelegatedEvent extends RawEvent {
-  parentNoteId: bigint;
-  childNoteId: bigint;
+  noteId: bigint;
   delegate: `0x${string}`;
-  amount: bigint;
 }
 
-export interface NoteSplitSameChainEvent extends RawEvent {
+export interface NoteSplitEvent extends RawEvent {
   fromNoteId: bigint;
   newNoteId: bigint;
   amount: bigint;
-}
-
-export interface ChainSplitEvent extends RawEvent {
-  originalLeafId: bigint;
-  splitLeafId: bigint;
-  remainderLeafId: bigint;
-  splitAmount: bigint;
 }
 
 export interface NoteRevokedEvent extends RawEvent {
@@ -34,23 +26,13 @@ export interface NoteRevokedEvent extends RawEvent {
   revoker: `0x${string}`;
 }
 
-export interface NotePartiallyTakenBackEvent extends RawEvent {
-  noteId: bigint;
-  sliceNoteId: bigint;
-  amount: bigint;
-}
-
-export interface NoteDelegateReplacedEvent extends RawEvent {
-  fromNoteId: bigint;
-  toNoteId: bigint;
-  newDelegate: `0x${string}`;
-  amount: bigint;
-}
-
 export interface FundsReclaimedEvent extends RawEvent {
   noteId: bigint;
-  owner: `0x${string}`;
+  donor: `0x${string}`;
   amount: bigint;
+  token: `0x${string}`;
+  tokenType: number;
+  tokenId: bigint;
 }
 
 export interface NoteConsumedEvent extends RawEvent {

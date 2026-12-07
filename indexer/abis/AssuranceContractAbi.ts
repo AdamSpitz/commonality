@@ -80,6 +80,27 @@ export const AssuranceContractAbi = [
     "type": "error"
   },
   {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "available",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "required",
+        "type": "uint256"
+      }
+    ],
+    "name": "InsufficientRedemptionPot",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidConditionAddress",
+    "type": "error"
+  },
+  {
     "inputs": [],
     "name": "InvalidERC1155Address",
     "type": "error"
@@ -87,11 +108,6 @@ export const AssuranceContractAbi = [
   {
     "inputs": [],
     "name": "InvalidPaymentTokenAddress",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "InvalidPool",
     "type": "error"
   },
   {
@@ -138,6 +154,11 @@ export const AssuranceContractAbi = [
   },
   {
     "inputs": [],
+    "name": "PaymentsAlreadyRecorded",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "PoolClosed",
     "type": "error"
   },
@@ -154,6 +175,11 @@ export const AssuranceContractAbi = [
   {
     "inputs": [],
     "name": "ReentrancyGuardReentrantCall",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "ReimbursementAlreadyStarted",
     "type": "error"
   },
   {
@@ -389,30 +415,11 @@ export const AssuranceContractAbi = [
       {
         "indexed": false,
         "internalType": "uint256",
-        "name": "sharesBurned",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
         "name": "shares",
         "type": "uint256"
       }
     ],
     "name": "PoolForgone",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "version",
-        "type": "uint256"
-      }
-    ],
-    "name": "PoolInitialized",
     "type": "event"
   },
   {
@@ -444,12 +451,6 @@ export const AssuranceContractAbi = [
         "type": "address"
       },
       {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "soldPool",
-        "type": "uint256"
-      },
-      {
         "indexed": false,
         "internalType": "uint256",
         "name": "amount",
@@ -458,7 +459,7 @@ export const AssuranceContractAbi = [
       {
         "indexed": false,
         "internalType": "uint256",
-        "name": "product",
+        "name": "totalReimbursed",
         "type": "uint256"
       }
     ],
@@ -508,7 +509,7 @@ export const AssuranceContractAbi = [
       {
         "indexed": false,
         "internalType": "uint256",
-        "name": "sharesBurned",
+        "name": "shares",
         "type": "uint256"
       },
       {
@@ -562,43 +563,6 @@ export const AssuranceContractAbi = [
         "type": "address"
       },
       {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "poolId",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "credit",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "remainder",
-        "type": "uint256"
-      }
-    ],
-    "name": "PoolSettled",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "holder",
-        "type": "address"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "poolId",
-        "type": "uint256"
-      },
-      {
         "indexed": false,
         "internalType": "address",
         "name": "to",
@@ -629,52 +593,7 @@ export const AssuranceContractAbi = [
   },
   {
     "inputs": [],
-    "name": "MAX_POOL_ID",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
     "name": "MAX_TOTAL",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "name": "P",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "SCALE",
     "outputs": [
       {
         "internalType": "uint256",
@@ -780,6 +699,25 @@ export const AssuranceContractAbi = [
   {
     "inputs": [],
     "name": "donatedSupply",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "holder",
+        "type": "address"
+      }
+    ],
+    "name": "earnedReimbursement",
     "outputs": [
       {
         "internalType": "uint256",
@@ -1042,25 +980,6 @@ export const AssuranceContractAbi = [
     "type": "function"
   },
   {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "name": "owed",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
     "inputs": [],
     "name": "owner",
     "outputs": [
@@ -1081,59 +1000,6 @@ export const AssuranceContractAbi = [
         "internalType": "address",
         "name": "",
         "type": "address"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "name": "pool1Balance",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "name": "positions",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "shares",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "checkpoint",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "remainder",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "credited",
-        "type": "uint256"
       }
     ],
     "stateMutability": "view",
@@ -1207,6 +1073,25 @@ export const AssuranceContractAbi = [
     "inputs": [
       {
         "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "redeemedScoutShares",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
         "name": "holder",
         "type": "address"
       },
@@ -1271,11 +1156,6 @@ export const AssuranceContractAbi = [
       },
       {
         "internalType": "uint256",
-        "name": "poolId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
         "name": "maximum",
         "type": "uint256"
       },
@@ -1297,8 +1177,14 @@ export const AssuranceContractAbi = [
     "type": "function"
   },
   {
-    "inputs": [],
-    "name": "reimbursementAccountingVersion",
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "shares",
+        "type": "uint256"
+      }
+    ],
+    "name": "reimbursementEarnedBy",
     "outputs": [
       {
         "internalType": "uint256",
@@ -1306,7 +1192,7 @@ export const AssuranceContractAbi = [
         "type": "uint256"
       }
     ],
-    "stateMutability": "pure",
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -1329,6 +1215,25 @@ export const AssuranceContractAbi = [
     "type": "function"
   },
   {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "reimburserBalance",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [],
     "name": "releaseExpired",
     "outputs": [],
@@ -1340,6 +1245,25 @@ export const AssuranceContractAbi = [
     "name": "renounceOwnership",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "name": "scoutShares",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -1419,14 +1343,8 @@ export const AssuranceContractAbi = [
     "type": "function"
   },
   {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "name": "totalShares",
+    "inputs": [],
+    "name": "totalReimbursed",
     "outputs": [
       {
         "internalType": "uint256",
@@ -1438,14 +1356,8 @@ export const AssuranceContractAbi = [
     "type": "function"
   },
   {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "name": "totalWithdrawable",
+    "inputs": [],
+    "name": "totalScoutShares",
     "outputs": [
       {
         "internalType": "uint256",
@@ -1485,36 +1397,12 @@ export const AssuranceContractAbi = [
   {
     "inputs": [
       {
-        "internalType": "address",
-        "name": "holder",
-        "type": "address"
-      },
-      {
         "internalType": "uint256",
-        "name": "poolId",
+        "name": "shares",
         "type": "uint256"
       }
     ],
-    "name": "unsold",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "name": "unsoldSupply",
+    "name": "unreimbursedValue",
     "outputs": [
       {
         "internalType": "uint256",
@@ -1528,19 +1416,6 @@ export const AssuranceContractAbi = [
   {
     "inputs": [],
     "name": "withdraw",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "poolId",
-        "type": "uint256"
-      }
-    ],
-    "name": "withdrawPool",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -1574,30 +1449,6 @@ export const AssuranceContractAbi = [
     "inputs": [
       {
         "internalType": "address",
-        "name": "",
-        "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "name": "withdrawable",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
         "name": "holder",
         "type": "address"
       }
@@ -1612,131 +1463,5 @@ export const AssuranceContractAbi = [
     ],
     "stateMutability": "view",
     "type": "function"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "owner",
-        "type": "address"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "spender",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "value",
-        "type": "uint256"
-      }
-    ],
-    "name": "Approval",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "generation",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "reimbursementPerShare",
-        "type": "uint256"
-      }
-    ],
-    "name": "ClaimGenerationRetired",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "contributor",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
-      }
-    ],
-    "name": "ReimbursementForgone",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "contributor",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
-      }
-    ],
-    "name": "ReimbursementWithdrawn",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "donor",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
-      }
-    ],
-    "name": "RetroactiveDonationReceived",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "from",
-        "type": "address"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "to",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "value",
-        "type": "uint256"
-      }
-    ],
-    "name": "Transfer",
-    "type": "event"
   }
 ] as const;

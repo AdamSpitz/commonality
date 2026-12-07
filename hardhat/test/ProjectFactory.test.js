@@ -173,7 +173,7 @@ describe('ProjectFactory', function () {
 
     expect(await paymentToken.balanceOf(scout.address)).to.equal(5n);
     expect(await paymentToken.balanceOf(donor.address)).to.equal(7n);
-    await expect(assurance.connect(scout).reimburse(scout.address, 1, 1n, true)).to.be.revertedWithCustomError(assurance, 'PoolClosed');
+    await expect(assurance.connect(scout).reimburse(scout.address, 1n, true)).to.be.revertedWithCustomError(assurance, 'PoolClosed');
     expect(await assurance.futureReimbursementClaims(scout.address)).to.equal(0n);
   });
 

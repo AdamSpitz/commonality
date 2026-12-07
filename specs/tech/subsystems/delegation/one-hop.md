@@ -1,15 +1,17 @@
 # One-hop delegation
 
-Accepted in [ADR 0016](/specs/decisions/0016-one-hop-delegation.md).
+Accepted in [ADR 0016](/specs/decisions/0016-one-hop-delegation.md), amended by [ADR 0031](/specs/decisions/0031-notes-store-donor-and-delegate.md).
 
-A note is the donor alone, or the donor plus one delegate. The donor appoints that delegate with `delegate`. The delegate can spend the note on a project, or revoke to hand the whole note back. The delegate cannot add another address.
+A note stores `donor` and `delegate`. Zero `delegate` means the donor directs the note. There is no chain hash and no owners array on calls.
 
-The donor replaces the delegate with `replaceDelegate`. The donor sends that transaction. A partial replacement mints a new note for the named amount, chain `[donor, newDelegate]`, and leaves the remainder on the original note with the current delegate. A full replacement retires the original note and mints the new one. The original note's chain is not rewritten.
+The donor appoints a delegate with `delegate(noteId, delegateTo, amount)`. A partial amount is allowed only on a cash note. It returns one id: the original note when the whole balance moves, or a new note for the split amount. The delegate can spend the note or `revoke` to hand it back. The delegate cannot add another address.
 
-`replaceDelegate` requires a chain of exactly two addresses. A longer chain cannot be spent, refunded, reimbursed, or extended until a revoke shortens it. Revoke still pulls any length straight back to the caller, or, when the leaf revokes, back to that leaf's parent. There is no migration of old chains.
+The donor replaces the delegate with `replaceDelegate(noteId, newDelegate, newDelay)`. The note id does not change. There is no partial replacement. To give part of a cash note to a new delegate, `delegate` that part first.
 
-A recurring pledge still mints `[donor, delegate]` for each period. The delegate on that note cannot extend it. Replacing the delegate on a minted note is `replaceDelegate` for that note. Changing the pledge's standing delegate changes later mints only.
+`revoke(noteId)` may be called by the donor or the delegate. `revokeMany(noteIds)` takes ids only.
 
-Purchases, refunds, and reimbursements keep copying the chain they already copy. A copied one-hop chain stays with that delegate. A copied longer chain is frozen under the same spend rule.
+A recurring pledge still mints a note with that period's donor and delegate. Replacing the delegate on a minted note does not change later mints.
 
-Not in this rule: an off-chain UI where the current delegate names a proposed successor for the donor to sign. The waiting period, delegation copy, beneficiary checks, and partial takeback stay in their own items. Revocation of receipts and refunds is [revocation.md](./revocation.md).
+Purchases, refunds, and reimbursements copy the receipt's donor and delegate onto the cash note they mint. They do not copy a longer chain, because there is none.
+
+Not in this rule: an off-chain UI where the current delegate names a proposed successor for the donor to sign. The waiting period, spend classification, and partial takeback stay in their own items. Revocation of receipts and refunds is [revocation.md](./revocation.md).

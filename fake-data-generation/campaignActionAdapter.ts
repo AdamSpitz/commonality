@@ -347,7 +347,7 @@ export function createLiveCampaignActionWriter(input: {
     async 'delegate-note'(action, clients) {
       const binding = requireBound(input.bindings.notes[action.noteId!], `note ${action.noteId}`);
       const { hash, delegatedNoteId } = await delegateNote(clients, notesContract, {
-        noteId: BigInt(binding.noteId), owners: [clients.account],
+        noteId: BigInt(binding.noteId),
         delegateTo: requireBound(input.bindings.users[action.delegateUserId!], `delegate ${action.delegateUserId}`),
         amount: noteAmount(action),
       });
@@ -355,10 +355,8 @@ export function createLiveCampaignActionWriter(input: {
     },
     async 'revoke-delegation'(action, clients) {
       const binding = requireBound(input.bindings.notes[action.noteId!], `note ${action.noteId}`);
-      const delegated = input.plan.actions.find((item) => item.type === 'delegate-note' && item.noteId === action.noteId);
       const hash = await revokeNote(clients, notesContract, {
         noteId: BigInt(binding.noteId),
-        owners: [requireBound(input.bindings.users[delegated?.delegateUserId ?? ''], `delegate for ${action.noteId}`), clients.account],
       });
       return { hash, note: binding };
     },
@@ -399,8 +397,6 @@ export function createLiveCampaignActionWriter(input: {
     },
     async 'spend-delegated-note'(action, clients) {
       const binding = requireBound(input.bindings.notes[action.noteId!], `note ${action.noteId}`);
-      const deposit = input.plan.actions.find((item) => item.type === 'deposit-note' && item.noteId === action.noteId);
-      const owner = requireBound(input.bindings.users[deposit?.actorUserId ?? ''], `note owner ${action.noteId}`);
       const assurance = projectAddress(action.projectId);
       let token = projectTokens.get(action.projectId!);
       if (!token) {
@@ -411,7 +407,7 @@ export function createLiveCampaignActionWriter(input: {
       }
       const count = BigInt(action.funding?.tokenCount ?? 1);
       const hash = await purchaseFromPrimaryMarketWithNotes(clients, notesContract, {
-        purchaseShares: [{ noteId: BigInt(binding.noteId), chain: [clients.account, owner], shares: count }],
+        purchaseShares: [{ noteId: BigInt(binding.noteId), shares: count }],
         primaryMarket: assurance,
         erc1155Contract: token,
         tokenId: BigInt(action.funding?.tokenId ?? 3),

@@ -729,10 +729,8 @@ async function readUnindexedProjectLogs(
 const DELEGATION_EVENT_NAMES = [
   'NoteCreated',
   'NoteDelegated',
-  'ChainSplit',
-  'NoteSplitSameChain',
+  'NoteSplit',
   'NoteRevoked',
-  'NotePartiallyTakenBack',
   'FundsReclaimed',
   'NoteConsumed',
   'ERC1155Purchased',

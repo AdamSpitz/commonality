@@ -2,7 +2,7 @@
  * User actions for Delegation subsystem
  */
 
-import { type Address, type Hash, type Abi, parseEventLogs, zeroHash } from 'viem';
+import { type Address, type Hash, type Abi, parseEventLogs } from 'viem';
 import { type WriteClients } from '../../utils/ethereum.js';
 import { DelegatableNotesAbi } from '../../abis.js';
 import { approveERC20Spend } from '../../utils/erc20.js';
@@ -18,7 +18,6 @@ export interface DelegatableNotesContract {
 
 export interface PurchaseShare {
   noteId: bigint;
-  chain: Address[];
   shares: bigint;
 }
 
@@ -151,27 +150,15 @@ async function readDelegationResult(
   noteId: bigint,
 ): Promise<{ hash: Hash; delegatedNoteId: bigint; remainderNoteId: bigint }> {
   const receipt = await clients.publicClient.waitForTransactionReceipt({ hash });
-  let delegatedNoteId = noteId;
-  let remainderNoteId = 0n;
-  const chainSplitLogs = parseEventLogs({
+  const splits = parseEventLogs({
     abi: DelegatableNotesAbi,
-    eventName: 'ChainSplit',
+    eventName: 'NoteSplit',
     logs: receipt.logs,
   });
-  if (chainSplitLogs.length > 0) {
-    delegatedNoteId = chainSplitLogs[0].args.splitLeafId;
-    remainderNoteId = chainSplitLogs[0].args.remainderLeafId;
-  } else {
-    const noteDelegatedLogs = parseEventLogs({
-      abi: DelegatableNotesAbi,
-      eventName: 'NoteDelegated',
-      logs: receipt.logs,
-    });
-    if (noteDelegatedLogs.length > 0) {
-      delegatedNoteId = noteDelegatedLogs[0].args.childNoteId;
-    }
+  if (splits.length > 0) {
+    return { hash, delegatedNoteId: splits[0].args.newNoteId, remainderNoteId: noteId };
   }
-  return { hash, delegatedNoteId, remainderNoteId };
+  return { hash, delegatedNoteId: noteId, remainderNoteId: 0n };
 }
 
 export async function delegateWithDelay(
@@ -179,7 +166,6 @@ export async function delegateWithDelay(
   delegatableNotesContract: DelegatableNotesContract,
   params: {
     noteId: bigint;
-    owners: Address[];
     delegateTo: Address;
     amount: bigint;
     delay: bigint;
@@ -189,7 +175,7 @@ export async function delegateWithDelay(
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'delegateWithDelay',
-    args: [params.noteId, params.owners, params.delegateTo, params.amount, params.delay],
+    args: [params.noteId, params.delegateTo, params.amount, params.delay],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -201,7 +187,6 @@ export async function delegateNote(
   delegatableNotesContract: DelegatableNotesContract,
   params: {
     noteId: bigint;
-    owners: Address[]; // Delegation chain (leaf first, root last)
     delegateTo: Address;
     amount: bigint;
   }
@@ -210,61 +195,33 @@ export async function delegateNote(
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'delegate',
-    args: [params.noteId, params.owners, params.delegateTo, params.amount],
+    args: [params.noteId, params.delegateTo, params.amount],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
   return readDelegationResult(clients, hash, params.noteId);
 }
 
-/**
- * Root replaces the current delegate. The new delegate receives a new note.
- * A full replacement retires `noteId`. A partial replacement leaves the
- * remainder on `noteId`, still delegated to the previous leaf.
- */
+/** The donor hands the whole note to a different delegate. The note id does not change. */
 export async function replaceDelegate(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
   params: {
     noteId: bigint;
-    owners: Address[];
     newDelegate: Address;
-    amount: bigint;
+    newDelay: bigint;
   }
-): Promise<{ hash: Hash; replacedNoteId: bigint; remainderNoteId: bigint }> {
+): Promise<{ hash: Hash; replacedNoteId: bigint }> {
   const hash = await clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'replaceDelegate',
-    args: [params.noteId, params.owners, params.newDelegate, params.amount],
+    args: [params.noteId, params.newDelegate, params.newDelay],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
-
-  const receipt = await clients.publicClient.waitForTransactionReceipt({ hash });
-  const replacedLogs = parseEventLogs({
-    abi: DelegatableNotesAbi,
-    eventName: 'NoteDelegateReplaced',
-    logs: receipt.logs,
-  });
-  const replaced = replacedLogs[0];
-  const replacedNoteId = replaced?.args.toNoteId ?? params.noteId;
-  // The event amount is the amount moved, which always equals params.amount.
-  // A partial replacement leaves the old note in place.
-  const chainHash = await clients.publicClient.readContract({
-    address: delegatableNotesContract.address,
-    abi: [{
-      type: 'function',
-      name: 'notes',
-      stateMutability: 'view',
-      inputs: [{ name: 'noteId', type: 'uint256' }],
-      outputs: [{ name: 'chainHash', type: 'bytes32' }],
-    }],
-    functionName: 'notes',
-    args: [params.noteId],
-  } as never) as `0x${string}`;
-  const retired = chainHash === zeroHash;
-  return { hash, replacedNoteId, remainderNoteId: retired ? 0n : params.noteId };
+  await clients.publicClient.waitForTransactionReceipt({ hash });
+  return { hash, replacedNoteId: params.noteId };
 }
 
 /**
@@ -277,7 +234,6 @@ export async function partialTakeback(
   delegatableNotesContract: DelegatableNotesContract,
   params: {
     noteId: bigint;
-    owners: Address[];
     amount: bigint;
   }
 ): Promise<{ hash: Hash; sliceNoteId: bigint }> {
@@ -285,7 +241,7 @@ export async function partialTakeback(
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'partialTakeback',
-    args: [params.noteId, params.owners, params.amount],
+    args: [params.noteId, params.amount],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -296,18 +252,18 @@ export async function partialTakeback(
   }
   const logs = parseEventLogs({
     abi: DelegatableNotesAbi,
-    eventName: 'NotePartiallyTakenBack',
+    eventName: 'NoteSplit',
     logs: receipt.logs,
   });
   const takenBack = logs.find(log =>
     log.address.toLowerCase() === delegatableNotesContract.address.toLowerCase()
-    && log.args.noteId === params.noteId
+    && log.args.fromNoteId === params.noteId
     && log.args.amount === params.amount,
   );
   if (!takenBack) {
-    throw new Error(`Failed to find matching NotePartiallyTakenBack event in transaction logs: ${hash}`);
+    throw new Error(`Failed to find matching NoteSplit event in transaction logs: ${hash}`);
   }
-  return { hash, sliceNoteId: takenBack.args.sliceNoteId };
+  return { hash, sliceNoteId: takenBack.args.newNoteId };
 }
 
 /**
@@ -319,14 +275,13 @@ export async function revokeNote(
   delegatableNotesContract: DelegatableNotesContract,
   params: {
     noteId: bigint;
-    owners: Address[]; // Current delegation chain (leaf first, root last)
   }
 ): Promise<Hash> {
   const hash = await clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'revoke',
-    args: [params.noteId, params.owners],
+    args: [params.noteId],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -340,14 +295,14 @@ export async function revokeMany(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
   params: {
-    notes: { noteId: bigint; owners: Address[] }[];
+    noteIds: bigint[];
   }
 ): Promise<Hash> {
   const hash = await clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'revokeMany',
-    args: [params.notes.map((note) => note.noteId), params.notes.map((note) => note.owners)],
+    args: [params.noteIds],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -483,7 +438,6 @@ export async function refundNote(
   delegatableNotesContract: DelegatableNotesContract,
   params: {
     noteId: bigint;
-    chain: Address[]; // Delegation chain (leaf first, root last)
     primaryMarket: Address;
   }
 ): Promise<{ hash: Hash; noteId: bigint }> {
@@ -491,7 +445,7 @@ export async function refundNote(
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'refundIntoNote',
-    args: [params.noteId, params.chain, params.primaryMarket],
+    args: [params.noteId, params.primaryMarket],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -505,7 +459,6 @@ export async function claimNoteReimbursement(
   delegatableNotesContract: DelegatableNotesContract,
   params: {
     noteId: bigint;
-    chain: Address[];
     primaryMarket: Address;
   }
 ): Promise<{ hash: Hash; noteId: bigint }> {
@@ -513,7 +466,7 @@ export async function claimNoteReimbursement(
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'claimReimbursementIntoNote',
-    args: [params.noteId, params.chain, params.primaryMarket],
+    args: [params.noteId, params.primaryMarket],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -523,9 +476,9 @@ export async function claimNoteReimbursement(
 
 /** Recover remaining principal of a scout receipt note after successful pot release. */
 export async function redeemPoolIntoNote(clients: WriteClients, contract: DelegatableNotesContract,
-  params: { noteId: bigint; chain: Address[]; primaryMarket: Address }): Promise<{ hash: Hash; noteId: bigint }> {
+  params: { noteId: bigint; primaryMarket: Address }): Promise<{ hash: Hash; noteId: bigint }> {
   const hash = await clients.walletClient.writeContract({ address: contract.address, abi: contract.abi,
-    functionName: 'redeemPoolIntoNote', args: [params.noteId, params.chain, params.primaryMarket],
+    functionName: 'redeemPoolIntoNote', args: [params.noteId, params.primaryMarket],
     chain: clients.walletClient.chain, account: clients.walletClient.account! });
   return extractCreatedNoteId(clients, hash);
 }
@@ -533,13 +486,13 @@ export async function redeemPoolIntoNote(clients: WriteClients, contract: Delega
 export async function setUnsuspiciousDelay(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; owners: Address[]; delay: bigint },
+  params: { noteId: bigint; delay: bigint },
 ): Promise<Hash> {
   return clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'setUnsuspiciousDelay',
-    args: [params.noteId, params.owners, params.delay],
+    args: [params.noteId, params.delay],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -548,13 +501,13 @@ export async function setUnsuspiciousDelay(
 export async function setFineListed(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; owners: Address[]; beneficiaryId: `0x${string}`; allowed: boolean },
+  params: { noteId: bigint; beneficiaryId: `0x${string}`; allowed: boolean },
 ): Promise<Hash> {
   return clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'setFineListed',
-    args: [params.noteId, params.owners, params.beneficiaryId, params.allowed],
+    args: [params.noteId, params.beneficiaryId, params.allowed],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -563,13 +516,13 @@ export async function setFineListed(
 export async function setSpendDelay(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; owners: Address[]; delay: bigint },
+  params: { noteId: bigint; delay: bigint },
 ): Promise<Hash> {
   return clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'setSpendDelay',
-    args: [params.noteId, params.owners, params.delay],
+    args: [params.noteId, params.delay],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -578,13 +531,13 @@ export async function setSpendDelay(
 export async function setStrictMode(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; owners: Address[]; enabled: boolean },
+  params: { noteId: bigint; enabled: boolean },
 ): Promise<Hash> {
   return clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'setStrictMode',
-    args: [params.noteId, params.owners, params.enabled],
+    args: [params.noteId, params.enabled],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -593,13 +546,13 @@ export async function setStrictMode(
 export async function setSpendFlagger(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; owners: Address[]; flagger: Address; allowed: boolean },
+  params: { noteId: bigint; flagger: Address; allowed: boolean },
 ): Promise<Hash> {
   return clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'setSpendFlagger',
-    args: [params.noteId, params.owners, params.flagger, params.allowed],
+    args: [params.noteId, params.flagger, params.allowed],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -608,13 +561,13 @@ export async function setSpendFlagger(
 export async function approveScheduledSpend(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; owners: Address[] },
+  params: { noteId: bigint },
 ): Promise<Hash> {
   return clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'approveScheduledSpend',
-    args: [params.noteId, params.owners],
+    args: [params.noteId],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });
@@ -623,13 +576,13 @@ export async function approveScheduledSpend(
 export async function cancelScheduledSpend(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; owners: Address[] },
+  params: { noteId: bigint },
 ): Promise<Hash> {
   return clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'cancelScheduledSpend',
-    args: [params.noteId, params.owners],
+    args: [params.noteId],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });

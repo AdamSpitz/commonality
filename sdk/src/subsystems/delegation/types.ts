@@ -2,16 +2,14 @@
 import type { Currency } from '../../utils/currency.js';
 
 /**
- * A delegatable note — a token of value that can be delegated through
- * a chain of addresses before being spent on a project purchase.
+ * A delegatable note. The donor deposited the funds. `delegate` is zero when
+ * the donor still directs the note; otherwise the delegate does.
  */
 export interface Note {
   /** Unique numeric ID assigned by the DelegatableNotes contract. */
   id: string;
   /** Address of the DelegatableNotes contract version that assigned this ID. */
   contractAddress: string;
-  /** Keccak256 hash of the delegation chain, used for on-chain verification. */
-  chainHash: string;
   /** Current value of the note (in wei for ETH). */
   amount: string;
   /** Token contract address (zero address for native ETH). */
@@ -20,9 +18,13 @@ export interface Note {
   tokenType: number;
   /** Token ID (only meaningful for ERC-1155 notes). */
   tokenId: string;
-  /** Current leaf owner — the address with spending authority. */
+  /** Address that deposited the funds. */
+  donor: string;
+  /** Address directing the note, or the zero address when undelegated. */
+  delegate: string;
+  /** Who may spend the note: the delegate if set, otherwise the donor. */
   owner: string;
-  /** Root depositor — the address that originally deposited funds. */
+  /** Alias of `donor`, kept for callers that still say root owner. */
   rootOwner: string;
   /** Whether the note is still active (not consumed, reclaimed, or revoked). */
   active: boolean;
@@ -32,7 +34,7 @@ export interface Note {
   createdAt: string;
   /** Block number when the note was created. */
   createdAtBlock: string;
-  /** Log index of the note's birth event (NoteCreated or ChainSplit). */
+  /** Log index of the note's NoteCreated event. */
   createdAtLogIndex?: number;
   /** Block timestamp of the most recent event affecting this note. */
   updatedAt: string;
@@ -76,10 +78,7 @@ export interface NoteIntentAggregate {
 }
 
 /**
- * One link in a note's delegation chain.
- *
- * The chain is ordered root-first: position 0 is the original depositor,
- * and the highest position is the current leaf (spending authority).
+ * One hop of a note: position 0 is the donor, position 1 is the delegate when set.
  */
 export interface DelegationChainLink {
   /** Ethereum address at this position in the chain. */

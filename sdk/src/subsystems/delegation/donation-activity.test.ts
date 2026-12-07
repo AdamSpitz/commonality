@@ -14,6 +14,7 @@ const RECEIPTS = '0x4444444444444444444444444444444444444444' as const;
 const PROJECT = '0x5555555555555555555555555555555555555555';
 const TX = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' as const;
 const TOKEN = '0x6666666666666666666666666666666666666666' as const;
+const ZERO = '0x0000000000000000000000000000000000000000' as const;
 
 const raw = (blockNumber: bigint, logIndex: number) => ({
   contractAddress: NOTES,
@@ -37,10 +38,10 @@ const project: Project = {
 
 function purchaseEvents(): DelegationEvent[] {
   return [
-    { type: 'noteCreated', event: { ...raw(1n, 0), noteId: 1n, owner: ROOT, amount: 250n, token: TOKEN, tokenType: 0, tokenId: 0n } },
-    { type: 'noteDelegated', event: { ...raw(2n, 0), parentNoteId: 1n, childNoteId: 1n, delegate: DELEGATE, amount: 250n } },
+    { type: 'noteCreated', event: { ...raw(1n, 0), noteId: 1n, donor: ROOT, delegate: ZERO, amount: 250n, token: TOKEN, tokenType: 0, tokenId: 0n } },
+    { type: 'noteDelegated', event: { ...raw(2n, 0), noteId: 1n, delegate: DELEGATE } },
     { type: 'noteConsumed', event: { ...raw(3n, 0), noteId: 1n, amountConsumed: 250n, remainingAmount: 0n, deleted: true } },
-    { type: 'noteCreated', event: { ...raw(3n, 1), noteId: 2n, owner: DELEGATE, amount: 1n, token: RECEIPTS, tokenType: 1, tokenId: 7n } },
+    { type: 'noteCreated', event: { ...raw(3n, 1), noteId: 2n, donor: ROOT, delegate: DELEGATE, amount: 1n, token: RECEIPTS, tokenType: 1, tokenId: 7n } },
     { type: 'erc1155Purchased', event: { ...raw(3n, 2), buyer: DELEGATE, erc1155Contract: RECEIPTS, tokenIds: [7n], counts: [1n], totalCost: 250n, inputNoteIds: [1n], outputNoteIds: [2n] } },
   ];
 }

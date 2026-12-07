@@ -152,9 +152,9 @@ describe("Prospective content funding", function () {
 
     const success = await fixture();
     await buy(success, 10n);
-    expect(await success.round.unsold(success.alice.address, 0)).to.equal(10n);
+    expect(await success.round.scoutShares(success.alice.address)).to.equal(10n);
     await success.receipt.connect(success.alice).burn(success.alice.address, tokenId, 4);
-    expect(await success.round.unsold(success.alice.address, 0)).to.equal(10n);
+    expect(await success.round.scoutShares(success.alice.address)).to.equal(10n);
     const materialized = await materialize(success);
     await materialized.connect(success.creator).addContent("post-b");
     const id = ethers.toBigInt(ethers.id(`${canonicalChannel}:post-b`));

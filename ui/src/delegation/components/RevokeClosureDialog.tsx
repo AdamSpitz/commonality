@@ -90,7 +90,7 @@ export function RevokeClosureDialog({
           onClose()
           return
         }
-        await revokeMany(clients, contract, { notes: batch.map((note) => ({ noteId: note.noteId, owners: note.owners })) })
+        await revokeMany(clients, contract, { noteIds: batch.map((note) => note.noteId) })
         confirmed = new Set([...confirmed, ...batch.map((note) => note.id)])
       }
       const latest = await loadRevocableClosure(logSource, contract.address, originNoteId)

@@ -62,13 +62,12 @@ describe("DelegatableNotes waiting period", function () {
     await paymentToken.connect(alice).approve(await notes.getAddress(), amount);
     const noteId = await notes.connect(alice).deposit.staticCall(await paymentToken.getAddress(), 0, 0, amount);
     await notes.connect(alice).deposit(await paymentToken.getAddress(), 0, 0, amount);
-    await notes.connect(alice).delegateWithDelay(noteId, [alice.address], bob.address, amount, delay);
+    await notes.connect(alice).delegateWithDelay(noteId, bob.address, amount, delay);
     return noteId;
   }
 
   const marketArgs = (noteId = 1) => [
     noteId,
-    [bob.address, alice.address],
     assuranceContract.target,
     erc1155Token.target,
     1,
@@ -79,18 +78,17 @@ describe("DelegatableNotes waiting period", function () {
     const immediate = await delegateAmount(ethers.parseEther("0.1"), 0);
     await notes.connect(bob).scheduleSpend(
       immediate,
-      [bob.address, alice.address],
       assuranceContract.target,
       erc1155Token.target,
       1,
       1
     );
-    expect((await notes.notes(immediate)).chainHash).to.equal(ethers.ZeroHash);
+    expect((await notes.notes(immediate)).donor).to.equal(ethers.ZeroAddress);
 
     const delayed = await delegateAmount(ethers.parseEther("0.1"), 3600);
     await expect(
       notes.connect(bob).purchaseFromPrimaryMarket(
-        [{ noteId: delayed, chain: [bob.address, alice.address], shares: 1 }],
+        [{ noteId: delayed, shares: 1 }],
         assuranceContract.target,
         erc1155Token.target,
         1,
@@ -101,60 +99,58 @@ describe("DelegatableNotes waiting period", function () {
 
   it("lets anyone complete a scheduled spend after the delay, and the donor approve it early", async function () {
     const noteId = await delegateAmount(ethers.parseEther("0.2"), 3600);
-    await notes.connect(bob).splitNote(noteId, [bob.address, alice.address], ethers.parseEther("0.1"));
+    await notes.connect(bob).splitNote(noteId, ethers.parseEther("0.1"));
     const splitId = noteId + 1n;
     await notes.connect(bob).scheduleSpend(
       splitId,
-      [bob.address, alice.address],
       assuranceContract.target,
       erc1155Token.target,
       1,
       1
     );
 
-    await expect(notes.connect(carol).executeScheduledSpend(splitId, [bob.address, alice.address]))
+    await expect(notes.connect(carol).executeScheduledSpend(splitId))
       .to.be.revertedWithCustomError(notes, "SpendNotDue");
-    await expect(notes.connect(bob).splitNote(splitId, [bob.address, alice.address], 1))
+    await expect(notes.connect(bob).splitNote(splitId, 1))
       .to.be.revertedWithCustomError(notes, "SpendAlreadyScheduled");
 
-    await notes.connect(alice).approveScheduledSpend(splitId, [bob.address, alice.address]);
+    await notes.connect(alice).approveScheduledSpend(splitId);
     expect((await notes.pendingSpends(splitId)).exists).to.equal(false);
 
     await notes.connect(bob).scheduleSpend(
       noteId,
-      [bob.address, alice.address],
       assuranceContract.target,
       erc1155Token.target,
       1,
       1
     );
     await time.increase(3600);
-    await notes.connect(carol).executeScheduledSpend(noteId, [bob.address, alice.address]);
+    await notes.connect(carol).executeScheduledSpend(noteId);
     expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
   });
 
   it("pauses only in strict mode and only the donor can move a paused spend", async function () {
     const noteId = await delegateAmount(ethers.parseEther("0.1"), 3600);
-    await notes.connect(alice).setSpendFlagger(noteId, [bob.address, alice.address], carol.address, true);
+    await notes.connect(alice).setSpendFlagger(noteId, carol.address, true);
     await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
 
-    await notes.connect(carol).flagScheduledSpend(noteId, [bob.address, alice.address]);
+    await notes.connect(carol).flagScheduledSpend(noteId);
     expect((await notes.pendingSpends(noteId)).paused).to.equal(false);
 
-    await notes.connect(alice).setStrictMode(noteId, [bob.address, alice.address], true);
+    await notes.connect(alice).setStrictMode(noteId, true);
     expect((await notes.pendingSpends(noteId)).paused).to.equal(false);
-    await notes.connect(carol).flagScheduledSpend(noteId, [bob.address, alice.address]);
+    await notes.connect(carol).flagScheduledSpend(noteId);
     expect((await notes.pendingSpends(noteId)).paused).to.equal(true);
 
     await time.increase(3600);
-    await expect(notes.connect(carol).executeScheduledSpend(noteId, [bob.address, alice.address]))
+    await expect(notes.connect(carol).executeScheduledSpend(noteId))
       .to.be.revertedWithCustomError(notes, "SpendPaused");
-    await expect(notes.connect(bob).cancelScheduledSpend(noteId, [bob.address, alice.address]))
+    await expect(notes.connect(bob).cancelScheduledSpend(noteId))
       .to.be.revertedWithCustomError(notes, "SpendPaused");
 
-    await notes.connect(alice).setStrictMode(noteId, [bob.address, alice.address], false);
+    await notes.connect(alice).setStrictMode(noteId, false);
     expect((await notes.pendingSpends(noteId)).paused).to.equal(true);
-    await notes.connect(alice).cancelScheduledSpend(noteId, [bob.address, alice.address]);
+    await notes.connect(alice).cancelScheduledSpend(noteId);
     expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
   });
 
@@ -162,7 +158,7 @@ describe("DelegatableNotes waiting period", function () {
     const noteId = await delegateAmount(ethers.parseEther("0.1"), 60);
     await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
     const nonce = (await notes.pendingSpends(noteId)).nonce;
-    await expect(notes.connect(alice).revoke(noteId, [bob.address, alice.address]))
+    await expect(notes.connect(alice).revoke(noteId))
       .to.emit(notes, "SpendScheduleCleared")
       .withArgs(noteId, nonce);
     expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
@@ -171,12 +167,7 @@ describe("DelegatableNotes waiting period", function () {
   it("clears a pending spend when the donor replaces the delegate", async function () {
     const noteId = await delegateAmount(ethers.parseEther("0.1"), 60);
     await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
-    await notes.connect(alice).replaceDelegate(
-      noteId,
-      [bob.address, alice.address],
-      carol.address,
-      ethers.parseEther("0.1")
-    );
+    await notes.connect(alice).replaceDelegate(noteId, carol.address, 60);
     expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
   });
 
@@ -191,29 +182,29 @@ describe("DelegatableNotes waiting period", function () {
     const noteId = await delegateAmount(ethers.parseEther("0.1"), 1000);
     await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
     const deadline = (await notes.pendingSpends(noteId)).deadline;
-    await notes.connect(alice).setSpendDelay(noteId, [bob.address, alice.address], 10);
+    await notes.connect(alice).setSpendDelay(noteId, 10);
     expect((await notes.pendingSpends(noteId)).deadline).to.equal(deadline);
     expect((await notes.spendPolicies(noteId)).delay).to.equal(10);
     await time.increase(20);
-    await expect(notes.connect(bob).executeScheduledSpend(noteId, [bob.address, alice.address]))
+    await expect(notes.connect(bob).executeScheduledSpend(noteId))
       .to.be.revertedWithCustomError(notes, "SpendNotDue");
-    await notes.connect(alice).setUnsuspiciousDelay(noteId, [bob.address, alice.address], 5);
+    await notes.connect(alice).setUnsuspiciousDelay(noteId, 5);
     expect((await notes.pendingSpends(noteId)).deadline).to.equal(deadline);
     await time.increaseTo(deadline);
-    await notes.connect(bob).executeScheduledSpend(noteId, [bob.address, alice.address]);
+    await notes.connect(bob).executeScheduledSpend(noteId);
     expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
   });
 
   it("does not apply the delay when the donor spends the note herself", async function () {
     const noteId = await delegateAmount(ethers.parseEther("0.1"), 3600);
-    await notes.connect(alice).revoke(noteId, [bob.address, alice.address]);
+    await notes.connect(alice).revoke(noteId);
     await notes.connect(alice).purchaseFromPrimaryMarket(
-      [{ noteId, chain: [alice.address], shares: 1 }],
+      [{ noteId, shares: 1 }],
       assuranceContract.target,
       erc1155Token.target,
       1,
       1
     );
-    expect((await notes.notes(noteId)).chainHash).to.equal(ethers.ZeroHash);
+    expect((await notes.notes(noteId)).donor).to.equal(ethers.ZeroAddress);
   });
 });

@@ -24,7 +24,7 @@ describe("DelegatableNotes - Core Functionality", function () {
 
       await expect(notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount }))
         .to.emit(notes, "NoteCreated")
-        .withArgs(1, alice.address, amount, ethers.ZeroAddress, 0, 0);
+        .withArgs(1, alice.address, ethers.ZeroAddress, amount, ethers.ZeroAddress, 0, 0);
 
       const note = await notes.notes(1);
       expect(note.amount).to.equal(amount);
@@ -47,12 +47,11 @@ describe("DelegatableNotes - Core Functionality", function () {
     it("Should not allow reclaiming delegated note", async function () {
       const amount = ethers.parseEther("1.0");
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
 
-      // After delegation, the note is now owned by bob, so alice can't reclaim it
-      await expect(
-        notes.connect(alice).reclaimFunds(1)
-      ).to.be.revertedWithCustomError(notes, "NotRootNoteOrNotOwner");
+      // Alice must revoke before withdrawing; bob can never withdraw.
+      await expect(notes.connect(alice).reclaimFunds(1)).to.be.revertedWithCustomError(notes, "NoteIsDelegated");
+      await expect(notes.connect(bob).reclaimFunds(1)).to.be.revertedWithCustomError(notes, "NotDonor");
     });
   });
 
@@ -61,67 +60,45 @@ describe("DelegatableNotes - Core Functionality", function () {
       const amount = ethers.parseEther("1.0");
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
 
-      await expect(notes.connect(alice).delegate(1, [alice.address], bob.address, amount))
+      await expect(notes.connect(alice).delegate(1, bob.address, amount))
         .to.emit(notes, "NoteDelegated");
 
-      // Note 1 should still exist but with updated chainHash
       const note1 = await notes.notes(1);
       expect(note1.amount).to.equal(amount);
+      expect(note1.donor).to.equal(alice.address);
+      expect(note1.delegate).to.equal(bob.address);
+      expect(await notes.controllerOf(1)).to.equal(bob.address);
     });
 
     it("Should reject a second delegation hop", async function () {
       const amount = ethers.parseEther("1.0");
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
 
       await expect(
-        notes.connect(bob).delegate(1, [bob.address, alice.address], charlie.address, amount)
-      ).to.be.revertedWithCustomError(notes, "DelegationHopLimit");
+        notes.connect(bob).delegate(1, charlie.address, amount)
+      ).to.be.revertedWithCustomError(notes, "NotDonor");
+      await expect(
+        notes.connect(alice).delegate(1, charlie.address, amount)
+      ).to.be.revertedWithCustomError(notes, "NoteIsDelegated");
     });
 
-    function chainHash(rootFirst) {
-      let hash = ethers.ZeroHash;
-      for (const account of rootFirst) {
-        hash = ethers.keccak256(ethers.solidityPacked(["address", "bytes32"], [account, hash]));
-      }
-      return hash;
-    }
-
-    it("Should replace a delegate by minting a new note", async function () {
+    it("Should replace a delegate on the same note", async function () {
       const amount = ethers.parseEther("1.0");
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
 
-      const bobNote = await notes.notes(1);
-      await expect(notes.connect(alice).replaceDelegate(1, [bob.address, alice.address], charlie.address, amount))
-        .to.emit(notes, "NoteDelegateReplaced")
-        .withArgs(1, 2, charlie.address, amount);
+      await expect(notes.connect(alice).replaceDelegate(1, charlie.address, 0))
+        .to.emit(notes, "NoteDelegated")
+        .withArgs(1, charlie.address);
 
-      const retired = await notes.notes(1);
-      expect(retired.chainHash).to.equal(ethers.ZeroHash);
-      const replaced = await notes.notes(2);
+      const replaced = await notes.notes(1);
       expect(replaced.amount).to.equal(amount);
-      expect(replaced.chainHash).to.equal(chainHash([alice.address, charlie.address]));
-      expect(replaced.chainHash).to.not.equal(bobNote.chainHash);
+      expect(replaced.donor).to.equal(alice.address);
+      expect(replaced.delegate).to.equal(charlie.address);
 
-      await notes.connect(alice).revoke(2, [charlie.address, alice.address]);
-      await expect(notes.connect(alice).reclaimFunds(2)).to.emit(notes, "FundsReclaimed");
-    });
-
-    it("Should leave the remainder delegated to the current delegate", async function () {
-      const amount = ethers.parseEther("10");
-      const replacedAmount = ethers.parseEther("4");
-      await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
-
-      await notes.connect(alice).replaceDelegate(1, [bob.address, alice.address], charlie.address, replacedAmount);
-
-      const remainder = await notes.notes(1);
-      expect(remainder.amount).to.equal(amount - replacedAmount);
-      expect(remainder.chainHash).to.equal(chainHash([alice.address, bob.address]));
-      const replaced = await notes.notes(2);
-      expect(replaced.amount).to.equal(replacedAmount);
-      expect(replaced.chainHash).to.equal(chainHash([alice.address, charlie.address]));
+      await notes.connect(alice).revoke(1);
+      await expect(notes.connect(alice).reclaimFunds(1)).to.emit(notes, "FundsReclaimed");
     });
 
     it("Should reject replacement by the delegate and on an undelegated note", async function () {
@@ -129,13 +106,16 @@ describe("DelegatableNotes - Core Functionality", function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
 
       await expect(
-        notes.connect(alice).replaceDelegate(1, [alice.address], bob.address, amount)
-      ).to.be.revertedWithCustomError(notes, "ReplaceRequiresOneDelegate");
+        notes.connect(alice).replaceDelegate(1, bob.address, 0)
+      ).to.be.revertedWithCustomError(notes, "NoteNotDelegated");
 
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
       await expect(
-        notes.connect(bob).replaceDelegate(1, [bob.address, alice.address], charlie.address, amount)
-      ).to.be.revertedWithCustomError(notes, "NotNoteRoot");
+        notes.connect(bob).replaceDelegate(1, charlie.address, 0)
+      ).to.be.revertedWithCustomError(notes, "NotDonor");
+      await expect(
+        notes.connect(alice).replaceDelegate(1, bob.address, 0)
+      ).to.be.revertedWithCustomError(notes, "CircularDelegationDetected");
     });
 
     it("Should not allow delegating to zero address", async function () {
@@ -143,7 +123,7 @@ describe("DelegatableNotes - Core Functionality", function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
 
       await expect(
-        notes.connect(alice).delegate(1, [alice.address], ethers.ZeroAddress, amount)
+        notes.connect(alice).delegate(1, ethers.ZeroAddress, amount)
       ).to.be.revertedWithCustomError(notes, "CannotDelegateToZeroAddress");
     });
 
@@ -152,41 +132,41 @@ describe("DelegatableNotes - Core Functionality", function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
 
       await expect(
-        notes.connect(bob).delegate(1, [alice.address], charlie.address, amount)
-      ).to.be.revertedWithCustomError(notes, "NotNoteOwner");
+        notes.connect(bob).delegate(1, charlie.address, amount)
+      ).to.be.revertedWithCustomError(notes, "NotDonor");
     });
   });
 
-  describe("Partial Delegation (Chain Splitting)", function () {
+  describe("Partial Delegation (Splitting cash)", function () {
     it("Should split chain when delegating partial amount", async function () {
       const amount = ethers.parseEther("10.0");
       const delegateAmount = ethers.parseEther("3.0");
 
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
 
-      const [delegatedId, remainderId] = await notes.connect(alice).delegate.staticCall(
-        1, [alice.address], bob.address, delegateAmount
-      );
+      const delegatedId = await notes.connect(alice).delegate.staticCall(1, bob.address, delegateAmount);
+      expect(delegatedId).to.equal(2);
 
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, delegateAmount);
+      await notes.connect(alice).delegate(1, bob.address, delegateAmount);
 
-      // Delegated note should have the delegated amount
       const delegatedNote = await notes.notes(delegatedId);
       expect(delegatedNote.amount).to.equal(delegateAmount);
+      expect(delegatedNote.delegate).to.equal(bob.address);
 
-      // Remainder note should have remaining amount
-      const remainderNote = await notes.notes(remainderId);
+      const remainderNote = await notes.notes(1);
       expect(remainderNote.amount).to.equal(amount - delegateAmount);
+      expect(remainderNote.delegate).to.equal(ethers.ZeroAddress);
     });
 
-    it("Should emit ChainSplit event", async function () {
+    it("Should emit NoteSplit and NoteCreated events", async function () {
       const amount = ethers.parseEther("10.0");
       const delegateAmount = ethers.parseEther("3.0");
 
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
 
-      await expect(notes.connect(alice).delegate(1, [alice.address], bob.address, delegateAmount))
-        .to.emit(notes, "ChainSplit");
+      await expect(notes.connect(alice).delegate(1, bob.address, delegateAmount))
+        .to.emit(notes, "NoteSplit").withArgs(1, 2, delegateAmount)
+        .and.to.emit(notes, "NoteCreated").withArgs(2, alice.address, bob.address, delegateAmount, ethers.ZeroAddress, 0, 0);
     });
   });
 
@@ -196,7 +176,7 @@ describe("DelegatableNotes - Core Functionality", function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
 
       await expect(
-        notes.connect(alice).delegate(1, [alice.address], alice.address, amount)
+        notes.connect(alice).delegate(1, alice.address, amount)
       ).to.be.revertedWithCustomError(notes, "CircularDelegationDetected");
     });
   });
@@ -205,11 +185,20 @@ describe("DelegatableNotes - Core Functionality", function () {
     it("Should allow revoking simple delegation", async function () {
       const amount = ethers.parseEther("1.0");
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
 
-      // Alice revokes - note chain is now [bob, alice] (leaf first)
-      await expect(notes.connect(alice).revoke(1, [bob.address, alice.address]))
-        .to.emit(notes, "NoteRevoked");
+      await expect(notes.connect(alice).revoke(1))
+        .to.emit(notes, "NoteRevoked").withArgs(1, alice.address);
+      expect((await notes.notes(1)).delegate).to.equal(ethers.ZeroAddress);
+    });
+
+    it("Should let the delegate hand a note back, and nobody else", async function () {
+      const amount = ethers.parseEther("1.0");
+      await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
+      await notes.connect(alice).delegate(1, bob.address, amount);
+      await expect(notes.connect(charlie).revoke(1)).to.be.revertedWithCustomError(notes, "NotController");
+      await expect(notes.connect(bob).revoke(1)).to.emit(notes, "NoteRevoked").withArgs(1, bob.address);
+      await expect(notes.connect(bob).revoke(1)).to.be.revertedWithCustomError(notes, "NoteNotDelegated");
     });
   });
 
@@ -242,11 +231,7 @@ describe("DelegatableNotes - Core Functionality", function () {
       const amount = ethers.parseEther("1.0");
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
 
-      const [, remainderId] = await notes.connect(alice).delegate.staticCall(
-        1, [alice.address], bob.address, amount
-      );
-
-      expect(remainderId).to.equal(0); // No remainder
+      expect(await notes.connect(alice).delegate.staticCall(1, bob.address, amount)).to.equal(1);
     });
   });
 });

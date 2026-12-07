@@ -50,10 +50,10 @@ Seam 3 makes the *success* edge composable (where a payout goes). Its dual is th
 `DelegatableNotes.refundIntoNote(noteId, chain, primaryMarket)` closes this — the exact mirror of `purchaseFromPrimaryMarket`:
 
 - **Implemented**, with SDK fold/decoder/action support and tests (`hardhat/test/DelegatableNotes.refund.test.js`, `sdk/.../folds.test.ts`).
-- Authorization mirrors the purchase path: verifies the passed `chain` hashes to the note's `chainHash` and that `chain[0]` is the caller (current leaf).
+- Authorization is the note's controller: the delegate if set, otherwise the donor. Callers do not pass a chain.
 - It does **not** re-check failure — the AC's `refundERC1155` already reverts via `requireRefundsAllowed()` (i.e. `requireAssuranceContractHasFailed()`) unless the contract has failed, so failure has a single source of truth.
 - CEI ordering: the receipt note is deleted (`NoteConsumed`) before the external call; operator approval to the AC is granted transiently and revoked immediately (mirroring the purchase path's `forceApprove(…, 0)` cleanup); the settlement-token **balance delta** is taken as the authoritative refund amount.
-- It mints a new ERC20 note with the **same `chainHash`**, so revocability survives the round trip: a failed pledge replenishes the same revocable pool it was funded from instead of stranding at an EOA. A new `RefundedIntoNote(caller, primaryMarket, …, inputNoteId, outputNoteId)` event lets the SDK fold copy the full chain onto the output note (the same trick `ERC1155Purchased` uses for purchase outputs).
+- It mints a new cash note with the receipt's donor and delegate, so a failed pledge returns to the same controller instead of stranding at an EOA. `NoteCreated` already names them; `RefundedIntoNote` does not require a chain-copy pass.
 
 This is the load-bearing primitive for the "if P fails, money returns to my pool" / ordered-fallback-cascade capability discussed in [the product doc](/specs/product/composability.md#thoughts-on-the-above). Because receipts are non-transferable, the refund destination remains the original EOA or delegatable-note holder. The cascade *policy* itself ("then try B") stays off-chain (an executor + intent record, reusing the [recurring-pledges](/specs/product/recurring-pledges.md) intent/execution split); a trustless on-chain `FallbackRouter` is a later, optional escalation with a real custody cost.
 

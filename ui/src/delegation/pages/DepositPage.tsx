@@ -262,18 +262,15 @@ export function DepositPage() {
       })
 
       if (delegateTo && isAddress(delegateTo)) {
-        const owners = [address as `0x${string}`]
         const delegation = waitSeconds! > 0n
           ? await delegateWithDelay(clients, delegationContract, {
             noteId,
-            owners,
             delegateTo: delegateTo as `0x${string}`,
             amount: depositAmount,
             delay: waitSeconds!,
           })
           : await delegateNote(clients, delegationContract, {
             noteId,
-            owners,
             delegateTo: delegateTo as `0x${string}`,
             amount: depositAmount,
           })
@@ -281,7 +278,6 @@ export function DepositPage() {
         for (const beneficiaryId of fineIds) {
           const hash = await setFineListed(clients, delegationContract, {
             noteId: delegatedNoteId,
-            owners,
             beneficiaryId,
             allowed: true,
           })
@@ -291,7 +287,6 @@ export function DepositPage() {
         if (listedWaitSeconds! > 0n) {
           const hash = await setUnsuspiciousDelay(clients, delegationContract, {
             noteId: delegatedNoteId,
-            owners,
             delay: listedWaitSeconds!,
           })
           const receipt = await clients.publicClient.waitForTransactionReceipt({ hash })

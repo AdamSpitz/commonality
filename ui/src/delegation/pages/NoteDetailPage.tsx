@@ -2,7 +2,7 @@
 // concerns that could be extracted (note display, pledge/intent sub-sections, and action modals). Left intact for now — please split
 // it up when next doing substantial work here.
 import { useState, useEffect } from 'react'
-import { useParams, Link as RouterLink, useNavigate } from 'react-router-dom'
+import { useParams, Link as RouterLink } from 'react-router-dom'
 import {
   Box,
   Typography,
@@ -29,7 +29,7 @@ import type { IpfsCidV1 } from '@commonality/sdk/utils'
 import { getProjectsFiltered, type ProjectWithMetrics, getProjectTokens, type ProjectToken } from '@commonality/sdk/lazy-giving'
 import { AccountAddress, StatementPicker, useMachinery } from '../../shared'
 import { useWriteClients } from '../../shared'
-import { formatNoteAmount, isDelegate, isEthNote, parseNoteRouteId, noteDetailPathFor, parsePartialTakebackAmount } from '../utils'
+import { formatNoteAmount, isDelegate, isEthNote, parseNoteRouteId, parsePartialTakebackAmount } from '../utils'
 import { getCurrencyForNote } from '../../shared/funding'
 import { FineListPanel } from '../components/FineListPanel'
 import { PendingSpendCard } from '../components/PendingSpendCard'
@@ -314,7 +314,6 @@ function SpendDialog({
 }
 
 export function NoteDetailPage() {
-  const navigate = useNavigate()
   const { noteId: routeNoteId } = useParams<{ noteId: string }>()
   const { address } = useAccount()
   const writeClients = useWriteClients(address)
@@ -465,25 +464,16 @@ export function NoteDetailPage() {
     try {
       setActionLoading(true)
       setActionError(null)
-      const owners = [...chain]
-        .sort((a, b) => b.position - a.position)
-        .map(link => link.address as `0x${string}`)
       const amountWei = parseEther(amount)
       if (delegateMode === 'replace') {
-        const { replacedNoteId, remainderNoteId } = await replaceDelegate(clients, contract, {
+        await replaceDelegate(clients, contract, {
           noteId: BigInt(noteId),
-          owners,
           newDelegate: toAddress as `0x${string}`,
-          amount: amountWei,
+          newDelay: 0n,
         })
-        if (remainderNoteId === 0n && contract.address) {
-          navigate(noteDetailPathFor(contract.address, replacedNoteId))
-          return
-        }
       } else {
         await delegateNote(clients, contract, {
           noteId: BigInt(noteId),
-          owners,
           delegateTo: toAddress as `0x${string}`,
           amount: amountWei,
         })
@@ -507,12 +497,8 @@ export function NoteDetailPage() {
     try {
       setActionLoading(true)
       setActionError(null)
-      const owners = [...chain]
-        .sort((a, b) => b.position - a.position)
-        .map(link => link.address as `0x${string}`)
       await partialTakeback(clients, contract, {
         noteId: BigInt(note.id),
-        owners,
         amount,
       })
       setPartialOpen(false)
@@ -552,12 +538,8 @@ export function NoteDetailPage() {
     try {
       setActionLoading(true)
       setActionError(null)
-      const owners = [...chain]
-        .sort((a, b) => b.position - a.position)
-        .map((link) => link.address as `0x${string}`)
       await refundNote(clients, contract, {
         noteId: BigInt(note.id),
-        chain: owners,
         primaryMarket: refundProject.id as `0x${string}`,
       })
       await loadNoteData()
@@ -653,11 +635,8 @@ export function NoteDetailPage() {
     try {
       setActionLoading(true)
       setActionError(null)
-      const owners = [...chain]
-        .sort((a, b) => b.position - a.position)
-        .map(link => link.address as `0x${string}`)
       await purchaseFromPrimaryMarketWithNotes(clients, contract, {
-        purchaseShares: [{ noteId: BigInt(note.id), chain: owners, shares: BigInt(quantity) }],
+        purchaseShares: [{ noteId: BigInt(note.id), shares: BigInt(quantity) }],
         primaryMarket: project.id as `0x${string}`,
         erc1155Contract: project.erc1155Address as `0x${string}`,
         tokenId,
@@ -731,13 +710,11 @@ export function NoteDetailPage() {
             receipt={note.tokenType === 1}
             noteId={BigInt(note.id)}
             contractAddress={note.contractAddress as `0x${string}`}
-            owners={[...chain].sort((a, b) => b.position - a.position).map((link) => link.address as `0x${string}`)}
           />
           <FineListPanel
             onChanged={loadNoteData}
             noteId={BigInt(note.id)}
             contractAddress={note.contractAddress as `0x${string}`}
-            owners={[...chain].sort((a, b) => b.position - a.position).map((link) => link.address as `0x${string}`)}
           />
         </>
       )}
@@ -745,7 +722,6 @@ export function NoteDetailPage() {
       <PendingSpendCard
         noteId={BigInt(note.id)}
         contractAddress={note.contractAddress as `0x${string}`}
-        owners={[...chain].sort((a, b) => b.position - a.position).map((link) => link.address as `0x${string}`)}
         amount={BigInt(note.amount)}
         currency={getCurrencyForNote(note)}
         canApprove={isRootOwner}

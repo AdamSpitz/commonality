@@ -20,6 +20,11 @@ export const FixedControllerFactoryAbi = [
   },
   {
     "inputs": [],
+    "name": "InvalidRecipient",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "InvalidRegistry",
     "type": "error"
   },

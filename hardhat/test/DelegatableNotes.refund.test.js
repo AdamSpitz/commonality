@@ -96,10 +96,10 @@ describe("DelegatableNotes - Refund Into Note", function () {
   // Returns the receipt note id (held inside DelegatableNotes with chain [alice, bob]).
   async function setUpDelegatedReceiptNote() {
     const paymentNoteId = await depositPaymentNote(alice, COST);
-    await notes.connect(alice).delegate(paymentNoteId, [alice.address], bob.address, COST);
+    await notes.connect(alice).delegate(paymentNoteId, bob.address, COST);
 
     const tx = await notes.connect(bob).purchaseFromPrimaryMarket(
-      [{ noteId: paymentNoteId, chain: [bob.address, alice.address], shares: COUNT }],
+      [{ noteId: paymentNoteId, shares: COUNT }],
       await assuranceContract.getAddress(),
       await erc1155Token.getAddress(),
       TOKEN_ID,
@@ -121,7 +121,6 @@ describe("DelegatableNotes - Refund Into Note", function () {
 
     const tx = await notes.connect(bob).refundIntoNote(
       receiptNoteId,
-      [bob.address, alice.address],
       await assuranceContract.getAddress()
     );
     const receipt = await tx.wait();
@@ -133,7 +132,7 @@ describe("DelegatableNotes - Refund Into Note", function () {
 
     // Receipt note is consumed/deleted.
     const consumedReceipt = await notes.notes(receiptNoteId);
-    expect(consumedReceipt.chainHash).to.equal(ethers.ZeroHash);
+    expect(consumedReceipt.donor).to.equal(ethers.ZeroAddress);
 
     // New note is an ERC20 settlement-token note for the full refund value.
     const refundNote = await notes.notes(refundNoteId);
@@ -152,7 +151,6 @@ describe("DelegatableNotes - Refund Into Note", function () {
 
     const tx = await notes.connect(bob).refundIntoNote(
       receiptNoteId,
-      [bob.address, alice.address],
       await assuranceContract.getAddress()
     );
     const receipt = await tx.wait();
@@ -161,7 +159,7 @@ describe("DelegatableNotes - Refund Into Note", function () {
     ).args.outputNoteId;
 
     // Alice (root of the inherited chain) revokes bob, truncating the chain back to [alice].
-    await notes.connect(alice).revoke(refundNoteId, [bob.address, alice.address]);
+    await notes.connect(alice).revoke(refundNoteId);
 
     const balanceBefore = await paymentToken.balanceOf(alice.address);
     await notes.connect(alice).reclaimFunds(refundNoteId);
@@ -176,7 +174,6 @@ describe("DelegatableNotes - Refund Into Note", function () {
     await expect(
       notes.connect(bob).refundIntoNote(
         receiptNoteId,
-        [bob.address, alice.address],
         await assuranceContract.getAddress()
       )
     ).to.be.revertedWithCustomError(assuranceContract, "ConditionNotFailed");
@@ -188,7 +185,6 @@ describe("DelegatableNotes - Refund Into Note", function () {
     await expect(
       notes.connect(alice).refundIntoNote(
         paymentNoteId,
-        [alice.address],
         await assuranceContract.getAddress()
       )
     ).to.be.revertedWithCustomError(notes, "NoteIsNotReceiptToken");
@@ -197,14 +193,13 @@ describe("DelegatableNotes - Refund Into Note", function () {
   it("reverts when the caller is not the leaf owner of the receipt note", async function () {
     const receiptNoteId = await setUpDelegatedReceiptNote();
     await failTheContract();
-    // seller passes the valid chain but is not its leaf (bob is).
+    // seller is neither the donor nor the delegate.
     await expect(
       notes.connect(seller).refundIntoNote(
         receiptNoteId,
-        [bob.address, alice.address],
         await assuranceContract.getAddress()
       )
-    ).to.be.revertedWithCustomError(notes, "NotNoteOwner");
+    ).to.be.revertedWithCustomError(notes, "NotController");
   });
 
   it("reverts for an unauthorized primary market", async function () {
@@ -213,7 +208,6 @@ describe("DelegatableNotes - Refund Into Note", function () {
     await expect(
       notes.connect(bob).refundIntoNote(
         receiptNoteId,
-        [bob.address, alice.address],
         seller.address // not an authorized primary market
       )
     ).to.be.revertedWithCustomError(notes, "UnauthorizedMarket");
@@ -221,12 +215,12 @@ describe("DelegatableNotes - Refund Into Note", function () {
 
   it("copies the payment note's rules onto the receipt and the receipt's current rules onto the refund", async function () {
     const paymentNoteId = await depositPaymentNote(alice, COST);
-    await notes.connect(alice).delegate(paymentNoteId, [alice.address], bob.address, COST);
+    await notes.connect(alice).delegate(paymentNoteId, bob.address, COST);
     const beneficiaryId = ethers.id("beneficiary");
-    await notes.connect(alice).setFineListed(paymentNoteId, [bob.address, alice.address], beneficiaryId, true);
+    await notes.connect(alice).setFineListed(paymentNoteId, beneficiaryId, true);
 
     const tx = await notes.connect(bob).purchaseFromPrimaryMarket(
-      [{ noteId: paymentNoteId, chain: [bob.address, alice.address], shares: COUNT }],
+      [{ noteId: paymentNoteId, shares: COUNT }],
       await assuranceContract.getAddress(),
       await erc1155Token.getAddress(),
       TOKEN_ID,
@@ -236,11 +230,10 @@ describe("DelegatableNotes - Refund Into Note", function () {
     const receiptNoteId = purchased.logs.find(l => l.fragment && l.fragment.name === "ERC1155Purchased").args.outputNoteIds[0];
     expect(await notes.fineListed(receiptNoteId, beneficiaryId)).to.equal(true);
 
-    await notes.connect(alice).setSpendDelay(receiptNoteId, [bob.address, alice.address], 250);
+    await notes.connect(alice).setSpendDelay(receiptNoteId, 250);
     await failTheContract();
     const refundTx = await notes.connect(bob).refundIntoNote(
       receiptNoteId,
-      [bob.address, alice.address],
       await assuranceContract.getAddress()
     );
     const refunded = await refundTx.wait();
@@ -251,23 +244,22 @@ describe("DelegatableNotes - Refund Into Note", function () {
 
   it("revokeMany skips a missing note and revokes the receipt that is still there", async function () {
     const receiptNoteId = await setUpDelegatedReceiptNote();
-    const chain = [bob.address, alice.address];
-    await notes.connect(alice).revokeMany([999n, receiptNoteId], [chain, chain]);
+    await notes.connect(alice).revokeMany([999n, receiptNoteId]);
     const revoked = await notes.notes(receiptNoteId);
-    const rootHash = ethers.keccak256(ethers.solidityPacked(["address", "bytes32"], [alice.address, ethers.ZeroHash]));
-    expect(revoked.chainHash).to.equal(rootHash);
+    expect(revoked.delegate).to.equal(ethers.ZeroAddress);
 
     await failTheContract();
     await expect(
-      notes.connect(bob).refundIntoNote(receiptNoteId, chain, await assuranceContract.getAddress())
-    ).to.be.revertedWithCustomError(notes, "InvalidChain");
+      notes.connect(bob).refundIntoNote(receiptNoteId, await assuranceContract.getAddress())
+    ).to.be.revertedWithCustomError(notes, "NotController");
     const refundTx = await notes.connect(alice).refundIntoNote(
       receiptNoteId,
-      [alice.address],
       await assuranceContract.getAddress()
     );
     const refunded = await refundTx.wait();
     const refundNoteId = refunded.logs.find(l => l.fragment && l.fragment.name === "RefundedIntoNote").args.outputNoteId;
-    expect((await notes.notes(refundNoteId)).chainHash).to.equal(rootHash);
+    const refundNote = await notes.notes(refundNoteId);
+    expect(refundNote.donor).to.equal(alice.address);
+    expect(refundNote.delegate).to.equal(ethers.ZeroAddress);
   });
 });

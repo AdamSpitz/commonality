@@ -81,51 +81,65 @@ describe("DelegatableNotes - Purchase Functionality", function () {
     return notes.connect(signer).deposit(await paymentToken.getAddress(), 0, 0, amount);
   }
 
-  function purchaseShare(noteId, chain, shares) {
-    return { noteId, chain, shares };
+  function purchaseShare(noteId, shares) {
+    return { noteId, shares };
   }
 
   describe("primary-market purchases", function () {
-    it("redeems each delegated principal separately and preserves earned reimbursement after redemption", async function () {
+    it("redeems each receipt separately, paying unreimbursed principal plus uncollected reimbursement", async function () {
       const contribution = ethers.parseEther('0.3');
-      await depositPaymentNote(alice, contribution);
-      await notes.connect(alice).purchaseFromPrimaryMarket([purchaseShare(1,[alice.address],3)], assuranceContract.target,erc1155Token.target,1,3);
+      await depositPaymentNote(alice, ethers.parseEther('0.2'));
+      await depositPaymentNote(alice, ethers.parseEther('0.1'));
+      await notes.connect(alice).purchaseFromPrimaryMarket(
+        [purchaseShare(1, 2), purchaseShare(2, 1)], assuranceContract.target, erc1155Token.target, 1, 3);
+      // Receipts 3 (0.2) and 4 (0.1). Hand the small one to bob.
+      await notes.connect(alice).delegate(4, bob.address, 1);
       await paymentToken.connect(seller).approve(assuranceContract.target, contribution);
-      await assuranceContract.connect(seller).reimburse(seller.address,1,ethers.parseEther('0.15'),true);
-      await notes.connect(alice).delegate(2,[alice.address],bob.address,1);
+      await assuranceContract.connect(seller).reimburse(seller.address, ethers.parseEther('0.15'), true);
+      await notes.connect(alice).claimReimbursementIntoNote(3, assuranceContract.target); // note 5: 0.1
       await assuranceContract.connect(seller).refuse();
-      await expect(notes.connect(bob).redeemPoolIntoNote(3,[bob.address,alice.address],assuranceContract.target))
-        .to.emit(notes,'PoolPrincipalRedeemedIntoNote').withArgs(bob.address,assuranceContract.target,3,ethers.parseEther('0.05'),4);
-      await notes.connect(alice).claimReimbursementIntoNote(2,[alice.address],assuranceContract.target);
-      await notes.connect(alice).redeemPoolIntoNote(2,[alice.address],assuranceContract.target);
-      await notes.connect(bob).claimReimbursementIntoNote(3,[bob.address,alice.address],assuranceContract.target);
-      expect((await notes.notes(4)).amount).to.equal(ethers.parseEther('0.05'));
+
+      await expect(notes.connect(bob).redeemPoolIntoNote(4, assuranceContract.target))
+        .to.emit(notes, 'PoolPrincipalRedeemedIntoNote')
+        .withArgs(bob.address, assuranceContract.target, 4, ethers.parseEther('0.1'), 6);
+      await notes.connect(alice).redeemPoolIntoNote(3, assuranceContract.target); // note 7: 0.1
       expect((await notes.notes(5)).amount).to.equal(ethers.parseEther('0.1'));
-      expect((await notes.notes(6)).amount).to.equal(ethers.parseEther('0.1'));
-      expect((await notes.notes(7)).amount).to.equal(ethers.parseEther('0.05'));
-      await expect(notes.connect(bob).redeemPoolIntoNote(3,[bob.address,alice.address],assuranceContract.target)).to.be.reverted;
+      const bobCash = await notes.notes(6);
+      expect(bobCash.amount).to.equal(ethers.parseEther('0.1'));
+      expect(bobCash.delegate).to.equal(bob.address);
+      expect((await notes.notes(7)).amount).to.equal(ethers.parseEther('0.1'));
+      expect((await notes.notes(3)).donor).to.equal(ethers.ZeroAddress);
+      await expect(notes.connect(bob).redeemPoolIntoNote(4, assuranceContract.target))
+        .to.be.revertedWithCustomError(notes, 'NoteDoesNotExist');
       expect(await paymentToken.balanceOf(notes.target)).to.equal(contribution);
     });
 
-    it("does not create reimbursement by splitting a note after a rounded withdrawal", async function () {
-      const contribution = 5n;
-      await assuranceContract.connect(seller).setPricesERC1155([4],[1]);
-      await erc1155Token.connect(seller).mintBatch(assuranceContract.target,[4],[5]);
-      await depositPaymentNote(alice, contribution);
-      await notes.connect(alice).purchaseFromPrimaryMarket([purchaseShare(1,[alice.address],5)], assuranceContract.target,erc1155Token.target,4,5);
+    it("never lets per-receipt rounding pay out more than the market credited", async function () {
+      await assuranceContract.connect(seller).setPricesERC1155([4], [1]);
+      await erc1155Token.connect(seller).mintBatch(assuranceContract.target, [4], [5]);
+      await depositPaymentNote(alice, 2n);
+      await depositPaymentNote(alice, 3n);
+      await notes.connect(alice).purchaseFromPrimaryMarket(
+        [purchaseShare(1, 2), purchaseShare(2, 3)], assuranceContract.target, erc1155Token.target, 4, 5);
+      // Receipts 3 (2 shares) and 4 (3 shares).
       await paymentToken.connect(seller).approve(assuranceContract.target, ethers.parseEther('1'));
-      await assuranceContract.connect(seller).donateNormallyERC1155(seller.address,erc1155Token.target,[1],[3],'0x');
-      await assuranceContract.connect(seller).reimburse(seller.address,1,2,true);
-      await notes.connect(alice).claimReimbursementIntoNote(2,[alice.address],assuranceContract.target);
-      await notes.connect(alice).delegate(2,[alice.address],bob.address,2);
-      await expect(notes.connect(bob).claimReimbursementIntoNote(4,[bob.address,alice.address],assuranceContract.target)).to.be.revertedWithCustomError(notes,'NoReimbursementAvailable');
-      await assuranceContract.connect(seller).reimburse(seller.address,1,1,true);
-      await expect(notes.connect(bob).claimReimbursementIntoNote(4,[bob.address,alice.address],assuranceContract.target)).to.be.revertedWithCustomError(notes,'NoReimbursementAvailable');
-      await assuranceContract.connect(seller).reimburse(seller.address,1,2,true);
-      await notes.connect(alice).claimReimbursementIntoNote(2,[alice.address],assuranceContract.target);
-      await notes.connect(bob).claimReimbursementIntoNote(4,[bob.address,alice.address],assuranceContract.target);
-      expect(await paymentToken.balanceOf(notes.target)).to.be.lte(contribution);
-      expect(await assuranceContract.owed(0)).to.equal(0);
+      // A plain donation reaches the threshold; it earns no reimbursement.
+      await assuranceContract.connect(seller).donateNormallyERC1155(seller.address, erc1155Token.target, [1], [3], '0x');
+      await assuranceContract.connect(seller).reimburse(seller.address, 2, true);
+      expect(await notes.claimableReimbursement(3)).to.equal(0); // floor(2*2/5)
+      expect(await notes.claimableReimbursement(4)).to.equal(1); // floor(3*2/5)
+      await notes.connect(alice).claimReimbursementIntoNote(4, assuranceContract.target);
+      await expect(notes.connect(alice).claimReimbursementIntoNote(3, assuranceContract.target))
+        .to.be.revertedWithCustomError(notes, 'NoReimbursementAvailable');
+      await assuranceContract.connect(seller).reimburse(seller.address, 1, true);
+      expect(await notes.claimableReimbursement(3)).to.equal(1); // floor(2*3/5)
+      expect(await notes.claimableReimbursement(4)).to.equal(0); // floor(3*3/5) - 1
+      await assuranceContract.connect(seller).reimburse(seller.address, 2, true);
+      await notes.connect(alice).claimReimbursementIntoNote(3, assuranceContract.target);
+      await notes.connect(alice).claimReimbursementIntoNote(4, assuranceContract.target);
+      expect((await notes.reimbursementClaims(3)).withdrawn).to.equal(2);
+      expect((await notes.reimbursementClaims(4)).withdrawn).to.equal(3);
+      expect(await assuranceContract.withdrawableReimbursements(notes.target)).to.equal(0);
     });
 
     it("purchases one token type using a single exact note", async function () {
@@ -133,7 +147,7 @@ describe("DelegatableNotes - Purchase Functionality", function () {
       await depositPaymentNote(alice, paymentAmount);
 
       await notes.connect(alice).purchaseFromPrimaryMarket(
-        [purchaseShare(1, [alice.address], 3)],
+        [purchaseShare(1, 3)],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
         1,
@@ -156,7 +170,7 @@ describe("DelegatableNotes - Purchase Functionality", function () {
       await depositPaymentNote(alice, depositAmount);
 
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
-        [purchaseShare(1, [alice.address], 3)],
+        [purchaseShare(1, 3)],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
         1,
@@ -176,8 +190,8 @@ describe("DelegatableNotes - Purchase Functionality", function () {
 
       const tx = notes.connect(alice).purchaseFromPrimaryMarket(
         [
-          purchaseShare(1, [alice.address], 3),
-          purchaseShare(2, [alice.address], 3)
+          purchaseShare(1, 3),
+          purchaseShare(2, 3)
         ],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
@@ -185,8 +199,8 @@ describe("DelegatableNotes - Purchase Functionality", function () {
         6
       );
 
-      await expect(tx).to.emit(notes, "NoteCreated").withArgs(3, alice.address, 3, await erc1155Token.getAddress(), 1, 1);
-      await expect(tx).to.emit(notes, "NoteCreated").withArgs(4, alice.address, 3, await erc1155Token.getAddress(), 1, 1);
+      await expect(tx).to.emit(notes, "NoteCreated").withArgs(3, alice.address, ethers.ZeroAddress, 3, await erc1155Token.getAddress(), 1, 1);
+      await expect(tx).to.emit(notes, "NoteCreated").withArgs(4, alice.address, ethers.ZeroAddress, 3, await erc1155Token.getAddress(), 1, 1);
     });
 
     it("supports unequal explicit shares", async function () {
@@ -195,8 +209,8 @@ describe("DelegatableNotes - Purchase Functionality", function () {
 
       await notes.connect(alice).purchaseFromPrimaryMarket(
         [
-          purchaseShare(1, [alice.address], 2),
-          purchaseShare(2, [alice.address], 1)
+          purchaseShare(1, 2),
+          purchaseShare(2, 1)
         ],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
@@ -212,7 +226,7 @@ describe("DelegatableNotes - Purchase Functionality", function () {
       await depositPaymentNote(alice, ethers.parseEther("0.3"));
 
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
-        [purchaseShare(1, [alice.address], 2)],
+        [purchaseShare(1, 2)],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
         1,
@@ -224,7 +238,7 @@ describe("DelegatableNotes - Purchase Functionality", function () {
       await depositPaymentNote(alice, ethers.parseEther("0.3"));
 
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
-        [purchaseShare(1, [alice.address], 0)],
+        [purchaseShare(1, 0)],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
         1,
@@ -232,60 +246,57 @@ describe("DelegatableNotes - Purchase Functionality", function () {
       )).to.be.revertedWithCustomError(notes, "InvalidPurchaseShares");
     });
 
-    it("rejects invalid caller and chain", async function () {
+    it("rejects a caller who does not control the note", async function () {
       await depositPaymentNote(alice, ethers.parseEther("0.3"));
 
       await expect(notes.connect(bob).purchaseFromPrimaryMarket(
-        [purchaseShare(1, [alice.address], 3)],
+        [purchaseShare(1, 3)],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
         1,
         3
-      )).to.be.revertedWithCustomError(notes, "NotNoteOwner");
+      )).to.be.revertedWithCustomError(notes, "NotController");
 
+      await notes.connect(alice).delegate(1, bob.address, ethers.parseEther("0.3"));
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
-        [purchaseShare(1, [bob.address], 3)],
+        [purchaseShare(1, 3)],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
         1,
         3
-      )).to.be.revertedWithCustomError(notes, "InvalidChain");
+      )).to.be.revertedWithCustomError(notes, "NotController");
     });
 
-    it("preserves delegation chain in output notes", async function () {
+    it("gives the receipt the paying note's donor and delegate", async function () {
       const paymentAmount = ethers.parseEther("0.3");
       await depositPaymentNote(alice, paymentAmount);
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, paymentAmount);
+      await notes.connect(alice).delegate(1, bob.address, paymentAmount);
 
       await notes.connect(bob).purchaseFromPrimaryMarket(
-        [purchaseShare(1, [bob.address, alice.address], 3)],
+        [purchaseShare(1, 3)],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
         1,
         3
       );
 
-      const expectedChainHash = ethers.keccak256(
-        ethers.solidityPacked(
-          ["address", "bytes32"],
-          [bob.address, ethers.keccak256(ethers.solidityPacked(["address", "bytes32"], [alice.address, ethers.ZeroHash]))]
-        )
-      );
-      expect((await notes.notes(2)).chainHash).to.equal(expectedChainHash);
+      const receipt = await notes.notes(2);
+      expect(receipt.donor).to.equal(alice.address);
+      expect(receipt.delegate).to.equal(bob.address);
     });
 
-    it("returns capped pro-rata reimbursement to each contributing delegation chain", async function () {
+    it("returns capped pro-rata reimbursement to each contributing receipt", async function () {
       const aliceContribution = ethers.parseEther("0.2");
       const sellerContribution = ethers.parseEther("0.1");
       await depositPaymentNote(alice, aliceContribution);
       await depositPaymentNote(seller, sellerContribution);
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, aliceContribution);
-      await notes.connect(seller).delegate(2, [seller.address], bob.address, sellerContribution);
+      await notes.connect(alice).delegate(1, bob.address, aliceContribution);
+      await notes.connect(seller).delegate(2, bob.address, sellerContribution);
 
       await notes.connect(bob).purchaseFromPrimaryMarket(
         [
-          purchaseShare(1, [bob.address, alice.address], 2),
-          purchaseShare(2, [bob.address, seller.address], 1)
+          purchaseShare(1, 2),
+          purchaseShare(2, 1)
         ],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
@@ -295,66 +306,63 @@ describe("DelegatableNotes - Purchase Functionality", function () {
 
       expect((await notes.reimbursementClaims(3)).contribution).to.equal(aliceContribution);
       expect((await notes.reimbursementClaims(4)).contribution).to.equal(sellerContribution);
-      expect(await assuranceContract.unsold(await notes.getAddress(), 0)).to.equal(
+      expect(await assuranceContract.scoutShares(await notes.getAddress())).to.equal(
         aliceContribution + sellerContribution
       );
 
       const firstDonation = ethers.parseEther("0.15");
       await paymentToken.connect(seller).approve(await assuranceContract.getAddress(), aliceContribution + sellerContribution);
-      await assuranceContract.connect(seller).reimburse(seller.address, 1, firstDonation, true);
+      await assuranceContract.connect(seller).reimburse(seller.address, firstDonation, true);
 
       await expect(notes.connect(bob).claimReimbursementIntoNote(
-        3, [bob.address, alice.address], await assuranceContract.getAddress()
+        3, await assuranceContract.getAddress()
       )).to.emit(notes, "ReimbursementClaimedIntoNote")
         .withArgs(bob.address, await assuranceContract.getAddress(), 3, ethers.parseEther("0.1"), 5);
       await notes.connect(bob).claimReimbursementIntoNote(
-        4, [bob.address, seller.address], await assuranceContract.getAddress()
+        4, await assuranceContract.getAddress()
       );
 
       expect((await notes.notes(5)).amount).to.equal(ethers.parseEther("0.1"));
       expect((await notes.notes(6)).amount).to.equal(ethers.parseEther("0.05"));
 
-      await assuranceContract.connect(seller).reimburse(seller.address, 1, firstDonation, true);
+      await assuranceContract.connect(seller).reimburse(seller.address, firstDonation, true);
       await notes.connect(bob).claimReimbursementIntoNote(
-        3, [bob.address, alice.address], await assuranceContract.getAddress()
+        3, await assuranceContract.getAddress()
       );
       await notes.connect(bob).claimReimbursementIntoNote(
-        4, [bob.address, seller.address], await assuranceContract.getAddress()
+        4, await assuranceContract.getAddress()
       );
 
       expect((await notes.reimbursementClaims(3)).withdrawn).to.equal(aliceContribution);
       expect((await notes.reimbursementClaims(4)).withdrawn).to.equal(sellerContribution);
       await expect(notes.connect(bob).claimReimbursementIntoNote(
-        3, [bob.address, alice.address], await assuranceContract.getAddress()
+        3, await assuranceContract.getAddress()
       )).to.be.revertedWithCustomError(notes, "NoReimbursementAvailable");
     });
 
-    it("splits a receipt note's reimbursement cap with a newly delegated chain", async function () {
+    it("keeps one reimbursement record when a whole receipt changes hands", async function () {
       const contribution = ethers.parseEther("0.3");
       await depositPaymentNote(alice, contribution);
       await notes.connect(alice).purchaseFromPrimaryMarket(
-        [purchaseShare(1, [alice.address], 3)],
+        [purchaseShare(1, 3)],
         await assuranceContract.getAddress(),
         await erc1155Token.getAddress(),
         1,
         3
       );
-
-      await notes.connect(alice).delegate(2, [alice.address], bob.address, 1);
-      expect((await notes.reimbursementClaims(2)).contribution).to.equal(ethers.parseEther("0.2"));
-      expect((await notes.reimbursementClaims(3)).contribution).to.equal(ethers.parseEther("0.1"));
-
       await paymentToken.connect(seller).approve(await assuranceContract.getAddress(), contribution);
-      await assuranceContract.connect(seller).reimburse(seller.address, 1, contribution, true);
-      await notes.connect(alice).claimReimbursementIntoNote(
-        2, [alice.address], await assuranceContract.getAddress()
-      );
-      await notes.connect(bob).claimReimbursementIntoNote(
-        3, [bob.address, alice.address], await assuranceContract.getAddress()
-      );
+      await assuranceContract.connect(seller).reimburse(seller.address, ethers.parseEther("0.1"), true);
+      await notes.connect(alice).claimReimbursementIntoNote(2, await assuranceContract.getAddress());
 
-      expect((await notes.notes(4)).amount).to.equal(ethers.parseEther("0.2"));
-      expect((await notes.notes(5)).amount).to.equal(ethers.parseEther("0.1"));
+      await notes.connect(alice).delegate(2, bob.address, 3);
+      await assuranceContract.connect(seller).reimburse(seller.address, ethers.parseEther("0.2"), true);
+      await notes.connect(bob).claimReimbursementIntoNote(2, await assuranceContract.getAddress());
+
+      expect((await notes.notes(3)).amount).to.equal(ethers.parseEther("0.1"));
+      const bobCash = await notes.notes(4);
+      expect(bobCash.amount).to.equal(ethers.parseEther("0.2"));
+      expect(bobCash.delegate).to.equal(bob.address);
+      expect((await notes.reimbursementClaims(2)).withdrawn).to.equal(contribution);
     });
   });
 

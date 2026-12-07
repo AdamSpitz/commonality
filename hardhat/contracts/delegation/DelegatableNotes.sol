@@ -8,10 +8,10 @@ import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155
 import {Context} from "@openzeppelin/contracts/utils/Context.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {IFundingMarket} from "./IFundingMarket.sol";
-import {PoolNoteAccounting} from "./PoolNoteAccounting.sol";
-import {SpendRouteVerifier} from "./SpendRouteVerifier.sol";
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
+import {IFundingMarket} from "./IFundingMarket.sol";
+import {ReceiptMarketCalls, IReimbursementMarket} from "./ReceiptMarketCalls.sol";
+import {SpendRouteVerifier} from "./SpendRouteVerifier.sol";
 
 interface IPrimaryMarketFactory {
   function isDeployedPrimaryMarket(address primaryMarket) external view returns (bool);
@@ -19,44 +19,37 @@ interface IPrimaryMarketFactory {
 
 /**
  * @title DelegatableNotes
- * @dev Allows users to deposit tokens and delegate spending authority to others.
+ * @notice Money a donor has set aside, optionally directed by one delegate.
  *
- * Design: Notes track their delegation chain via a hash commitment.
- * chainHash = hash(owner, parentChainHash) recursively, with root = hash(owner, 0)
+ * A note has a donor and at most one delegate. Whoever controls the note (the delegate if
+ * there is one, otherwise the donor) can spend it. The donor can always take it back.
  *
- * This allows delegation chains without storing explicit link nodes. Operations
- * that need to verify chains (like revocation) pass the full owner array and the
- * contract verifies it hashes correctly.
+ * Cash notes (ERC-20) can be split. Receipt notes (ERC-1155 receipts from a funding market)
+ * never split: each receipt keeps one record of what it paid and what reimbursement it has
+ * collected. Refunds, reimbursements, and redemptions come out as new cash notes with the
+ * receipt's current donor, delegate, and spending rules.
  *
- * Token assumptions: For ERC-20 token operations (deposits, purchases), the token must be
- * a standard ERC-20 with:
- * - No transfer fees or callbacks
- * - No rebasing behavior
- * - Standard transfer/transferFrom/approve interface
- *
- * This contract uses SafeERC20 for all token transfers to handle non-standard
- * tokens that may not return boolean success values.
+ * Token assumptions: standard ERC-20 settlement tokens (no fees, callbacks, or rebasing).
  */
+// solhint-disable-next-line max-states-count
 contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   using SafeERC20 for IERC20;
 
-  error EmptyChain();
-  error ChainTooLong();
   error MustSendETH();
   error ETHMustUseERC20Type();
   error AmountMustBeGreaterThanZero();
   error NoETHForERC20();
   error NoETHForERC1155();
   error NoteDoesNotExist();
-  error NotRootNoteOrNotOwner();
+  error NotDonor();
+  error NotController();
+  error NotDelegate();
+  error NoteIsDelegated();
+  error NoteNotDelegated();
   error ETHTransferFailed();
-  error InvalidChain();
-  error NotNoteOwner();
   error InvalidDelegationAmount();
   error CannotDelegateToZeroAddress();
   error CircularDelegationDetected();
-  error CallerNotInChain();
-  error ArrayLengthMismatch();
   error InsufficientBalance();
   error ZeroAddress();
   error UnauthorizedMarket();
@@ -64,14 +57,11 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   error InvalidPaymentAmount();
   error InvalidPurchaseShares();
   error NoteIsNotReceiptToken();
+  error ReceiptsStayWhole();
   error UnauthorizedRecurringPledgeRegistry();
   error RecurringPledgeRegistryAlreadySet();
-  error NoteHasNoReimbursementClaim();
   error NoReimbursementAvailable();
   error WrongPrimaryMarket();
-  error DelegationHopLimit();
-  error ReplaceRequiresOneDelegate();
-  error NotNoteRoot();
   error SpendMustBeScheduled();
   error ScheduledSpendMustUseWholeNote(uint256 cost, uint256 noteAmount);
   error SpendAlreadyScheduled();
@@ -82,12 +72,14 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   error UnsuspiciousDelayExceedsStanding();
   error FlaggerCannotBeDelegate();
   error FlaggerCannotBeMarket();
+  // solhint-disable-next-line max-states-count
   error SplitAmountMustBePartial();
 
   enum TokenType { ERC20, ERC1155 }
 
   struct Note {
-    bytes32 chainHash;     // Commitment to delegation chain: hash(owner, parentChainHash)
+    address donor;      // zero means the note does not exist
+    address delegate;   // zero means the donor directs the note
     uint256 amount;
     address token;
     TokenType tokenType;
@@ -96,10 +88,10 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
 
   struct PurchaseShare {
     uint256 noteId;
-    address[] chain;
     uint256 shares;
   }
 
+  /// @dev Only receipt notes have one. `contribution` is the receipt's scout shares in the market.
   struct ReimbursementClaim {
     address primaryMarket;
     uint256 contribution;
@@ -127,14 +119,11 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   uint8 public constant CLASS_UNMARKED = 0;
   uint8 public constant CLASS_UNSUSPICIOUS = 1;
 
-  // Depth limit to prevent gas exhaustion from extremely long chains
-  uint256 public constant MAX_DELEGATION_DEPTH = 200;
-
   uint256 public nextNoteId = 1;
   uint256 public nextScheduleNonce = 1;
   mapping(uint256 => Note) public notes;
   mapping(uint256 => ReimbursementClaim) public reimbursementClaims;
-  PoolNoteAccounting private immutable poolNotes = new PoolNoteAccounting();
+  ReceiptMarketCalls private immutable marketCalls = new ReceiptMarketCalls();
   SpendRouteVerifier private immutable spendRouteVerifier = new SpendRouteVerifier();
   mapping(uint256 => SpendPolicy) public spendPolicies;
   mapping(uint256 => PendingSpend) public pendingSpends;
@@ -150,108 +139,31 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   address public recurringPledgeRegistry;
   address[] public primaryMarketFactories;
 
-  constructor(
-    address _primaryMarketFactory
-  ) Ownable(msg.sender) {
+  constructor(address _primaryMarketFactory) Ownable(msg.sender) {
     _setPrimaryMarketFactoryAuthorization(_primaryMarketFactory, true);
   }
 
-  /**
-   * @notice Emitted when a new note is created via deposit
-   * @param noteId The ID of the created note
-   * @param owner The address that deposited and owns the note
-   * @param amount The amount of tokens deposited
-   * @param token The token contract address (address(0) for ETH)
-   * @param tokenType Whether the token is ERC20 or ERC1155
-   * @param tokenId The ERC1155 token ID (0 for ERC20/ETH)
-   */
+  // ============ Events ============
+
+  /// @notice A note came into existence. `delegate` is zero for an undelegated note.
   event NoteCreated(
     uint256 indexed noteId,
-    address indexed owner,
-    uint256 amount,
-    address token,
-    TokenType tokenType,
-    uint256 tokenId
-  );
-
-  /**
-   * @notice Emitted when a note is delegated to another address
-   * @param parentNoteId The note being delegated from
-   * @param childNoteId The new note created for the delegate (same as parent for full delegation)
-   * @param delegate The address receiving the delegation
-   * @param amount The amount delegated
-   */
-  event NoteDelegated(
-    uint256 indexed parentNoteId,
-    uint256 indexed childNoteId,
+    address indexed donor,
     address indexed delegate,
-    uint256 amount
-  );
-
-  event RecurringPledgeRegistrySet(address indexed registry);
-
-  /**
-   * @notice Emitted when a delegation is revoked
-   * @param noteId The note whose delegation was revoked
-   * @param revoker The address that revoked the delegation
-   */
-  event NoteRevoked(uint256 indexed noteId, address indexed revoker);
-
-  /**
-   * @notice The root took an amount back. The original note stays delegated.
-   * @dev `sliceNoteId` is a new note she alone holds. This is not a revocation
-   *      and not a chain split: the slice does not inherit the delegated chain.
-   */
-  event NotePartiallyTakenBack(
-    uint256 indexed noteId,
-    uint256 indexed sliceNoteId,
-    uint256 amount
-  );
-
-  /**
-   * @notice The root replaced the current delegate with a new note.
-   * @dev The original note keeps its chain. A full replacement retires it.
-   *      A partial replacement leaves the remainder on it. `toNoteId` is a new
-   *      note whose chain is exactly [root, newDelegate].
-   */
-  event NoteDelegateReplaced(
-    uint256 indexed fromNoteId,
-    uint256 indexed toNoteId,
-    address indexed newDelegate,
-    uint256 amount
-  );
-
-  /**
-   * @notice Emitted when the root owner reclaims funds from a note
-   * @param noteId The note being reclaimed
-   * @param owner The address receiving the reclaimed funds
-   * @param amount The amount reclaimed
-   * @param token The token contract address
-   * @param tokenType Whether the token is ERC20 or ERC1155
-   * @param tokenId The ERC1155 token ID (0 for ERC20/ETH)
-   */
-  event FundsReclaimed(
-    uint256 indexed noteId,
-    address indexed owner,
     uint256 amount,
     address token,
     TokenType tokenType,
     uint256 tokenId
   );
-
-  /**
-   * @notice Emitted when a note is split during partial delegation
-   * @param originalLeafId The original note ID (becomes the remainder)
-   * @param splitLeafId The new note created for the delegated portion
-   * @param remainderLeafId The note retaining the undelegated remainder
-   * @param splitAmount The amount split off for delegation
-   */
-  event ChainSplit(
-    uint256 indexed originalLeafId,
-    uint256 indexed splitLeafId,
-    uint256 indexed remainderLeafId,
-    uint256 splitAmount
-  );
+  /// @notice Part of a cash note moved to `newNoteId` (whose NoteCreated says who controls it).
+  event NoteSplit(uint256 indexed fromNoteId, uint256 indexed newNoteId, uint256 amount);
+  /// @notice The donor gave an undelegated note to `delegate`, or replaced its delegate.
+  event NoteDelegated(uint256 indexed noteId, address indexed delegate);
+  /// @notice The note is undelegated again. `revoker` is the donor or the departing delegate.
+  event NoteRevoked(uint256 indexed noteId, address indexed revoker);
+  event FundsReclaimed(uint256 indexed noteId, address indexed donor, uint256 amount,
+    address token, TokenType tokenType, uint256 tokenId);
+  event RecurringPledgeRegistrySet(address indexed registry);
 
   event SpendDelaySet(uint256 indexed noteId, uint256 delay);
   event UnsuspiciousDelaySet(uint256 indexed noteId, uint256 delay);
@@ -260,7 +172,6 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   event SpendDeadlineRevised(uint256 indexed noteId, uint256 indexed nonce, uint256 deadline);
   event StrictModeSet(uint256 indexed noteId, bool enabled);
   event SpendFlaggerSet(uint256 indexed noteId, address indexed flagger, bool allowed);
-  event NoteSplitSameChain(uint256 indexed fromNoteId, uint256 indexed newNoteId, uint256 amount);
   event SpendScheduled(
     uint256 indexed noteId,
     uint256 indexed nonce,
@@ -277,30 +188,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   event SpendScheduleCleared(uint256 indexed noteId, uint256 indexed nonce);
   event SpendExecuted(uint256 indexed noteId, uint256 indexed nonce, address indexed caller, bool early);
 
-  /**
-   * @notice Emitted when a note's balance is consumed (spent) during a purchase
-   * @param noteId The note being consumed
-   * @param amountConsumed The amount spent from the note
-   * @param remainingAmount The amount remaining in the note after consumption
-   * @param deleted Whether the note was fully consumed and deleted
-   */
-  event NoteConsumed(
-    uint256 indexed noteId,
-    uint256 amountConsumed,
-    uint256 remainingAmount,
-    bool deleted
-  );
-
-  /**
-   * @notice Emitted when ERC1155 tokens are purchased using notes
-   * @param buyer The address that initiated the purchase
-   * @param erc1155Contract The ERC1155 token contract
-   * @param tokenIds The token IDs purchased
-   * @param counts The amounts of each token purchased
-   * @param totalCost The total amount spent in the payment token
-   * @param inputNoteIds The notes used for payment
-   * @param outputNoteIds The new notes created holding the purchased tokens
-   */
+  event NoteConsumed(uint256 indexed noteId, uint256 amountConsumed, uint256 remainingAmount, bool deleted);
   event ERC1155Purchased(
     address indexed buyer,
     address indexed erc1155Contract,
@@ -310,19 +198,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256[] inputNoteIds,
     uint256[] outputNoteIds
   );
-
-  /**
-   * @notice Emitted when an ERC1155 receipt note is refunded from a failed assurance
-   *         contract back into a settlement-token note — the inverse of a purchase.
-   * @param caller The address that initiated the refund (the note's current leaf owner)
-   * @param primaryMarket The assurance contract the receipts were returned to
-   * @param erc1155Contract The ERC1155 receipt collection
-   * @param tokenId The receipt token ID refunded
-   * @param refundValue The amount of settlement token received and placed in the new note
-   * @param paymentToken The settlement token of the new note
-   * @param inputNoteId The receipt note that was consumed
-   * @param outputNoteId The new settlement-token note (inherits the input note's chain)
-   */
+  /// @notice A whole receipt note from a failed market became a cash note.
   event RefundedIntoNote(
     address indexed caller,
     address indexed primaryMarket,
@@ -333,7 +209,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 inputNoteId,
     uint256 outputNoteId
   );
-
+  /// @notice Earned reimbursement on a receipt became a cash note. The receipt stays.
   event ReimbursementClaimedIntoNote(
     address indexed caller,
     address indexed primaryMarket,
@@ -341,6 +217,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 amount,
     uint256 reimbursementNoteId
   );
+  /// @notice A released market paid out everything left on a receipt. The receipt is gone.
   event PoolPrincipalRedeemedIntoNote(address indexed caller, address indexed primaryMarket,
     uint256 indexed receiptNoteId, uint256 amount, uint256 outputNoteId);
 
@@ -350,10 +227,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
 
   /**
    * @notice Authorize or deauthorize a factory whose deployed contracts conform to IFundingMarket.
-   * @dev DelegatableNotes supports exactly one purchase shape: primary markets implementing
-   *      IFundingMarket. New products plug in by deploying conforming primary markets through
-   *      an authorized factory. A genuinely new exchange mechanism should use a v2 contract or a new
-   *      purchase adapter.
+   * @dev New products plug in by deploying conforming primary markets through an authorized factory.
    */
   function setPrimaryMarketFactoryAuthorization(address primaryMarketFactory, bool authorized) external onlyOwner {
     _setPrimaryMarketFactoryAuthorization(primaryMarketFactory, authorized);
@@ -365,7 +239,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
 
   function isAuthorizedPrimaryMarket(address primaryMarket) public view returns (bool) {
     if (primaryMarket == address(0)) return false;
-    for (uint256 i = 0; i < primaryMarketFactories.length; i++) {
+    uint256 factoryCount = primaryMarketFactories.length;
+    for (uint256 i = 0; i < factoryCount; i++) {
       address factory = primaryMarketFactories[i];
       if (authorizedPrimaryMarketFactories[factory]
         && IPrimaryMarketFactory(factory).isDeployedPrimaryMarket(primaryMarket)) {
@@ -386,27 +261,35 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     emit PrimaryMarketFactoryAuthorizationSet(primaryMarketFactory, authorized);
   }
 
-  // ============ Hash Helpers ============
+  // ============ Who may act ============
 
-  function _computeChainHash(address owner, bytes32 parentChainHash) private pure returns (bytes32) {
-    return keccak256(abi.encodePacked(owner, parentChainHash));
+  /// @notice The address that may spend the note: its delegate, or the donor if undelegated.
+  function controllerOf(uint256 noteId) public view returns (address) {
+    Note storage note = _existing(noteId);
+    return note.delegate == address(0) ? note.donor : note.delegate;
   }
 
-  function _verifyAndComputeChainHash(address[] memory owners) private pure returns (bytes32) {
-    // Empty-input guard, not a balance or timestamp check.
-    // slither-disable-next-line incorrect-equality
-    if (owners.length == 0) revert EmptyChain();
-    if (owners.length > MAX_DELEGATION_DEPTH) revert ChainTooLong();
-
-    // Build hash from root to leaf (owners[length-1] is root, owners[0] is leaf)
-    bytes32 hash = bytes32(0);
-    for (uint256 i = owners.length; i > 0; i--) {
-      hash = _computeChainHash(owners[i - 1], hash);
-    }
-    return hash;
+  function _existing(uint256 noteId) private view returns (Note storage note) {
+    note = notes[noteId];
+    if (note.donor == address(0)) revert NoteDoesNotExist();
   }
 
-  // ============ Deposit Functions ============
+  function _requireDonor(uint256 noteId) private view returns (Note storage note) {
+    note = _existing(noteId);
+    if (note.donor != _msgSender()) revert NotDonor();
+  }
+
+  function _requireController(uint256 noteId) private view returns (Note storage note) {
+    note = _existing(noteId);
+    if (_msgSender() != (note.delegate == address(0) ? note.donor : note.delegate)) revert NotController();
+  }
+
+  function _requireDelegate(uint256 noteId) private view returns (Note storage note) {
+    note = _existing(noteId);
+    if (note.delegate == address(0) || note.delegate != _msgSender()) revert NotDelegate();
+  }
+
+  // ============ Creating notes ============
 
   function setRecurringPledgeRegistry(address registry) external onlyOwner {
     if (recurringPledgeRegistry != address(0)) revert RecurringPledgeRegistryAlreadySet();
@@ -416,7 +299,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   function createDelegatedNoteFor(
-    address rootOwner,
+    address donor,
     address token,
     uint256 amount,
     address delegateTo,
@@ -425,337 +308,208 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     bool strictMode,
     address[] calldata flaggers,
     bytes32[] calldata fineIds
-  ) external nonReentrant returns (uint256) {
+  ) external nonReentrant returns (uint256 noteId) {
     if (_msgSender() != recurringPledgeRegistry) revert UnauthorizedRecurringPledgeRegistry();
-    if (rootOwner == address(0) || token == address(0) || delegateTo == address(0)) revert ZeroAddress();
+    if (donor == address(0) || token == address(0) || delegateTo == address(0)) revert ZeroAddress();
     if (amount == 0) revert AmountMustBeGreaterThanZero();
-    if (rootOwner == delegateTo) revert CircularDelegationDetected();
+    if (donor == delegateTo) revert CircularDelegationDetected();
     if (unsuspiciousDelay > spendDelay) revert UnsuspiciousDelayExceedsStanding();
 
-    uint256 noteId = nextNoteId++;
-    bytes32 rootChainHash = _computeChainHash(rootOwner, bytes32(0));
-    bytes32 delegatedChainHash = _computeChainHash(delegateTo, rootChainHash);
-
-    notes[noteId] = Note({
-      chainHash: delegatedChainHash,
-      amount: amount,
-      token: token,
-      tokenType: TokenType.ERC20,
-      tokenId: 0
-    });
+    noteId = _mint(donor, delegateTo, amount, token, TokenType.ERC20, 0);
     _writePolicy(noteId, spendDelay, unsuspiciousDelay, strictMode, flaggers, delegateTo);
     _includeFineIds(noteId, fineIds);
 
-    emit NoteCreated(noteId, rootOwner, amount, token, TokenType.ERC20, 0);
-    emit NoteDelegated(noteId, noteId, delegateTo, amount);
-
-    // Slither: rootOwner is only supplied by the trusted RecurringPledges registry,
-    // which stores rootOwner as the pledge creator; arbitrary callers cannot pull funds.
+    // donor is supplied only by the trusted RecurringPledges registry, which stores
+    // it as the pledge creator; arbitrary callers cannot pull funds.
     // slither-disable-next-line arbitrary-send-erc20
-    // slither-disable-next-line arbitrary-send-erc20
-    IERC20(token).safeTransferFrom(rootOwner, address(this), amount);
-
-    return noteId;
+    IERC20(token).safeTransferFrom(donor, address(this), amount);
   }
 
   /**
-   * @notice Deposit tokens to create a new note owned by the caller
-   * @dev For ETH deposits, send ETH with the call and set token to address(0).
-   *      For ERC20, approve this contract first. For ERC1155, set approval for all.
-   * @param token The token contract address (address(0) for ETH)
-   * @param tokenType ERC20 or ERC1155
-   * @param tokenId The ERC1155 token ID (ignored for ERC20/ETH)
-   * @param amount The amount to deposit (ignored for ETH, uses msg.value instead)
-   * @return The ID of the created note
+   * @notice Deposit tokens into a new undelegated note.
+   * @dev For ETH, send value and set token to address(0). For ERC20, approve first.
+   *      For ERC1155, set approval for all.
    */
   function deposit(
     address token,
     TokenType tokenType,
     uint256 tokenId,
     uint256 amount
-  ) public payable nonReentrant returns (uint256) {
-    address owner = _msgSender();
-    uint256 actualAmount;
-
+  ) public payable nonReentrant returns (uint256 noteId) {
+    address donor = _msgSender();
     if (token == address(0)) {
       if (msg.value == 0) revert MustSendETH();
       if (tokenType != TokenType.ERC20) revert ETHMustUseERC20Type();
-      actualAmount = msg.value;
+      amount = msg.value;
       tokenId = 0;
     } else if (tokenType == TokenType.ERC20) {
       if (amount == 0) revert AmountMustBeGreaterThanZero();
       if (msg.value != 0) revert NoETHForERC20();
-      actualAmount = amount;
       tokenId = 0;
     } else {
       if (amount == 0) revert AmountMustBeGreaterThanZero();
       if (msg.value != 0) revert NoETHForERC1155();
-      actualAmount = amount;
     }
 
-    uint256 noteId = nextNoteId++;
-    bytes32 chainHash = _computeChainHash(owner, bytes32(0));
-
-    notes[noteId] = Note({
-      chainHash: chainHash,
-      amount: actualAmount,
-      token: token,
-      tokenType: tokenType,
-      tokenId: tokenId
-    });
-
-    emit NoteCreated(noteId, owner, actualAmount, token, tokenType, tokenId);
+    noteId = _mint(donor, address(0), amount, token, tokenType, tokenId);
 
     if (token != address(0)) {
       if (tokenType == TokenType.ERC20) {
-        IERC20(token).safeTransferFrom(owner, address(this), amount);
+        IERC20(token).safeTransferFrom(donor, address(this), amount);
       } else {
-        IERC1155(token).safeTransferFrom(owner, address(this), tokenId, amount, "");
+        IERC1155(token).safeTransferFrom(donor, address(this), tokenId, amount, "");
       }
     }
-
-    return noteId;
   }
 
-  // ============ Reclaim Functions ============
-
-  /**
-   * @dev Reclaim funds from a note. Caller must be the root (depositor).
-   * Only root notes (non-delegated) can be reclaimed.
-   * @param noteId The note to reclaim
-   */
-  // slither-disable-next-line arbitrary-send-eth
-  function reclaimFunds(uint256 noteId) external nonReentrant {
-    Note storage note = notes[noteId];
-    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
-
-    address caller = _msgSender();
-    if (caller == address(0)) revert ZeroAddress();
-    bytes32 expectedHash = _computeChainHash(caller, bytes32(0));
-    if (note.chainHash != expectedHash) revert NotRootNoteOrNotOwner();
-
-    address token = note.token;
-    uint256 amount = note.amount;
-    TokenType tokenType = note.tokenType;
-    uint256 tokenId = note.tokenId;
-
-    delete notes[noteId];
-
-    if (tokenType == TokenType.ERC20) {
-      if (token == address(0)) {
-        // slither-disable-next-line low-level-calls
-        (bool success, ) = payable(caller).call{value: amount}("");
-        if (!success) revert ETHTransferFailed();
-      } else {
-        IERC20(token).safeTransfer(caller, amount);
-      }
-    } else {
-      IERC1155(token).safeTransferFrom(address(this), caller, tokenId, amount, "");
-    }
-
-    emit FundsReclaimed(noteId, caller, amount, token, tokenType, tokenId);
-  }
-
-
-  // ============ Delegation Functions ============
-
-  /**
-   * @dev Delegate a note (full or partial amount).
-   * @param noteId The note to delegate from
-   * @param owners The current delegation chain (leaf first, root last)
-   * @param delegateTo The address to delegate to
-   * @param amountToDelegate The amount to delegate
-   */
-  function delegate(
-    uint256 noteId,
-    address[] calldata owners,
+  function _mint(
+    address donor,
     address delegateTo,
-    uint256 amountToDelegate
-  ) public nonReentrant returns (uint256 delegatedNoteId, uint256 remainderNoteId) {
-    Note storage note = notes[noteId];
-    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
-
-    bytes32 expectedHash = _verifyAndComputeChainHash(owners);
-    if (note.chainHash != expectedHash) revert InvalidChain();
-    if (owners[0] != _msgSender()) revert NotNoteOwner();
-    if (amountToDelegate == 0 || amountToDelegate > note.amount) revert InvalidDelegationAmount();
-    if (delegateTo == address(0)) revert CannotDelegateToZeroAddress();
-    // The leaf of an undelegated note is the root. A second hop is rejected.
-    if (owners.length != 1) revert DelegationHopLimit();
-
-    for (uint256 i = 0; i < owners.length; i++) {
-      if (owners[i] == delegateTo) revert CircularDelegationDetected();
-    }
-
-    bytes32 newChainHash = _computeChainHash(delegateTo, note.chainHash);
-
-    if (amountToDelegate == note.amount) {
-      // Full delegation - just update the chain hash
-      note.chainHash = newChainHash;
-      emit NoteDelegated(noteId, noteId, delegateTo, amountToDelegate);
-      return (noteId, 0);
-    } else {
-      // Partial delegation - split into two notes
-      uint256 remainderAmount = note.amount - amountToDelegate;
-
-      // Create new note for delegated portion
-      delegatedNoteId = nextNoteId++;
-      notes[delegatedNoteId] = Note({
-        chainHash: newChainHash,
-        amount: amountToDelegate,
-        token: note.token,
-        tokenType: note.tokenType,
-        tokenId: note.tokenId
-      });
-
-      // poolNotes is this contract's own accounting companion. split() only
-      // reads the market, and the public entry points are nonReentrant.
-      // slither-disable-next-line reentrancy-no-eth
-      _moveClaimPortion(noteId, delegatedNoteId, amountToDelegate);
-      _writePolicy(
-        delegatedNoteId,
-        spendPolicies[noteId].delay,
-        spendPolicies[noteId].unsuspiciousDelay,
-        spendPolicies[noteId].strictMode,
-        spendFlaggerList[noteId],
-        delegateTo
-      );
-      _copyFineList(noteId, delegatedNoteId);
-
-      // Update original note with remainder (keep same chain)
-      note.amount = remainderAmount;
-
-      emit ChainSplit(noteId, delegatedNoteId, noteId, amountToDelegate);
-      emit NoteDelegated(noteId, delegatedNoteId, delegateTo, amountToDelegate);
-
-      return (delegatedNoteId, noteId);
-    }
-  }
-
-  /**
-   * @notice Root replaces the single delegate on this note, in whole or in part.
-   * @dev Mints a new note with chain [root, newDelegate]. Does not rewrite the
-   *      chain on `noteId`. A full replacement deletes `noteId`. A partial
-   *      replacement leaves the remainder delegated to the current leaf.
-   *      `owners` must be the current chain, leaf first, and exactly length 2.
-   * @return replacedNoteId The new note controlled by `newDelegate`
-   * @return remainderNoteId `noteId` when some amount stays, otherwise 0
-   */
-  function replaceDelegate(
-    uint256 noteId,
-    address[] calldata owners,
-    address newDelegate,
-    uint256 amount
-  ) external nonReentrant returns (uint256 replacedNoteId, uint256 remainderNoteId) {
-    return _replaceDelegate(noteId, owners, newDelegate, amount, spendPolicies[noteId].delay);
-  }
-
-  /// @notice Replacement that also sets the new note's delay in the same action.
-  function replaceDelegateWithDelay(
-    uint256 noteId,
-    address[] calldata owners,
-    address newDelegate,
     uint256 amount,
-    uint256 newDelay
-  ) external nonReentrant returns (uint256 replacedNoteId, uint256 remainderNoteId) {
-    return _replaceDelegate(noteId, owners, newDelegate, amount, newDelay);
-  }
-
-  function _replaceDelegate(
-    uint256 noteId,
-    address[] calldata owners,
-    address newDelegate,
-    uint256 amount,
-    uint256 newDelay
-  ) private returns (uint256 replacedNoteId, uint256 remainderNoteId) {
-    Note storage note = notes[noteId];
-    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
-
-    bytes32 expectedHash = _verifyAndComputeChainHash(owners);
-    if (note.chainHash != expectedHash) revert InvalidChain();
-    if (owners.length != 2) revert ReplaceRequiresOneDelegate();
-    if (owners[owners.length - 1] != _msgSender()) revert NotNoteRoot();
-    if (amount == 0 || amount > note.amount) revert InvalidDelegationAmount();
-    if (newDelegate == address(0)) revert CannotDelegateToZeroAddress();
-    if (newDelegate == owners[0] || newDelegate == owners[1]) revert CircularDelegationDetected();
-
-    address root = owners[1];
-    address token = note.token;
-    TokenType tokenType = note.tokenType;
-    uint256 tokenId = note.tokenId;
-    bool strictMode = spendPolicies[noteId].strictMode;
-    uint256 copiedUnsuspicious = spendPolicies[noteId].unsuspiciousDelay;
-    if (copiedUnsuspicious > newDelay) copiedUnsuspicious = newDelay;
-    _clearPending(noteId);
-    bytes32 newChainHash = _computeChainHash(newDelegate, _computeChainHash(root, bytes32(0)));
-
-    replacedNoteId = nextNoteId++;
-    notes[replacedNoteId] = Note({
-      chainHash: newChainHash,
+    address token,
+    TokenType tokenType,
+    uint256 tokenId
+  ) private returns (uint256 noteId) {
+    noteId = nextNoteId++;
+    notes[noteId] = Note({
+      donor: donor,
+      delegate: delegateTo,
       amount: amount,
       token: token,
       tokenType: tokenType,
       tokenId: tokenId
     });
-    // slither-disable-next-line reentrancy-no-eth
-    _moveClaimPortion(noteId, replacedNoteId, amount);
-    address[] memory flaggers = spendFlaggerList[noteId];
-    _writePolicy(replacedNoteId, newDelay, copiedUnsuspicious, strictMode, flaggers, newDelegate);
-    _copyFineList(noteId, replacedNoteId);
+    emit NoteCreated(noteId, donor, delegateTo, amount, token, tokenType, tokenId);
+  }
 
-    if (amount == note.amount) {
-      delete notes[noteId];
-      delete reimbursementClaims[noteId];
-      _deleteSpendPolicy(noteId);
-      remainderNoteId = 0;
+  /// @dev Move `amount` of a cash note into a new note with the given controller and the same rules.
+  function _splitCash(uint256 noteId, uint256 amount, address newDelegate) private returns (uint256 newNoteId) {
+    Note storage note = notes[noteId];
+    if (note.tokenType != TokenType.ERC20) revert ReceiptsStayWhole();
+    if (amount == 0 || amount >= note.amount) revert SplitAmountMustBePartial();
+    newNoteId = _mint(note.donor, newDelegate, amount, note.token, note.tokenType, note.tokenId);
+    _copySpendPolicy(noteId, newNoteId, newDelegate);
+    note.amount -= amount;
+    emit NoteSplit(noteId, newNoteId, amount);
+  }
+
+  // ============ Reclaim ============
+
+  /// @notice The donor withdraws an undelegated note to their wallet.
+  // slither-disable-next-line arbitrary-send-eth
+  function reclaimFunds(uint256 noteId) external nonReentrant {
+    Note memory note = _requireDonor(noteId);
+    if (note.delegate != address(0)) revert NoteIsDelegated();
+
+    _deleteNote(noteId);
+
+    if (note.tokenType == TokenType.ERC20) {
+      if (note.token == address(0)) {
+        // slither-disable-next-line low-level-calls
+        (bool success, ) = payable(note.donor).call{value: note.amount}("");
+        if (!success) revert ETHTransferFailed();
+      } else {
+        IERC20(note.token).safeTransfer(note.donor, note.amount);
+      }
     } else {
-      note.amount -= amount;
-      remainderNoteId = noteId;
+      IERC1155(note.token).safeTransferFrom(address(this), note.donor, note.tokenId, note.amount, "");
     }
 
-    emit NoteCreated(replacedNoteId, root, amount, token, tokenType, tokenId);
-    emit NoteDelegateReplaced(noteId, replacedNoteId, newDelegate, amount);
+    emit FundsReclaimed(noteId, note.donor, note.amount, note.token, note.tokenType, note.tokenId);
   }
 
-  function _moveClaimPortion(uint256 fromNoteId, uint256 toNoteId, uint256 amount) private {
-    ReimbursementClaim storage originalClaim = reimbursementClaims[fromNoteId];
-    if (originalClaim.primaryMarket == address(0)) return;
-    uint256 noteAmount = notes[fromNoteId].amount;
-    // slither-disable-next-line reentrancy-no-eth
-    poolNotes.split(fromNoteId, toNoteId, originalClaim.primaryMarket, originalClaim.contribution, amount, noteAmount);
-    uint256 movedContribution = originalClaim.contribution * amount / noteAmount;
-    uint256 movedWithdrawn = originalClaim.withdrawn * amount / noteAmount;
-    reimbursementClaims[toNoteId] = ReimbursementClaim({
-      primaryMarket: originalClaim.primaryMarket,
-      contribution: movedContribution,
-      withdrawn: movedWithdrawn
-    });
-    originalClaim.contribution -= movedContribution;
-    originalClaim.withdrawn -= movedWithdrawn;
+  // ============ Delegation ============
+
+  /**
+   * @notice The donor gives an undelegated note (or, for cash, part of it) to a delegate.
+   * @return delegatedNoteId The note the delegate now controls: `noteId` for the whole note,
+   *         otherwise a new note split off it.
+   */
+  function delegate(uint256 noteId, address delegateTo, uint256 amount)
+    public nonReentrant returns (uint256 delegatedNoteId)
+  {
+    Note storage note = _requireDonor(noteId);
+    if (note.delegate != address(0)) revert NoteIsDelegated();
+    if (delegateTo == address(0)) revert CannotDelegateToZeroAddress();
+    if (delegateTo == note.donor) revert CircularDelegationDetected();
+    if (amount == 0 || amount > note.amount) revert InvalidDelegationAmount();
+
+    if (amount < note.amount) return _splitCash(noteId, amount, delegateTo);
+    _removeFlagger(noteId, delegateTo);
+    note.delegate = delegateTo;
+    emit NoteDelegated(noteId, delegateTo);
+    return noteId;
   }
 
-
-  // ============ Waiting period ============
-
-  function delegateWithDelay(
-    uint256 noteId,
-    address[] calldata owners,
-    address delegateTo,
-    uint256 amountToDelegate,
-    uint256 delay
-  ) external returns (uint256 delegatedNoteId, uint256 remainderNoteId) {
+  function delegateWithDelay(uint256 noteId, address delegateTo, uint256 amount, uint256 delay)
+    external returns (uint256 delegatedNoteId)
+  {
     // slither-disable-next-line reentrancy-no-eth
-    (delegatedNoteId, remainderNoteId) = delegate(noteId, owners, delegateTo, amountToDelegate);
-    spendPolicies[delegatedNoteId].delay = delay;
-    if (spendPolicies[delegatedNoteId].unsuspiciousDelay > delay) {
-      spendPolicies[delegatedNoteId].unsuspiciousDelay = delay;
-      emit UnsuspiciousDelaySet(delegatedNoteId, delay);
+    delegatedNoteId = delegate(noteId, delegateTo, amount);
+    _setDelay(delegatedNoteId, delay);
+  }
+
+  /// @notice The donor hands a delegated note to a different delegate. Same note id.
+  ///         Any scheduled spend is cleared; `newDelay` becomes the note's standing wait.
+  function replaceDelegate(uint256 noteId, address newDelegate, uint256 newDelay) external nonReentrant {
+    Note storage note = _requireDonor(noteId);
+    if (note.delegate == address(0)) revert NoteNotDelegated();
+    if (newDelegate == address(0)) revert CannotDelegateToZeroAddress();
+    if (newDelegate == note.donor || newDelegate == note.delegate) revert CircularDelegationDetected();
+    _clearPending(noteId);
+    _removeFlagger(noteId, newDelegate);
+    note.delegate = newDelegate;
+    emit NoteDelegated(noteId, newDelegate);
+    _setDelay(noteId, newDelay);
+  }
+
+  /// @notice The donor takes a note back, or the delegate gives it back.
+  function revoke(uint256 noteId) external nonReentrant {
+    _revoke(noteId);
+  }
+
+  /// @notice Revoke each note. A note that no longer exists is skipped.
+  function revokeMany(uint256[] calldata noteIds) external nonReentrant {
+    // slither-disable-next-line costly-loop
+    for (uint256 i = 0; i < noteIds.length; i++) {
+      if (notes[noteIds[i]].donor == address(0)) continue;
+      _revoke(noteIds[i]);
     }
-    emit SpendDelaySet(delegatedNoteId, delay);
   }
 
-  function setSpendDelay(uint256 noteId, address[] calldata owners, uint256 delay) external {
-    _requireRoot(noteId, owners);
+  function _revoke(uint256 noteId) private {
+    Note storage note = _existing(noteId);
+    if (note.delegate == address(0)) revert NoteNotDelegated();
+    address caller = _msgSender();
+    if (caller != note.donor && caller != note.delegate) revert NotController();
+    _clearPending(noteId);
+    note.delegate = address(0);
+    emit NoteRevoked(noteId, caller);
+  }
+
+  /// @notice The donor takes part of a delegated cash note back. The rest stays delegated.
+  function partialTakeback(uint256 noteId, uint256 amount) external nonReentrant returns (uint256 sliceNoteId) {
+    Note storage note = _requireDonor(noteId);
+    if (note.delegate == address(0)) revert NoteNotDelegated();
+    if (pendingSpends[noteId].exists) revert SpendAlreadyScheduled();
+    return _splitCash(noteId, amount, address(0));
+  }
+
+  /// @notice Whoever controls a cash note splits it in two, same donor, delegate, and rules.
+  function splitNote(uint256 noteId, uint256 amount) external nonReentrant returns (uint256 newNoteId) {
+    Note storage note = _requireController(noteId);
+    if (pendingSpends[noteId].exists) revert SpendAlreadyScheduled();
+    return _splitCash(noteId, amount, note.delegate);
+  }
+
+  // ============ Spending rules (set by the donor) ============
+
+  function setSpendDelay(uint256 noteId, uint256 delay) external {
+    _requireDonor(noteId);
+    _setDelay(noteId, delay);
+  }
+
+  function _setDelay(uint256 noteId, uint256 delay) private {
     spendPolicies[noteId].delay = delay;
     if (spendPolicies[noteId].unsuspiciousDelay > delay) {
       spendPolicies[noteId].unsuspiciousDelay = delay;
@@ -764,8 +518,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     emit SpendDelaySet(noteId, delay);
   }
 
-  function setUnsuspiciousDelay(uint256 noteId, address[] calldata owners, uint256 delay) external {
-    _requireRoot(noteId, owners);
+  function setUnsuspiciousDelay(uint256 noteId, uint256 delay) external {
+    _requireDonor(noteId);
     if (delay > spendPolicies[noteId].delay) revert UnsuspiciousDelayExceedsStanding();
     spendPolicies[noteId].unsuspiciousDelay = delay;
     pendingPolicies[noteId].unsuspiciousDelay = delay;
@@ -773,31 +527,13 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     _revisePending(noteId);
   }
 
-  function setFineListed(
-    uint256 noteId,
-    address[] calldata owners,
-    bytes32 beneficiaryId,
-    bool allowed
-  ) external {
-    _requireRoot(noteId, owners);
+  function setFineListed(uint256 noteId, bytes32 beneficiaryId, bool allowed) external {
+    _requireDonor(noteId);
     if (beneficiaryId == bytes32(0)) revert ZeroAddress();
-    if (allowed == fineListed[noteId][beneficiaryId]) {
-      emit FineListSet(noteId, beneficiaryId, allowed);
-      return;
-    }
-    if (allowed) {
-      fineListed[noteId][beneficiaryId] = true;
-      fineListIds[noteId].push(beneficiaryId);
-    } else {
-      fineListed[noteId][beneficiaryId] = false;
-      bytes32[] storage ids = fineListIds[noteId];
-      for (uint256 i = 0; i < ids.length; i++) {
-        if (ids[i] == beneficiaryId) {
-          ids[i] = ids[ids.length - 1];
-          ids.pop();
-          break;
-        }
-      }
+    if (allowed != fineListed[noteId][beneficiaryId]) {
+      fineListed[noteId][beneficiaryId] = allowed;
+      if (allowed) fineListIds[noteId].push(beneficiaryId);
+      else _removeBytes32(fineListIds[noteId], beneficiaryId);
     }
     emit FineListSet(noteId, beneficiaryId, allowed);
     _revisePending(noteId);
@@ -808,42 +544,26 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   /// @notice The delay and class a delegate spend of `primaryMarket` would use now.
-  function effectiveSpendDelay(uint256 noteId, address primaryMarket) external view returns (uint256 delay, uint8 class) {
+  function effectiveSpendDelay(uint256 noteId, address primaryMarket)
+    external view returns (uint256 delay, uint8 class)
+  {
     return _classification(noteId, primaryMarket);
   }
 
-  function setStrictMode(uint256 noteId, address[] calldata owners, bool enabled) external {
-    _requireRoot(noteId, owners);
+  function setStrictMode(uint256 noteId, bool enabled) external {
+    _requireDonor(noteId);
     spendPolicies[noteId].strictMode = enabled;
     emit StrictModeSet(noteId, enabled);
   }
 
-  function setSpendFlagger(
-    uint256 noteId,
-    address[] calldata owners,
-    address flagger,
-    bool allowed
-  ) external {
-    _requireRoot(noteId, owners);
+  function setSpendFlagger(uint256 noteId, address flagger, bool allowed) external {
+    Note storage note = _requireDonor(noteId);
     if (flagger == address(0)) revert ZeroAddress();
-    if (owners.length > 1 && flagger == owners[0]) revert FlaggerCannotBeDelegate();
-    if (allowed == isSpendFlagger[noteId][flagger]) {
-      emit SpendFlaggerSet(noteId, flagger, allowed);
-      return;
-    }
-    if (allowed) {
-      isSpendFlagger[noteId][flagger] = true;
-      spendFlaggerList[noteId].push(flagger);
-    } else {
-      isSpendFlagger[noteId][flagger] = false;
-      address[] storage list = spendFlaggerList[noteId];
-      for (uint256 i = 0; i < list.length; i++) {
-        if (list[i] == flagger) {
-          list[i] = list[list.length - 1];
-          list.pop();
-          break;
-        }
-      }
+    if (allowed && flagger == note.delegate) revert FlaggerCannotBeDelegate();
+    if (allowed != isSpendFlagger[noteId][flagger]) {
+      isSpendFlagger[noteId][flagger] = allowed;
+      if (allowed) spendFlaggerList[noteId].push(flagger);
+      else _removeAddress(spendFlaggerList[noteId], flagger);
     }
     emit SpendFlaggerSet(noteId, flagger, allowed);
   }
@@ -852,76 +572,37 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     return spendFlaggerList[noteId];
   }
 
-  function splitNote(
-    uint256 noteId,
-    address[] calldata owners,
-    uint256 amount
-  ) external nonReentrant returns (uint256 newNoteId) {
-    Note storage note = _requireDelegatedLeaf(noteId, owners);
-    if (pendingSpends[noteId].exists) revert SpendAlreadyScheduled();
-    if (amount == 0 || amount >= note.amount) revert SplitAmountMustBePartial();
-
-    newNoteId = nextNoteId++;
-    notes[newNoteId] = Note({
-      chainHash: note.chainHash,
-      amount: amount,
-      token: note.token,
-      tokenType: note.tokenType,
-      tokenId: note.tokenId
-    });
-    address[] memory flaggers = spendFlaggerList[noteId];
-    _writePolicy(
-      newNoteId,
-      spendPolicies[noteId].delay,
-      spendPolicies[noteId].unsuspiciousDelay,
-      spendPolicies[noteId].strictMode,
-      flaggers,
-      owners[0]
-    );
-    _copyFineList(noteId, newNoteId);
-    _moveClaimPortion(noteId, newNoteId, amount);
-    note.amount -= amount;
-    emit NoteSplitSameChain(noteId, newNoteId, amount);
-  }
+  // ============ Scheduled spends (delegate proposes, waits, donor can veto) ============
 
   function scheduleSpend(
     uint256 noteId,
-    address[] calldata owners,
     address primaryMarket,
     address erc1155Contract,
     uint256 tokenId,
     uint256 count
   ) external nonReentrant {
-    Note storage note = _requireDelegatedLeaf(noteId, owners);
+    Note storage note = _requireDelegate(noteId);
     if (pendingSpends[noteId].exists) revert SpendAlreadyScheduled();
     if (count == 0) revert AmountMustBeGreaterThanZero();
-
-    _requireScheduledSpendUsesWholeNote(
-      primaryMarket,
-      erc1155Contract,
-      tokenId,
-      count,
-      note.amount
-    );
+    _requireScheduledSpendUsesWholeNote(primaryMarket, erc1155Contract, tokenId, count, note.amount);
 
     (uint256 delay, uint8 class) = _classification(noteId, primaryMarket);
     if (delay == 0) {
       PurchaseShare[] memory shares = new PurchaseShare[](1);
-      shares[0] = PurchaseShare({ noteId: noteId, chain: owners, shares: count });
+      shares[0] = PurchaseShare({ noteId: noteId, shares: count });
       _purchaseFromPrimaryMarket(shares, primaryMarket, erc1155Contract, tokenId, count);
       return;
     }
 
     uint256 nonce = nextScheduleNonce++;
-    uint256 scheduledAt = block.timestamp;
     pendingPolicies[noteId] = spendPolicies[noteId];
-    uint256 deadline = scheduledAt + delay;
+    uint256 deadline = block.timestamp + delay;
     pendingSpends[noteId] = PendingSpend({
       primaryMarket: primaryMarket,
       erc1155Contract: erc1155Contract,
       tokenId: tokenId,
       count: count,
-      scheduledAt: scheduledAt,
+      scheduledAt: block.timestamp,
       deadline: deadline,
       nonce: nonce,
       paused: false,
@@ -929,38 +610,32 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     });
     emit SpendClassResolved(noteId, class, _routeBeneficiaryId(primaryMarket));
     emit SpendScheduled(
-      noteId,
-      nonce,
-      owners[0],
-      primaryMarket,
-      erc1155Contract,
-      tokenId,
-      count,
-      note.amount,
-      deadline
+      noteId, nonce, note.delegate, primaryMarket, erc1155Contract, tokenId, count, note.amount, deadline
     );
   }
 
-  function cancelScheduledSpend(uint256 noteId, address[] calldata owners) external nonReentrant {
-    _requireChain(noteId, owners);
+  /// @notice The donor or the delegate cancels a scheduled spend. A paused spend is the donor's call.
+  function cancelScheduledSpend(uint256 noteId) external nonReentrant {
+    Note storage note = _existing(noteId);
     PendingSpend storage pending = pendingSpends[noteId];
     if (!pending.exists) revert NoScheduledSpend();
     address caller = _msgSender();
-    bool isRoot = caller == owners[owners.length - 1];
-    bool isLeaf = caller == owners[0];
-    if (!isRoot && !isLeaf) revert NotNoteOwner();
-    if (isLeaf && !isRoot && pending.paused) revert SpendPaused();
+    bool isDonor = caller == note.donor;
+    if (!isDonor && caller != note.delegate) revert NotController();
+    if (!isDonor && pending.paused) revert SpendPaused();
     uint256 nonce = pending.nonce;
     delete pendingSpends[noteId];
     emit SpendCancelled(noteId, nonce, caller);
   }
 
-  function approveScheduledSpend(uint256 noteId, address[] calldata owners) external nonReentrant {
-    _requireRoot(noteId, owners);
-    _executePending(noteId, owners, true);
+  /// @notice The donor approves a scheduled spend without waiting.
+  function approveScheduledSpend(uint256 noteId) external nonReentrant {
+    _requireDonor(noteId);
+    _executePending(noteId, true);
   }
 
-  function executeScheduledSpend(uint256 noteId, address[] calldata owners) external nonReentrant {
+  /// @notice Anyone executes a scheduled spend once its wait is over.
+  function executeScheduledSpend(uint256 noteId) external nonReentrant {
     PendingSpend storage pending = pendingSpends[noteId];
     if (!pending.exists) revert NoScheduledSpend();
     if (pending.paused) revert SpendPaused();
@@ -972,65 +647,37 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
       if (pending.deadline != previousDeadline) return;
       revert SpendNotDue();
     }
-    _executePending(noteId, owners, false);
+    _executePending(noteId, false);
   }
 
-  function flagScheduledSpend(uint256 noteId, address[] calldata owners) external {
-    _requireChain(noteId, owners);
+  function flagScheduledSpend(uint256 noteId) external {
+    Note storage note = _existing(noteId);
     PendingSpend storage pending = pendingSpends[noteId];
     if (!pending.exists) revert NoScheduledSpend();
     address caller = _msgSender();
     if (!isSpendFlagger[noteId][caller]) revert NotSpendFlagger();
-    if (caller == owners[0]) revert FlaggerCannotBeDelegate();
+    if (caller == note.delegate) revert FlaggerCannotBeDelegate();
     if (caller == pending.primaryMarket) revert FlaggerCannotBeMarket();
     bool pause = spendPolicies[noteId].strictMode;
     if (pause) pending.paused = true;
     emit SpendFlagged(noteId, pending.nonce, caller, pause);
   }
 
-  function _executePending(uint256 noteId, address[] calldata owners, bool early) private {
+  function _executePending(uint256 noteId, bool early) private {
     PendingSpend memory pending = pendingSpends[noteId];
     if (!pending.exists) revert NoScheduledSpend();
     _requireScheduledSpendUsesWholeNote(
-      pending.primaryMarket,
-      pending.erc1155Contract,
-      pending.tokenId,
-      pending.count,
-      notes[noteId].amount
-    );
+      pending.primaryMarket, pending.erc1155Contract, pending.tokenId, pending.count, notes[noteId].amount);
     (, uint8 class) = _classification(noteId, pending.primaryMarket);
     emit SpendClassResolved(noteId, class, _routeBeneficiaryId(pending.primaryMarket));
     delete pendingSpends[noteId];
     delete pendingPolicies[noteId];
     scheduledExecution = true;
     PurchaseShare[] memory shares = new PurchaseShare[](1);
-    shares[0] = PurchaseShare({ noteId: noteId, chain: owners, shares: pending.count });
-    _purchaseFromPrimaryMarket(
-      shares,
-      pending.primaryMarket,
-      pending.erc1155Contract,
-      pending.tokenId,
-      pending.count
-    );
+    shares[0] = PurchaseShare({ noteId: noteId, shares: pending.count });
+    _purchaseFromPrimaryMarket(shares, pending.primaryMarket, pending.erc1155Contract, pending.tokenId, pending.count);
     scheduledExecution = false;
     emit SpendExecuted(noteId, pending.nonce, _msgSender(), early);
-  }
-
-  function _requireRoot(uint256 noteId, address[] calldata owners) private view {
-    _requireChain(noteId, owners);
-    if (owners[owners.length - 1] != _msgSender()) revert NotNoteRoot();
-  }
-
-  function _requireDelegatedLeaf(uint256 noteId, address[] calldata owners) private view returns (Note storage note) {
-    note = _requireChain(noteId, owners);
-    if (owners.length != 2) revert DelegationHopLimit();
-    if (owners[0] != _msgSender()) revert NotNoteOwner();
-  }
-
-  function _requireChain(uint256 noteId, address[] calldata owners) private view returns (Note storage note) {
-    note = notes[noteId];
-    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
-    if (note.chainHash != _verifyAndComputeChainHash(owners)) revert InvalidChain();
   }
 
   function _requireScheduledSpendUsesWholeNote(
@@ -1057,39 +704,6 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     emit SpendScheduleCleared(noteId, nonce);
   }
 
-  function _deleteSpendPolicy(uint256 noteId) private {
-    delete spendPolicies[noteId];
-    _deleteFineList(noteId);
-    address[] storage list = spendFlaggerList[noteId];
-    for (uint256 i = 0; i < list.length; i++) {
-      delete isSpendFlagger[noteId][list[i]];
-    }
-    delete spendFlaggerList[noteId];
-  }
-
-  function _writePolicy(
-    uint256 noteId,
-    uint256 delay,
-    uint256 unsuspiciousDelay,
-    bool strictMode,
-    address[] memory flaggers,
-    address delegateTo
-  ) private {
-    spendPolicies[noteId].delay = delay;
-    spendPolicies[noteId].unsuspiciousDelay = unsuspiciousDelay;
-    spendPolicies[noteId].strictMode = strictMode;
-    emit SpendDelaySet(noteId, delay);
-    emit UnsuspiciousDelaySet(noteId, unsuspiciousDelay);
-    emit StrictModeSet(noteId, strictMode);
-    for (uint256 i = 0; i < flaggers.length; i++) {
-      address flagger = flaggers[i];
-      if (flagger == address(0) || flagger == delegateTo || isSpendFlagger[noteId][flagger]) continue;
-      isSpendFlagger[noteId][flagger] = true;
-      spendFlaggerList[noteId].push(flagger);
-      emit SpendFlaggerSet(noteId, flagger, true);
-    }
-  }
-
   function _revisePending(uint256 noteId) private {
     PendingSpend storage pending = pendingSpends[noteId];
     if (!pending.exists) return;
@@ -1101,7 +715,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     emit SpendClassResolved(noteId, class, _routeBeneficiaryId(pending.primaryMarket));
   }
 
-  /// @notice Deadline from the waits copied at schedule time. A later normal wait does not apply, even if the spend loses its short-wait match.
+  /// @notice Deadline from the waits copied at schedule time. A later normal wait does not apply,
+  ///         even if the spend loses its short-wait match.
   function effectivePendingSpendDeadline(uint256 noteId) public view returns (uint256) {
     PendingSpend storage pending = pendingSpends[noteId];
     if (!pending.exists) return 0;
@@ -1127,7 +742,30 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     return spendRouteVerifier.beneficiaryId(market);
   }
 
-  function _includeFineIds(uint256 noteId, bytes32[] calldata ids) private {
+  // ============ Policy storage helpers ============
+
+  function _writePolicy(
+    uint256 noteId,
+    uint256 delay,
+    uint256 unsuspiciousDelay,
+    bool strictMode,
+    address[] memory flaggers,
+    address delegateTo
+  ) private {
+    spendPolicies[noteId] = SpendPolicy(delay, unsuspiciousDelay, strictMode);
+    emit SpendDelaySet(noteId, delay);
+    emit UnsuspiciousDelaySet(noteId, unsuspiciousDelay);
+    emit StrictModeSet(noteId, strictMode);
+    for (uint256 i = 0; i < flaggers.length; i++) {
+      address flagger = flaggers[i];
+      if (flagger == address(0) || flagger == delegateTo || isSpendFlagger[noteId][flagger]) continue;
+      isSpendFlagger[noteId][flagger] = true;
+      spendFlaggerList[noteId].push(flagger);
+      emit SpendFlaggerSet(noteId, flagger, true);
+    }
+  }
+
+  function _includeFineIds(uint256 noteId, bytes32[] memory ids) private {
     for (uint256 i = 0; i < ids.length; i++) {
       bytes32 id = ids[i];
       if (id == bytes32(0) || fineListed[noteId][id]) continue;
@@ -1137,155 +775,51 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     }
   }
 
-  function _copySpendPolicy(uint256 fromNoteId, uint256 toNoteId, address copiedDelegate) private {
-    SpendPolicy storage policy = spendPolicies[fromNoteId];
-    address[] memory flaggers = spendFlaggerList[fromNoteId];
-    _writePolicy(
-      toNoteId,
-      policy.delay,
-      policy.unsuspiciousDelay,
-      policy.strictMode,
-      flaggers,
-      copiedDelegate
-    );
-    _copyFineList(fromNoteId, toNoteId);
+  function _copySpendPolicy(uint256 fromNoteId, uint256 toNoteId, address newDelegate) private {
+    SpendPolicy memory policy = spendPolicies[fromNoteId];
+    _writePolicy(toNoteId, policy.delay, policy.unsuspiciousDelay, policy.strictMode,
+      spendFlaggerList[fromNoteId], newDelegate);
+    _includeFineIds(toNoteId, fineListIds[fromNoteId]);
   }
 
-  function _copyFineList(uint256 fromNoteId, uint256 toNoteId) private {
-    bytes32[] storage ids = fineListIds[fromNoteId];
-    for (uint256 i = 0; i < ids.length; i++) {
-      bytes32 id = ids[i];
-      if (fineListed[toNoteId][id]) continue;
-      fineListed[toNoteId][id] = true;
-      fineListIds[toNoteId].push(id);
-      emit FineListSet(toNoteId, id, true);
-    }
+  /// @dev A delegate can never also be a flagger on their own note.
+  function _removeFlagger(uint256 noteId, address account) private {
+    if (!isSpendFlagger[noteId][account]) return;
+    isSpendFlagger[noteId][account] = false;
+    _removeAddress(spendFlaggerList[noteId], account);
+    emit SpendFlaggerSet(noteId, account, false);
   }
 
-  function _deleteFineList(uint256 noteId) private {
+  function _deleteNote(uint256 noteId) private {
+    delete notes[noteId];
+    delete reimbursementClaims[noteId];
+    delete spendPolicies[noteId];
     bytes32[] storage ids = fineListIds[noteId];
-    for (uint256 i = 0; i < ids.length; i++) {
-      delete fineListed[noteId][ids[i]];
-    }
+    for (uint256 i = 0; i < ids.length; i++) delete fineListed[noteId][ids[i]];
     delete fineListIds[noteId];
+    address[] storage list = spendFlaggerList[noteId];
+    for (uint256 i = 0; i < list.length; i++) delete isSpendFlagger[noteId][list[i]];
+    delete spendFlaggerList[noteId];
   }
 
-  // ============ Revocation ============
-
-  /**
-   * @dev Revoke delegation by moving a note back to caller's chain.
-   * @param noteId The note to revoke
-   * @param owners The delegation chain (leaf first, root last)
-   */
-  function revoke(uint256 noteId, address[] calldata owners) external nonReentrant {
-    _revoke(noteId, owners);
-  }
-
-  /**
-   * @notice Revoke each note. A note that is already gone is skipped.
-   * @dev A note that still exists with a wrong chain, or a caller who is not in it, reverts the call.
-   */
-  function revokeMany(
-    uint256[] calldata noteIds,
-    address[][] calldata owners
-  ) external nonReentrant {
-    if (noteIds.length != owners.length) revert ArrayLengthMismatch();
-    for (uint256 i = 0; i < noteIds.length; i++) {
-      if (notes[noteIds[i]].chainHash == bytes32(0)) continue;
-      _revoke(noteIds[i], owners[i]);
+  function _removeBytes32(bytes32[] storage list, bytes32 value) private {
+    for (uint256 i = 0; i < list.length; i++) {
+      if (list[i] == value) { list[i] = list[list.length - 1]; list.pop(); return; }
     }
   }
 
-  function _revoke(uint256 noteId, address[] calldata owners) private {
-    address caller = _msgSender();
-
-    Note storage note = notes[noteId];
-    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
-
-    bytes32 expectedHash = _verifyAndComputeChainHash(owners);
-    if (note.chainHash != expectedHash) revert InvalidChain();
-
-    bool found = false;
-    uint256 callerIndex = 0;
-    for (uint256 j = 0; j < owners.length; j++) {
-      if (owners[j] == caller) {
-        found = true;
-        callerIndex = j;
-        break;
-      }
+  function _removeAddress(address[] storage list, address value) private {
+    for (uint256 i = 0; i < list.length; i++) {
+      if (list[i] == value) { list[i] = list[list.length - 1]; list.pop(); return; }
     }
-    if (!found) revert CallerNotInChain();
-
-    _clearPending(noteId);
-
-    // Ancestors revoke back to themselves; a leaf caller returns control to its parent.
-    uint256 newLeafIndex = callerIndex == 0 && owners.length > 1 ? 1 : callerIndex;
-    bytes32 newHash = bytes32(0);
-    for (uint256 j = owners.length; j > newLeafIndex; j--) {
-      newHash = _computeChainHash(owners[j - 1], newHash);
-    }
-
-    note.chainHash = newHash;
-    emit NoteRevoked(noteId, caller);
   }
 
-  /**
-   * @notice The root takes part of a delegated note back. The rest stays delegated.
-   * @dev Does not clear a pending spend. The slice is a new root-only note.
-   *      `amount` must be greater than zero and less than the balance.
-   * @return sliceNoteId The new note she alone holds
-   */
-  function partialTakeback(
-    uint256 noteId,
-    address[] calldata owners,
-    uint256 amount
-  ) external nonReentrant returns (uint256 sliceNoteId) {
-    Note storage note = notes[noteId];
-    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
-    if (note.chainHash != _verifyAndComputeChainHash(owners)) revert InvalidChain();
-    if (owners[owners.length - 1] != _msgSender()) revert NotNoteRoot();
-    // A note she already holds is not a takeback. Longer chains are outside the hop limit.
-    if (owners.length != 2) revert DelegationHopLimit();
-    if (pendingSpends[noteId].exists) revert SpendAlreadyScheduled();
-    if (amount == 0 || amount >= note.amount) revert SplitAmountMustBePartial();
-
-    address root = owners[1];
-    sliceNoteId = nextNoteId++;
-    notes[sliceNoteId] = Note({
-      chainHash: _computeChainHash(root, bytes32(0)),
-      amount: amount,
-      token: note.token,
-      tokenType: note.tokenType,
-      tokenId: note.tokenId
-    });
-    address[] memory flaggers = spendFlaggerList[noteId];
-    _writePolicy(
-      sliceNoteId,
-      spendPolicies[noteId].delay,
-      spendPolicies[noteId].unsuspiciousDelay,
-      spendPolicies[noteId].strictMode,
-      flaggers,
-      owners[0]
-    );
-    _copyFineList(noteId, sliceNoteId);
-    // slither-disable-next-line reentrancy-no-eth
-    _moveClaimPortion(noteId, sliceNoteId, amount);
-    note.amount -= amount;
-
-    emit NoteCreated(sliceNoteId, root, amount, note.token, note.tokenType, note.tokenId);
-    emit NotePartiallyTakenBack(noteId, sliceNoteId, amount);
-  }
-
-
-  // ============ Purchase Functions ============
+  // ============ Purchases ============
 
   /**
-   * @dev Purchase a single ERC1155 token ID from a primary market contract using delegated notes.
-   * @param purchaseShares Per-note ERC1155 output shares. The sum must equal count.
-   * @param primaryMarket Address of the primary market contract
-   * @param erc1155Contract Address of the ERC1155 token contract
-   * @param tokenId Token ID to purchase
-   * @param count Number of tokens to purchase
+   * @notice Buy one ERC1155 token id from a primary market, paying from one or more cash notes.
+   * @param purchaseShares Per-note receipt counts. The sum must equal `count`, and each note
+   *        pays exactly its share of the cost. Each paying note gets its own receipt note.
    */
   // slither-disable-next-line arbitrary-send-eth
   function purchaseFromPrimaryMarket(
@@ -1305,348 +839,185 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 tokenId,
     uint256 count
   ) private {
-    // Zero-amount guard, not a balance or timestamp check.
+    // Zero-amount guards, not balance or timestamp checks.
     // slither-disable-next-line incorrect-equality
-    if (count == 0) revert AmountMustBeGreaterThanZero();
+    if (count == 0 || purchaseShares.length == 0) revert AmountMustBeGreaterThanZero();
     if (!isAuthorizedPrimaryMarket(primaryMarket)) revert UnauthorizedMarket();
 
-    address caller = _msgSender();
     address paymentToken = IFundingMarket(primaryMarket).paymentToken();
-
     uint256[] memory tokenIds = new uint256[](1);
     uint256[] memory counts = new uint256[](1);
     tokenIds[0] = tokenId;
     counts[0] = count;
-
-    uint256 requiredPayment = IFundingMarket(primaryMarket).erc1155TotalCost(
-      erc1155Contract,
-      tokenIds,
-      counts
-    );
-
-    (
-      uint256[] memory inputNoteIds,
-      address[][] memory paymentChains,
-      uint256[] memory outputShares
-    ) = _executeSharePurchase(purchaseShares, count, requiredPayment, paymentToken, primaryMarket);
-
-    uint256[] memory outputNoteIds = _createNotesForPurchasedToken(
-      primaryMarket,
-      erc1155Contract,
-      tokenId,
-      inputNoteIds,
-      paymentChains,
-      outputShares,
-      requiredPayment,
-      count
-    );
-
-    IERC20(paymentToken).forceApprove(primaryMarket, requiredPayment);
-    IFundingMarket(primaryMarket).buyERC1155(
-      address(this),
-      erc1155Contract,
-      tokenIds,
-      counts,
-      ""
-    );
-    IERC20(paymentToken).forceApprove(primaryMarket, 0);
-
-    emit ERC1155Purchased(
-      caller,
-      erc1155Contract,
-      tokenIds,
-      counts,
-      requiredPayment,
-      inputNoteIds,
-      outputNoteIds
-    );
-  }
-
-  // ============ Refund Functions ============
-
-  /**
-   * @dev Refund a note that holds ERC1155 receipt tokens from a *failed* assurance
-   *      contract, converting it back into a settlement-token (ERC20) note rooted at the
-   *      same delegation chain.
-   *
-   *      This is the mirror image of purchaseFromPrimaryMarket: a purchase turns a payment
-   *      note into a receipt note; a refund (only possible once the assurance contract has
-   *      failed) turns the receipt note back into a payment note. Because the new note
-   *      inherits the original chain hash, revocability is preserved end-to-end — a failed
-   *      pledge replenishes the same pool it was funded from instead of stranding funds at
-   *      an EOA. The whole note is refunded.
-   *
-   *      The assurance contract enforces failure: its refundERC1155 reverts via
-   *      requireRefundsAllowed() unless the contract is in the failed state.
-   * @param noteId The note holding the ERC1155 receipt tokens to refund.
-   * @param chain The note's delegation chain (leaf first, root last); chain[0] must be the caller.
-   * @param primaryMarket The assurance contract that sold the receipts (must be authorized).
-   * @return refundNoteId The ID of the newly created settlement-token note.
-   */
-  // slither-disable-next-line reentrancy-no-eth
-  function refundIntoNote(
-    uint256 noteId,
-    address[] calldata chain,
-    address primaryMarket
-  ) external nonReentrant returns (uint256 refundNoteId) {
-    if (!isAuthorizedPrimaryMarket(primaryMarket)) revert UnauthorizedMarket();
-
-    Note storage note = _requireReceiptNote(noteId, chain, primaryMarket);
-
-    address erc1155Contract = note.token;
-    uint256 tokenId = note.tokenId;
-    uint256 count = note.amount;
-    bytes32 chainHash = note.chainHash;
-
-    // Effects: consume the receipt note before any external call (checks-effects-interactions).
-    delete notes[noteId];
-    delete reimbursementClaims[noteId];
-    emit NoteConsumed(noteId, count, 0, true);
-
-    // Interactions: hand the receipts back to the assurance contract and receive settlement
-    // tokens. Approval is granted transiently and revoked immediately, mirroring the
-    // forceApprove(..., 0) cleanup used on the purchase path. The balance delta is the
-    // authoritative refund amount.
-    (address paymentToken, uint256 refundValue) = abi.decode(Address.functionDelegateCall(address(poolNotes),
-      abi.encodeCall(PoolNoteAccounting.refundReceipt, (primaryMarket, erc1155Contract, tokenId, count))), (address, uint256));
-
-    // Mint a new settlement-token note rooted at the same delegation chain.
-    refundNoteId = nextNoteId++;
-    notes[refundNoteId] = Note({
-      chainHash: chainHash,
-      amount: refundValue,
-      token: paymentToken,
-      tokenType: TokenType.ERC20,
-      tokenId: 0
-    });
-
-    // NoteCreated alone carries only the leaf; RefundedIntoNote lets the fold copy the full
-    // chain from the consumed input note (the same pattern ERC1155Purchased uses for outputs).
-    emit NoteCreated(refundNoteId, chain[0], refundValue, paymentToken, TokenType.ERC20, 0);
-    _copySpendPolicy(noteId, refundNoteId, chain.length > 1 ? chain[0] : address(0));
-    _deleteSpendPolicy(noteId);
-    emit RefundedIntoNote(
-      _msgSender(),
-      primaryMarket,
-      erc1155Contract,
-      tokenId,
-      refundValue,
-      paymentToken,
-      noteId,
-      refundNoteId
-    );
-  }
-
-  // ============ Reimbursement Functions ============
-
-  /**
-   * @notice Withdraw this receipt note's currently earned reimbursement into a new
-   *         settlement-token note carrying the receipt's current delegation chain.
-   * @dev The receipt note remains intact and non-transferable. Its contribution basis
-   *      and cumulative withdrawals cap this chain at exactly what it contributed.
-   */
-  function claimReimbursementIntoNote(
-    uint256 receiptNoteId,
-    address[] calldata chain,
-    address primaryMarket
-  ) external nonReentrant returns (uint256 reimbursementNoteId) {
-    return _claimPoolIntoNote(receiptNoteId, chain, primaryMarket, false);
-  }
-
-  function redeemPoolIntoNote(uint256 receiptNoteId, address[] calldata chain, address primaryMarket)
-    external nonReentrant returns (uint256)
-  {
-    return _claimPoolIntoNote(receiptNoteId, chain, primaryMarket, true);
-  }
-
-  function _claimPoolIntoNote(uint256 receiptNoteId, address[] calldata chain, address primaryMarket, bool principal)
-    private returns (uint256 reimbursementNoteId)
-  {
-    Note storage receiptNote = _requireReceiptNote(receiptNoteId, chain, primaryMarket);
-
-    ReimbursementClaim storage claim = reimbursementClaims[receiptNoteId];
-
-    // slither-disable-next-line reentrancy-no-eth
-    uint256 amount = poolNotes.prepare(receiptNoteId, primaryMarket, claim.contribution, claim.withdrawn, principal);
-    if (!principal) {
-      if (amount == 0) revert NoReimbursementAvailable();
-      claim.withdrawn += amount;
-    }
-    address paymentToken;
-    (paymentToken, amount) = abi.decode(Address.functionDelegateCall(address(poolNotes),
-      abi.encodeCall(PoolNoteAccounting.receivePayment, (primaryMarket, claim.contribution, amount, principal))), (address, uint256));
-
-    reimbursementNoteId = nextNoteId++;
-    notes[reimbursementNoteId] = Note({
-      chainHash: receiptNote.chainHash,
-      amount: amount,
-      token: paymentToken,
-      tokenType: TokenType.ERC20,
-      tokenId: 0
-    });
-    _copySpendPolicy(receiptNoteId, reimbursementNoteId, chain.length > 1 ? chain[0] : address(0));
-    emit NoteCreated(reimbursementNoteId, chain[0], amount, paymentToken, TokenType.ERC20, 0);
-    if (principal) emit PoolPrincipalRedeemedIntoNote(_msgSender(), primaryMarket, receiptNoteId, amount, reimbursementNoteId);
-    else emit ReimbursementClaimedIntoNote(_msgSender(), primaryMarket, receiptNoteId, amount, reimbursementNoteId);
-  }
-
-  // ============ Purchase Helpers ============
-
-  function _requireReceiptNote(uint256 id, address[] calldata chain, address market) private view returns (Note storage note) {
-    note = notes[id];
-    if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
-    if (note.tokenType != TokenType.ERC1155) revert NoteIsNotReceiptToken();
-    if (note.chainHash != _verifyAndComputeChainHash(chain)) revert InvalidChain();
-    if (chain[0] != _msgSender()) revert NotNoteOwner();
-    if (chain.length > 2) revert DelegationHopLimit();
-    if (reimbursementClaims[id].primaryMarket == address(0)) revert NoteHasNoReimbursementClaim();
-    if (reimbursementClaims[id].primaryMarket != market) revert WrongPrimaryMarket();
-  }
-
-  function _executeSharePurchase(
-    PurchaseShare[] memory purchaseShares,
-    uint256 outputCount,
-    uint256 requiredPayment,
-    address paymentToken,
-    address primaryMarket
-  ) private returns (
-    uint256[] memory inputNoteIds,
-    address[][] memory paymentChains,
-    uint256[] memory outputShares
-  ) {
-    // Empty-input guard, not a balance or timestamp check. Slither taints
-    // this parameter because other paths in the contract read balances.
+    uint256 cost = IFundingMarket(primaryMarket).erc1155TotalCost(erc1155Contract, tokenIds, counts);
     // slither-disable-next-line incorrect-equality
-    if (purchaseShares.length == 0) revert NoteDoesNotExist();
-    // Zero-amount guards, not balance or timestamp checks.
-    // slither-disable-next-line incorrect-equality
-    if (outputCount == 0) revert AmountMustBeGreaterThanZero();
-    // slither-disable-next-line incorrect-equality
-    if (requiredPayment == 0) revert AmountMustBeGreaterThanZero();
+    if (cost == 0) revert AmountMustBeGreaterThanZero();
 
-    address caller = _msgSender();
+    uint256[] memory inputNoteIds = new uint256[](purchaseShares.length);
+    uint256[] memory outputNoteIds = new uint256[](purchaseShares.length);
     uint256 totalShares = 0;
     uint256 totalSpent = 0;
-
-    inputNoteIds = new uint256[](purchaseShares.length);
-    paymentChains = new address[][](purchaseShares.length);
-    outputShares = new uint256[](purchaseShares.length);
-    uint256[] memory spentAmounts = new uint256[](purchaseShares.length);
-
     for (uint256 i = 0; i < purchaseShares.length; i++) {
-      PurchaseShare memory purchaseShare = purchaseShares[i];
-      // Zero-share guard, not a balance or timestamp check.
-      // slither-disable-next-line incorrect-equality
-      if (purchaseShare.shares == 0) revert InvalidPurchaseShares();
+      uint256 noteId = purchaseShares[i].noteId;
+      uint256 shares = purchaseShares[i].shares;
+      uint256 spent = _spendFromNote(noteId, shares, cost, count, paymentToken, primaryMarket);
+      inputNoteIds[i] = noteId;
+      outputNoteIds[i] = _mintReceipt(noteId, primaryMarket, erc1155Contract, tokenId, shares, spent);
+      totalShares += shares;
+      totalSpent += spent;
+      _consume(noteId, spent);
+    }
+    if (totalShares != count) revert InvalidPurchaseShares();
+    if (totalSpent != cost) revert InvalidPaymentAmount();
 
-      Note storage note = notes[purchaseShare.noteId];
-      if (note.chainHash == bytes32(0)) revert NoteDoesNotExist();
+    IERC20(paymentToken).forceApprove(primaryMarket, cost);
+    IFundingMarket(primaryMarket).buyERC1155(address(this), erc1155Contract, tokenIds, counts, "");
+    IERC20(paymentToken).forceApprove(primaryMarket, 0);
 
-      bytes32 expectedHash = _verifyAndComputeChainHash(purchaseShare.chain);
-      if (note.chainHash != expectedHash) revert InvalidChain();
-      if (pendingSpends[purchaseShare.noteId].exists) revert SpendAlreadyScheduled();
-      if (!scheduledExecution && purchaseShare.chain.length > 1) {
-        (uint256 effectiveDelay, uint8 class) = _classification(purchaseShare.noteId, primaryMarket);
+    emit ERC1155Purchased(_msgSender(), erc1155Contract, tokenIds, counts, cost, inputNoteIds, outputNoteIds);
+  }
+
+  /// @dev Checks one paying note and returns its exact share of the cost.
+  function _spendFromNote(
+    uint256 noteId,
+    uint256 shares,
+    uint256 cost,
+    uint256 count,
+    address paymentToken,
+    address primaryMarket
+  ) private returns (uint256 spent) {
+    // slither-disable-next-line incorrect-equality
+    if (shares == 0) revert InvalidPurchaseShares();
+    Note storage note = _existing(noteId);
+    if (pendingSpends[noteId].exists) revert SpendAlreadyScheduled();
+    if (!scheduledExecution) {
+      if (_msgSender() != (note.delegate == address(0) ? note.donor : note.delegate)) revert NotController();
+      if (note.delegate != address(0)) {
+        (uint256 effectiveDelay, uint8 class) = _classification(noteId, primaryMarket);
         if (effectiveDelay != 0) revert SpendMustBeScheduled();
-        emit SpendClassResolved(purchaseShare.noteId, class, _routeBeneficiaryId(primaryMarket));
+        emit SpendClassResolved(noteId, class, _routeBeneficiaryId(primaryMarket));
       }
-      if (!scheduledExecution && purchaseShare.chain[0] != caller) revert NotNoteOwner();
-      if (purchaseShare.chain.length > 2) revert DelegationHopLimit();
-      if (note.tokenType != TokenType.ERC20 || note.token != paymentToken) {
-        revert InvalidPaymentTokenForPurchase();
-      }
-
-      uint256 sharePaymentNumerator = requiredPayment * purchaseShare.shares;
-      // Not a PRNG. This rejects a share split that would not divide the
-      // required payment exactly, so later integer division cannot round.
-      // slither-disable-next-line weak-prng
-      if (sharePaymentNumerator % outputCount != 0) revert InvalidPaymentAmount();
-      uint256 spentAmount = sharePaymentNumerator / outputCount;
-      if (note.amount < spentAmount) revert InsufficientBalance();
-
-      inputNoteIds[i] = purchaseShare.noteId;
-      paymentChains[i] = purchaseShare.chain;
-      outputShares[i] = purchaseShare.shares;
-      spentAmounts[i] = spentAmount;
-      totalShares += purchaseShare.shares;
-      totalSpent += spentAmount;
     }
-
-    if (totalShares != outputCount) revert InvalidPurchaseShares();
-    if (totalSpent != requiredPayment) revert InvalidPaymentAmount();
-
-    _consumeExactPaymentNotes(inputNoteIds, spentAmounts);
-    return (inputNoteIds, paymentChains, outputShares);
+    if (note.tokenType != TokenType.ERC20 || note.token != paymentToken) revert InvalidPaymentTokenForPurchase();
+    // Reject a share split that would not divide the cost exactly, so nothing rounds.
+    // slither-disable-next-line weak-prng
+    if ((cost * shares) % count != 0) revert InvalidPaymentAmount();
+    spent = cost * shares / count;
+    if (note.amount < spent) revert InsufficientBalance();
   }
 
-  function _consumeExactPaymentNotes(
-    uint256[] memory noteIds,
-    uint256[] memory spentAmounts
-  ) private {
-    for (uint256 i = 0; i < noteIds.length; i++) {
-      notes[noteIds[i]].amount -= spentAmounts[i];
-      uint256 remainingAmount = notes[noteIds[i]].amount;
-      bool deleted = false;
-
-      // The strict `== 0` is safe here: the subtraction above reverts on
-      // underflow (Solidity 0.8), so `remainingAmount` is an exact ledger
-      // value, not a manipulable balance snapshot. Equality is the correct
-      // condition for deciding whether the note is fully consumed.
-      // slither-disable-next-line incorrect-equality
-      if (remainingAmount == 0) {
-        delete notes[noteIds[i]];
-        deleted = true;
-      }
-
-      emit NoteConsumed(noteIds[i], spentAmounts[i], remainingAmount, deleted);
-    }
-  }
-
-  function _createNotesForPurchasedToken(
+  function _mintReceipt(
+    uint256 fromNoteId,
     address primaryMarket,
     address erc1155Contract,
     uint256 tokenId,
-    uint256[] memory inputNoteIds,
-    address[][] memory chains,
-    uint256[] memory outputShares,
-    uint256 totalPayment,
-    uint256 totalShares
-  ) private returns (uint256[] memory outputNoteIds) {
-    outputNoteIds = new uint256[](chains.length);
-
-    for (uint256 i = 0; i < chains.length; i++) {
-      uint256 newNoteId = nextNoteId++;
-      bytes32 chainHash = _verifyAndComputeChainHash(chains[i]);
-
-      notes[newNoteId] = Note({
-        chainHash: chainHash,
-        amount: outputShares[i],
-        token: erc1155Contract,
-        tokenType: TokenType.ERC1155,
-        tokenId: tokenId
-      });
-      _copySpendPolicy(
-        inputNoteIds[i],
-        newNoteId,
-        chains[i].length > 1 ? chains[i][0] : address(0)
-      );
-      reimbursementClaims[newNoteId] = ReimbursementClaim({
-        primaryMarket: primaryMarket,
-        contribution: totalPayment * outputShares[i] / totalShares,
-        withdrawn: 0
-      });
-
-      emit NoteCreated(
-        newNoteId,
-        chains[i][0],
-        outputShares[i],
-        erc1155Contract,
-        TokenType.ERC1155,
-        tokenId
-      );
-
-      outputNoteIds[i] = newNoteId;
-    }
+    uint256 shares,
+    uint256 contribution
+  ) private returns (uint256 receiptNoteId) {
+    Note storage from = notes[fromNoteId];
+    receiptNoteId = _mint(from.donor, from.delegate, shares, erc1155Contract, TokenType.ERC1155, tokenId);
+    _copySpendPolicy(fromNoteId, receiptNoteId, from.delegate);
+    reimbursementClaims[receiptNoteId] = ReimbursementClaim(primaryMarket, contribution, 0);
   }
 
+  function _consume(uint256 noteId, uint256 spent) private {
+    uint256 remaining = notes[noteId].amount - spent;
+    // Exact ledger value after a checked subtraction, not a balance snapshot.
+    // slither-disable-next-line incorrect-equality
+    bool deleted = remaining == 0;
+    if (deleted) _deleteNote(noteId);
+    else notes[noteId].amount = remaining;
+    emit NoteConsumed(noteId, spent, remaining, deleted);
+  }
+
+  // ============ Money back from a market ============
+
+  /**
+   * @notice A failed market refunds a whole receipt note. The money comes back as a new cash
+   *         note with the receipt's donor, delegate, and spending rules.
+   */
+  // slither-disable-next-line reentrancy-no-eth
+  function refundIntoNote(uint256 noteId, address primaryMarket) external nonReentrant returns (uint256 refundNoteId) {
+    if (!isAuthorizedPrimaryMarket(primaryMarket)) revert UnauthorizedMarket();
+    Note memory receipt = _requireReceiptController(noteId, primaryMarket);
+
+    (address paymentToken, uint256 refundValue) = abi.decode(
+      Address.functionDelegateCall(address(marketCalls),
+      abi.encodeCall(ReceiptMarketCalls.refundReceipt,
+        (primaryMarket, receipt.token, receipt.tokenId, receipt.amount))),
+      (address, uint256));
+
+    refundNoteId = _cashFromReceipt(noteId, refundValue, paymentToken);
+    _consume(noteId, receipt.amount);
+    emit RefundedIntoNote(_msgSender(), primaryMarket, receipt.token, receipt.tokenId, refundValue,
+      paymentToken, noteId, refundNoteId);
+  }
+
+  /// @notice Reimbursement this receipt has earned and not yet collected.
+  function claimableReimbursement(uint256 receiptNoteId) public view returns (uint256) {
+    ReimbursementClaim storage claim = reimbursementClaims[receiptNoteId];
+    if (claim.primaryMarket == address(0)) return 0;
+    return IReimbursementMarket(claim.primaryMarket).reimbursementEarnedBy(claim.contribution) - claim.withdrawn;
+  }
+
+  /**
+   * @notice Collect this receipt's earned reimbursement as a new cash note with the receipt's
+   *         donor, delegate, and spending rules. The receipt stays, for later reimbursements.
+   */
+  function claimReimbursementIntoNote(uint256 receiptNoteId, address primaryMarket)
+    external nonReentrant returns (uint256 reimbursementNoteId)
+  {
+    _requireReceiptController(receiptNoteId, primaryMarket);
+    uint256 amount = claimableReimbursement(receiptNoteId);
+    if (amount == 0) revert NoReimbursementAvailable();
+    reimbursementClaims[receiptNoteId].withdrawn += amount;
+
+    (address paymentToken, uint256 received) = abi.decode(Address.functionDelegateCall(address(marketCalls),
+      abi.encodeCall(ReceiptMarketCalls.withdrawReimbursement, (primaryMarket, amount))), (address, uint256));
+
+    reimbursementNoteId = _cashFromReceipt(receiptNoteId, received, paymentToken);
+    emit ReimbursementClaimedIntoNote(_msgSender(), primaryMarket, receiptNoteId, received, reimbursementNoteId);
+  }
+
+  /**
+   * @notice After a market releases its pot, take everything left on a receipt: the part of
+   *         the contribution not yet reimbursed, plus any earned reimbursement not yet collected.
+   *         The receipt note is closed.
+   */
+  // slither-disable-next-line reentrancy-no-eth
+  function redeemPoolIntoNote(uint256 receiptNoteId, address primaryMarket)
+    external nonReentrant returns (uint256 outputNoteId)
+  {
+    Note memory receipt = _requireReceiptController(receiptNoteId, primaryMarket);
+    uint256 earned = claimableReimbursement(receiptNoteId);
+    uint256 contribution = reimbursementClaims[receiptNoteId].contribution;
+    reimbursementClaims[receiptNoteId].withdrawn += earned;
+
+    (address paymentToken, uint256 received) = abi.decode(Address.functionDelegateCall(address(marketCalls),
+      abi.encodeCall(ReceiptMarketCalls.redeemPrincipal, (primaryMarket, contribution))), (address, uint256));
+    if (earned != 0) {
+      (, uint256 reimbursed) = abi.decode(Address.functionDelegateCall(address(marketCalls),
+        abi.encodeCall(ReceiptMarketCalls.withdrawReimbursement, (primaryMarket, earned))), (address, uint256));
+      received += reimbursed;
+    }
+
+    outputNoteId = _cashFromReceipt(receiptNoteId, received, paymentToken);
+    // The receipt tokens stay in custody; the market has no use for them after release.
+    _consume(receiptNoteId, receipt.amount);
+    emit PoolPrincipalRedeemedIntoNote(_msgSender(), primaryMarket, receiptNoteId, received, outputNoteId);
+  }
+
+  function _requireReceiptController(uint256 noteId, address market) private view returns (Note storage note) {
+    note = _requireController(noteId);
+    if (note.tokenType != TokenType.ERC1155) revert NoteIsNotReceiptToken();
+    if (market == address(0) || reimbursementClaims[noteId].primaryMarket != market) revert WrongPrimaryMarket();
+  }
+
+  function _cashFromReceipt(uint256 receiptNoteId, uint256 amount, address paymentToken)
+    private returns (uint256 cashNoteId)
+  {
+    Note storage receipt = notes[receiptNoteId];
+    cashNoteId = _mint(receipt.donor, receipt.delegate, amount, paymentToken, TokenType.ERC20, 0);
+    _copySpendPolicy(receiptNoteId, cashNoteId, receipt.delegate);
+  }
 }

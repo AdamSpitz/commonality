@@ -17,8 +17,6 @@ import { execSync } from "child_process";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { MultiERC1155AssuranceContractAbi as legacyAssuranceAbi } from '../abis/LegacyAssuranceContractAbi.js';
-
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SDK_ROOT = join(__dirname, "..");
 const HARDHAT_ROOT = join(SDK_ROOT, "..", "hardhat");
@@ -115,12 +113,6 @@ function main() {
     try {
       const artifact = JSON.parse(readFileSync(fullPath, "utf-8"));
       const abi = artifact.abi;
-      if (['MultiERC1155AssuranceContract', 'BeneficiaryAssuranceContract', 'ClaimTicketAssuranceContract'].includes(contractName)) {
-        for (const item of legacyAssuranceAbi) {
-          if (item.type === 'constructor') continue;
-          if (!abi.some((current: { type: string; name?: string }) => current.type === item.type && current.name === ('name' in item ? item.name : undefined))) abi.push(item);
-        }
-      }
 
       const tsContent = `// Auto-generated from hardhat/contracts - DO NOT EDIT MANUALLY
 // Run \`npm run sync-abis\` to regenerate

@@ -31,17 +31,12 @@ export const BeneficiaryEscrowAbi = [
   },
   {
     "inputs": [],
-    "name": "InvalidPaymentTokenAddress",
+    "name": "DepositsClosed",
     "type": "error"
   },
   {
     "inputs": [],
     "name": "InvalidRegistryAddress",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "MustSendTokens",
     "type": "error"
   },
   {
@@ -168,23 +163,23 @@ export const BeneficiaryEscrowAbi = [
     "inputs": [
       {
         "internalType": "bytes32",
-        "name": "beneficiaryId",
+        "name": "",
         "type": "bytes32"
       },
       {
         "internalType": "address",
-        "name": "token",
+        "name": "",
         "type": "address"
       },
       {
         "internalType": "uint256",
-        "name": "amount",
+        "name": "",
         "type": "uint256"
       }
     ],
     "name": "deposit",
     "outputs": [],
-    "stateMutability": "nonpayable",
+    "stateMutability": "pure",
     "type": "function"
   },
   {

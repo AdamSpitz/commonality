@@ -31,32 +31,12 @@ export const DelegatableNotesAbi = [
   },
   {
     "inputs": [],
-    "name": "ArrayLengthMismatch",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "CallerNotInChain",
-    "type": "error"
-  },
-  {
-    "inputs": [],
     "name": "CannotDelegateToZeroAddress",
     "type": "error"
   },
   {
     "inputs": [],
-    "name": "ChainTooLong",
-    "type": "error"
-  },
-  {
-    "inputs": [],
     "name": "CircularDelegationDetected",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "DelegationHopLimit",
     "type": "error"
   },
   {
@@ -67,11 +47,6 @@ export const DelegatableNotesAbi = [
   {
     "inputs": [],
     "name": "ETHTransferFailed",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "EmptyChain",
     "type": "error"
   },
   {
@@ -92,11 +67,6 @@ export const DelegatableNotesAbi = [
   {
     "inputs": [],
     "name": "InsufficientBalance",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "InvalidChain",
     "type": "error"
   },
   {
@@ -146,17 +116,17 @@ export const DelegatableNotesAbi = [
   },
   {
     "inputs": [],
-    "name": "NotNoteOwner",
+    "name": "NotController",
     "type": "error"
   },
   {
     "inputs": [],
-    "name": "NotNoteRoot",
+    "name": "NotDelegate",
     "type": "error"
   },
   {
     "inputs": [],
-    "name": "NotRootNoteOrNotOwner",
+    "name": "NotDonor",
     "type": "error"
   },
   {
@@ -171,12 +141,17 @@ export const DelegatableNotesAbi = [
   },
   {
     "inputs": [],
-    "name": "NoteHasNoReimbursementClaim",
+    "name": "NoteIsDelegated",
     "type": "error"
   },
   {
     "inputs": [],
     "name": "NoteIsNotReceiptToken",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NoteNotDelegated",
     "type": "error"
   },
   {
@@ -203,17 +178,17 @@ export const DelegatableNotesAbi = [
   },
   {
     "inputs": [],
+    "name": "ReceiptsStayWhole",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "RecurringPledgeRegistryAlreadySet",
     "type": "error"
   },
   {
     "inputs": [],
     "name": "ReentrancyGuardReentrantCall",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "ReplaceRequiresOneDelegate",
     "type": "error"
   },
   {
@@ -292,37 +267,6 @@ export const DelegatableNotesAbi = [
     "inputs": [],
     "name": "ZeroAddress",
     "type": "error"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "originalLeafId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "splitLeafId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "remainderLeafId",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "splitAmount",
-        "type": "uint256"
-      }
-    ],
-    "name": "ChainSplit",
-    "type": "event"
   },
   {
     "anonymous": false,
@@ -410,7 +354,7 @@ export const DelegatableNotesAbi = [
       {
         "indexed": true,
         "internalType": "address",
-        "name": "owner",
+        "name": "donor",
         "type": "address"
       },
       {
@@ -484,7 +428,13 @@ export const DelegatableNotesAbi = [
       {
         "indexed": true,
         "internalType": "address",
-        "name": "owner",
+        "name": "donor",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "delegate",
         "type": "address"
       },
       {
@@ -521,44 +471,7 @@ export const DelegatableNotesAbi = [
       {
         "indexed": true,
         "internalType": "uint256",
-        "name": "fromNoteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "toNoteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "newDelegate",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
-      }
-    ],
-    "name": "NoteDelegateReplaced",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "parentNoteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "childNoteId",
+        "name": "noteId",
         "type": "uint256"
       },
       {
@@ -566,40 +479,9 @@ export const DelegatableNotesAbi = [
         "internalType": "address",
         "name": "delegate",
         "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
       }
     ],
     "name": "NoteDelegated",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "sliceNoteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
-      }
-    ],
-    "name": "NotePartiallyTakenBack",
     "type": "event"
   },
   {
@@ -643,7 +525,7 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       }
     ],
-    "name": "NoteSplitSameChain",
+    "name": "NoteSplit",
     "type": "event"
   },
   {
@@ -1152,29 +1034,11 @@ export const DelegatableNotesAbi = [
     "type": "function"
   },
   {
-    "inputs": [],
-    "name": "MAX_DELEGATION_DEPTH",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
     "inputs": [
       {
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       }
     ],
     "name": "approveScheduledSpend",
@@ -1207,11 +1071,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       }
     ],
     "name": "cancelScheduledSpend",
@@ -1225,11 +1084,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "receiptNoteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "chain",
-        "type": "address[]"
       },
       {
         "internalType": "address",
@@ -1251,8 +1105,46 @@ export const DelegatableNotesAbi = [
   {
     "inputs": [
       {
+        "internalType": "uint256",
+        "name": "receiptNoteId",
+        "type": "uint256"
+      }
+    ],
+    "name": "claimableReimbursement",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "noteId",
+        "type": "uint256"
+      }
+    ],
+    "name": "controllerOf",
+    "outputs": [
+      {
         "internalType": "address",
-        "name": "rootOwner",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "donor",
         "type": "address"
       },
       {
@@ -1300,7 +1192,7 @@ export const DelegatableNotesAbi = [
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "",
+        "name": "noteId",
         "type": "uint256"
       }
     ],
@@ -1315,18 +1207,13 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       },
       {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
-      },
-      {
         "internalType": "address",
         "name": "delegateTo",
         "type": "address"
       },
       {
         "internalType": "uint256",
-        "name": "amountToDelegate",
+        "name": "amount",
         "type": "uint256"
       }
     ],
@@ -1336,11 +1223,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "delegatedNoteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "remainderNoteId",
-        "type": "uint256"
       }
     ],
     "stateMutability": "nonpayable",
@@ -1354,18 +1236,13 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       },
       {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
-      },
-      {
         "internalType": "address",
         "name": "delegateTo",
         "type": "address"
       },
       {
         "internalType": "uint256",
-        "name": "amountToDelegate",
+        "name": "amount",
         "type": "uint256"
       },
       {
@@ -1379,11 +1256,6 @@ export const DelegatableNotesAbi = [
       {
         "internalType": "uint256",
         "name": "delegatedNoteId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "remainderNoteId",
         "type": "uint256"
       }
     ],
@@ -1417,7 +1289,7 @@ export const DelegatableNotesAbi = [
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "",
+        "name": "noteId",
         "type": "uint256"
       }
     ],
@@ -1478,11 +1350,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       }
     ],
     "name": "executeScheduledSpend",
@@ -1539,11 +1406,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       }
     ],
     "name": "flagScheduledSpend",
@@ -1631,9 +1493,14 @@ export const DelegatableNotesAbi = [
     "name": "notes",
     "outputs": [
       {
-        "internalType": "bytes32",
-        "name": "chainHash",
-        "type": "bytes32"
+        "internalType": "address",
+        "name": "donor",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "delegate",
+        "type": "address"
       },
       {
         "internalType": "uint256",
@@ -1758,11 +1625,6 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       },
       {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
-      },
-      {
         "internalType": "uint256",
         "name": "amount",
         "type": "uint256"
@@ -1880,11 +1742,6 @@ export const DelegatableNotesAbi = [
             "type": "uint256"
           },
           {
-            "internalType": "address[]",
-            "name": "chain",
-            "type": "address[]"
-          },
-          {
             "internalType": "uint256",
             "name": "shares",
             "type": "uint256"
@@ -1954,11 +1811,6 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       },
       {
-        "internalType": "address[]",
-        "name": "chain",
-        "type": "address[]"
-      },
-      {
         "internalType": "address",
         "name": "primaryMarket",
         "type": "address"
@@ -1968,7 +1820,7 @@ export const DelegatableNotesAbi = [
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "",
+        "name": "outputNoteId",
         "type": "uint256"
       }
     ],
@@ -1981,11 +1833,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "chain",
-        "type": "address[]"
       },
       {
         "internalType": "address",
@@ -2048,58 +1895,9 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       },
       {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
-      },
-      {
         "internalType": "address",
         "name": "newDelegate",
         "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
-      }
-    ],
-    "name": "replaceDelegate",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "replacedNoteId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "remainderNoteId",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
-      },
-      {
-        "internalType": "address",
-        "name": "newDelegate",
-        "type": "address"
-      },
-      {
-        "internalType": "uint256",
-        "name": "amount",
-        "type": "uint256"
       },
       {
         "internalType": "uint256",
@@ -2107,19 +1905,8 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       }
     ],
-    "name": "replaceDelegateWithDelay",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "replacedNoteId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "remainderNoteId",
-        "type": "uint256"
-      }
-    ],
+    "name": "replaceDelegate",
+    "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
   },
@@ -2129,11 +1916,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       }
     ],
     "name": "revoke",
@@ -2147,11 +1929,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256[]",
         "name": "noteIds",
         "type": "uint256[]"
-      },
-      {
-        "internalType": "address[][]",
-        "name": "owners",
-        "type": "address[][]"
       }
     ],
     "name": "revokeMany",
@@ -2165,11 +1942,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       },
       {
         "internalType": "address",
@@ -2203,11 +1975,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       },
       {
         "internalType": "bytes32",
@@ -2264,11 +2031,6 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       },
       {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
-      },
-      {
         "internalType": "uint256",
         "name": "delay",
         "type": "uint256"
@@ -2285,11 +2047,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       },
       {
         "internalType": "address",
@@ -2315,11 +2072,6 @@ export const DelegatableNotesAbi = [
         "type": "uint256"
       },
       {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
-      },
-      {
         "internalType": "bool",
         "name": "enabled",
         "type": "bool"
@@ -2336,11 +2088,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       },
       {
         "internalType": "uint256",
@@ -2407,11 +2154,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address[]",
-        "name": "owners",
-        "type": "address[]"
       },
       {
         "internalType": "uint256",

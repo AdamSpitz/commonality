@@ -9,7 +9,7 @@ import { createActionTestingMachinery } from '../actions/action-machinery.js';
 import type { Address } from 'viem';
 
 describe('Reimbursement pool event-cache integration', () => {
-  it('indexes replacement principal and preserves post-claim intent and full-forgo exposure', async function () {
+  it('indexes frozen-share reimbursement and refuses forgo after the first repayment', async function () {
     this.timeout(60_000);
     const machinery = createActionTestingMachinery();
     const rpc = process.env.RPC_URL || 'http://localhost:8545';
@@ -31,23 +31,24 @@ describe('Reimbursement pool event-cache integration', () => {
       tokenIds: [1n], tokenCounts: [10n], totalCost: 10n }));
     await sync(await donateRetroactive(donor,contract,5n));
     let snapshot = await getProjectReimbursementSnapshot(machinery,contract.address);
-    assert.equal(snapshot.project.accountingVersion,2);
     assert.equal(snapshot.project.potState,'open');
     assert.equal(snapshot.project.pot,'10');
+    assert.equal(snapshot.project.totalScoutShares,'10');
     assert.equal(snapshot.contributors.find(h=>h.contributor===scout.account.toLowerCase())?.reimbursableAmount,'5');
     assert.equal(snapshot.contributors.find(h=>h.contributor===donor.account.toLowerCase())?.pool1Balance,'5');
     await sync(await claimIdentityProceeds(creator,contract.address));
     await assert.rejects(donateRetroactive(donor,contract,1n));
     await sync(await donateRetroactive(donor,contract,1n,{ requirePotOpen: false }));
-    await sync(await forgoAllReimbursement(scout,contract));
+    await assert.rejects(forgoAllReimbursement(scout,contract));
     snapshot = await getProjectReimbursementSnapshot(machinery,contract.address);
     assert.equal(snapshot.project.potState,'claimed');
     assert.equal(snapshot.project.pot,'0');
-    assert.equal(snapshot.project.outstandingReimbursement,'0');
-    assert.equal(snapshot.project.totalScoutShares,'0');
+    assert.equal(snapshot.project.totalScoutShares,'10');
+    assert.equal(snapshot.project.outstandingReimbursement,'4');
     const holder = snapshot.contributors.find(h=>h.contributor===scout.account.toLowerCase())!;
     const current = await creator.publicClient.readContract({ address: contract.address, abi: AssuranceContractAbi,
       functionName: 'withdrawableReimbursements', args: [scout.account] });
     assert.equal(BigInt(holder.reimbursableAmount),current);
+    assert.equal(holder.reimbursableAmount,'6');
   });
 });

@@ -34,7 +34,11 @@ COPY cause-assist/package.json ./cause-assist/package.json
 COPY ui/package.json ./ui/package.json
 COPY commonality-ui/package.json ./commonality-ui/package.json
 # file:../verifier is outside the default context; compose names that checkout localverifier.
+# Host node_modules is the wrong libc for Alpine; install verifier here so its prepare script can build.
 COPY --from=localverifier . /verifier
+RUN rm -rf /verifier/node_modules \
+  && npm ci --prefix /verifier \
+  && npm run build --prefix /verifier
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY sdk ./sdk
 COPY platform-api-service ./platform-api-service

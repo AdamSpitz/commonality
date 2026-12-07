@@ -1,7 +1,7 @@
 /**
  * Generic tiny-seed bridge-cluster publisher.
  *
- * Issue-specific world-building lives in data/tiny-clusters/*.json (owners, slugs,
+ * Issue-specific world-building lives in data/tiny-clusters/*.json (slugs,
  * personas, projects). Statement text lives in seed-content/*.json. Adding a
  * cluster should not require a new TypeScript module.
  */

@@ -26,7 +26,8 @@ export function ReimbursementSection({ project, projectState, contributorState, 
   const outstanding = BigInt(projectState.outstandingReimbursement)
   const reimbursable = BigInt(contributorState?.reimbursableAmount ?? '0')
   const remainingClaim = BigInt(contributorState?.futureReimbursementClaim ?? '0')
-  const maxForgo = remainingClaim
+  const reimbursementStarted = BigInt(projectState.totalRetroactiveDonations || '0') > 0n
+  const maxForgo = reimbursementStarted ? 0n : remainingClaim
   const closed = projectState.potState === 'released' || projectState.potState === 'failed'
   const claimed = projectState.potState === 'claimed'
   const exposure = BigInt(contributorState?.scoutShares ?? contributorState?.futureReimbursementClaim ?? '0') > 0n
@@ -89,10 +90,12 @@ export function ReimbursementSection({ project, projectState, contributorState, 
           <Typography variant="body2">Available now: {formatCurrencyAmount(reimbursable, currency)} · Future claim: {formatCurrencyAmount(remainingClaim, currency)}</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <Button variant="outlined" onClick={() => writeClients && run('withdraw', () => withdrawReimbursement(writeClients, contract), 'Reimbursement withdrawn.')} disabled={!writeClients || reimbursable === 0n || pending !== null}>Withdraw reimbursement</Button>
+            {reimbursementStarted ? <Alert severity="info">Reimbursement has started, so scout shares are fixed. You can still withdraw what you have earned.</Alert> : <>
             <TextField label={`Amount to forgo (${currency.symbol})`} value={forgoAmount} onChange={(event) => setForgoAmount(event.target.value)} size="small" disabled={maxForgo === 0n} />
             <Button color="inherit" onClick={handleForgo} disabled={!writeClients || pending !== null || !forgoAmount || maxForgo === 0n || closed}>Forgo reimbursement</Button>
-            {projectState.accountingVersion === 2 && <Button color="inherit" disabled={!writeClients || pending !== null || !exposure || closed}
-              onClick={() => writeClients && run('forgo', () => forgoAllReimbursement(writeClients, contract), 'All future reimbursement forgone.')}>Stop paying me back</Button>}
+            <Button color="inherit" disabled={!writeClients || pending !== null || !exposure || closed}
+              onClick={() => writeClients && run('forgo', () => forgoAllReimbursement(writeClients, contract), 'All future reimbursement forgone.')}>Stop paying me back</Button>
+            </>}
           </Stack>
           <Typography variant="caption" color="text.secondary">Forgoing burns only your future claim. Reimbursement already earned and your recognition receipt are unchanged.</Typography>
         </Stack>

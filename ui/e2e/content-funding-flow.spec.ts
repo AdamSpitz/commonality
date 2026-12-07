@@ -220,7 +220,7 @@ test.describe('Content Funding Flow', () => {
       account1Clients,
       notesContract,
       {
-        purchaseShares: [{ noteId, chain: [account1Clients.account], shares: additionalPurchaseCount }],
+        purchaseShares: [{ noteId, shares: additionalPurchaseCount }],
         primaryMarket: contractDetails.contractAddress,
         erc1155Contract: contractDetails.erc1155Address,
         tokenId: contentId,

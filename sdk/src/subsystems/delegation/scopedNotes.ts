@@ -14,12 +14,9 @@ import {
   type RawEventFromCache,
 } from '../../utils/eventCacheClient.js';
 import {
-  decodeChainSplitEvent,
   decodeNoteCreatedEvent,
   decodeNoteDelegatedEvent,
-  decodeNoteDelegateReplacedEvent,
-  decodeNotePartiallyTakenBackEvent,
-  decodeNoteSplitSameChainEvent,
+  decodeNoteSplitEvent,
   decodeERC1155PurchasedEvent,
   decodeRefundedIntoNoteEvent,
   decodeReimbursementClaimedIntoNoteEvent,
@@ -29,15 +26,12 @@ import { cidToBytes32 } from '../../utils/cid-types.js';
 import { getProject, type Project } from '../lazy-giving/index.js';
 
 const CHILD_EVENTS = [
-  'NoteDelegated',
-  'ChainSplit',
-  'NoteSplitSameChain',
-  'NoteDelegateReplaced',
-  'NotePartiallyTakenBack',
+  'NoteSplit',
 ] as const;
 
 const NOTE_LIFECYCLE_EVENTS = [
   'NoteCreated',
+  'NoteDelegated',
   'NoteRevoked',
   'FundsReclaimed',
   'NoteConsumed',
@@ -63,21 +57,9 @@ function topicsFor(ids: bigint[]): string[] {
 function childIds(events: RawEventFromCache[]): bigint[] {
   const ids: bigint[] = [];
   for (const raw of events) {
-    if (raw.eventName === 'NoteDelegated') {
-      const decoded = decodeNoteDelegatedEvent(raw);
-      if (decoded && decoded.childNoteId !== decoded.parentNoteId) ids.push(decoded.childNoteId);
-    } else if (raw.eventName === 'ChainSplit') {
-      const decoded = decodeChainSplitEvent(raw);
-      if (decoded) ids.push(decoded.splitLeafId);
-    } else if (raw.eventName === 'NoteSplitSameChain') {
-      const decoded = decodeNoteSplitSameChainEvent(raw);
+    if (raw.eventName === 'NoteSplit') {
+      const decoded = decodeNoteSplitEvent(raw);
       if (decoded) ids.push(decoded.newNoteId);
-    } else if (raw.eventName === 'NoteDelegateReplaced') {
-      const decoded = decodeNoteDelegateReplacedEvent(raw);
-      if (decoded) ids.push(decoded.toNoteId);
-    } else if (raw.eventName === 'NotePartiallyTakenBack') {
-      const decoded = decodeNotePartiallyTakenBackEvent(raw);
-      if (decoded) ids.push(decoded.sliceNoteId);
     }
   }
   return ids;
@@ -86,17 +68,8 @@ function childIds(events: RawEventFromCache[]): bigint[] {
 function parentIds(events: RawEventFromCache[]): bigint[] {
   const ids: bigint[] = [];
   for (const raw of events) {
-    if (raw.eventName === 'NoteDelegated') {
-      const decoded = decodeNoteDelegatedEvent(raw);
-      if (decoded && decoded.childNoteId !== decoded.parentNoteId) ids.push(decoded.parentNoteId);
-    } else if (raw.eventName === 'ChainSplit') {
-      const decoded = decodeChainSplitEvent(raw);
-      if (decoded) ids.push(decoded.originalLeafId);
-    } else if (raw.eventName === 'NoteSplitSameChain') {
-      const decoded = decodeNoteSplitSameChainEvent(raw);
-      if (decoded) ids.push(decoded.fromNoteId);
-    } else if (raw.eventName === 'NoteDelegateReplaced') {
-      const decoded = decodeNoteDelegateReplacedEvent(raw);
+    if (raw.eventName === 'NoteSplit') {
+      const decoded = decodeNoteSplitEvent(raw);
       if (decoded) ids.push(decoded.fromNoteId);
     }
   }
@@ -131,10 +104,7 @@ async function closeNoteSet(
   while (frontier.length > 0) {
     const page = direction === 'children'
       ? await fetchNamed(machinery, CHILD_EVENTS, 'topic1', frontier)
-      : [
-        ...await fetchNamed(machinery, CHILD_EVENTS, 'topic2', frontier),
-        ...await fetchNamed(machinery, ['ChainSplit'], 'topic3', frontier),
-      ];
+      : await fetchNamed(machinery, CHILD_EVENTS, 'topic2', frontier);
     collected.push(...page);
     const next = (direction === 'children' ? childIds(page) : parentIds(page)).filter(id => {
       const key = id.toString();
@@ -159,27 +129,23 @@ export async function fetchDelegationEventsForOwner(
   ownerAddress: string,
 ): Promise<RawEventFromCache[]> {
   const owner = padAddressAsTopic(ownerAddress);
-  const [created, delegated, replaced] = await Promise.all([
+  const [createdAsDonor, createdAsDelegate, delegated] = await Promise.all([
     fetchEventsComplete(machinery, { eventName: 'NoteCreated', topic2: owner }),
-    fetchEventsComplete(machinery, { eventName: 'NoteDelegated', topic3: owner }),
-    fetchEventsComplete(machinery, { eventName: 'NoteDelegateReplaced', topic3: owner }),
+    fetchEventsComplete(machinery, { eventName: 'NoteCreated', topic3: owner }),
+    fetchEventsComplete(machinery, { eventName: 'NoteDelegated', topic2: owner }),
   ]);
   const seed: bigint[] = [];
-  for (const raw of created) {
+  for (const raw of [...createdAsDonor, ...createdAsDelegate]) {
     const decoded = decodeNoteCreatedEvent(raw);
     if (decoded) seed.push(decoded.noteId);
   }
   for (const raw of delegated) {
     const decoded = decodeNoteDelegatedEvent(raw);
-    if (decoded) seed.push(decoded.childNoteId);
-  }
-  for (const raw of replaced) {
-    const decoded = decodeNoteDelegateReplacedEvent(raw);
-    if (decoded) seed.push(decoded.toNoteId);
+    if (decoded) seed.push(decoded.noteId);
   }
   const down = await closeNoteSet(machinery, seed, 'children');
   const up = await closeNoteSet(machinery, seed, 'parents');
-  return dedupe([...created, ...delegated, ...replaced, ...down, ...up]);
+  return dedupe([...createdAsDonor, ...createdAsDelegate, ...delegated, ...down, ...up]);
 }
 
 /** Notes deposited by `rootAddress`, plus the descendant notes those deposits created. */

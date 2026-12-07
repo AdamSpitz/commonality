@@ -42,7 +42,7 @@ Lists all active notes where the connected user is the root owner. Uses `getNote
 Each note shows:
 - Note ID
 - Amount
-- Current leaf owner (with chain depth, e.g. "controlled by [address] (3 levels deep)")
+- Controller (the delegate if set, otherwise the donor)
 - Status: "Undelegated" / "Delegated"
 
 For delegated notes where the connected user is the root, show **Takeback** and **Partial takeback**. Takeback opens the confirm list in [revocation.md](./revocation.md). Partial takeback asks for an amount greater than zero and less than the balance, calls `partialTakeback`, and leaves the rest delegated. The copy says she is taking that amount back, not approving a payment of his. While a spend is pending, partial takeback is unavailable until that spend is cancelled or the whole note is taken back.
@@ -58,7 +58,7 @@ If no wallet is connected, show a message prompting the user to connect their wa
 
 **Route:** `/notes/:noteId`
 
-A detailed view of a single note. Accessible by anyone (not just the owner), because delegation chains are transparent.
+A detailed view of a single note. Accessible by anyone, because donor and delegate are public.
 
 ### Header
 - Note ID
@@ -70,7 +70,7 @@ A detailed view of a single note. Accessible by anyone (not just the owner), bec
 
 ### Delegation Chain
 
-The core visualization. Shows the full delegation chain from root to leaf, obtained via `getDelegationChain` (ordered by position, 0 = root). Display as a vertical chain/timeline:
+The core visualization. Shows the donor and, if set, the one delegate. Display as two rows, not a chain:
 
 ```
 [Root] Alice (0x123...)     — deposited 10 ETH
@@ -130,15 +130,15 @@ The leaf owner of a note can spend it to purchase tokens from a lazyGiving proje
 - **Quantity** — how many tokens to buy
 - **Cost** — computed from quantity * price (read-only display)
 
-The cost must not exceed the note's amount. If the cost is less than the note's full amount, this is a partial spend — the original payment note's amount decreases and keeps the same delegation chain.
+The cost must not exceed the note's amount. If the cost is less than the note's full amount, this is a partial spend — the original payment note's amount decreases and keeps the same donor and delegate.
 
-Calls `purchaseFromPrimaryMarketWithNotes`. Delegated-note purchases buy one ERC1155 token type per transaction. The UI needs to construct `purchaseShares`; for a single selected note, `shares` equals the purchased quantity. The chain array inside each share comes from `getDelegationChain` (but reversed: the SDK expects leaf-first, root-last, while the indexer returns root-first).
+Calls `purchaseFromPrimaryMarketWithNotes`. Delegated-note purchases buy one ERC1155 token type per transaction. `purchaseShares` is `{ noteId, shares }`. For a single selected note, `shares` equals the purchased quantity. There is no owners array.
 
 After a successful purchase, refresh the page to show the updated note state (the original note's amount will have decreased or the note will be consumed, and new ERC1155-holding notes will exist).
 
 ### Refund Action (for receipt notes of failed projects)
 
-A note that holds ERC1155 receipt tokens (created by a purchase) can be refunded **once its assurance contract has failed**. On a receipt note whose project has failed, surface a "Refund into a note" action that calls `refundNote` (`refundIntoNote` on-chain). This consumes the receipt note and produces a new settlement-token note **rooted at the same delegation chain**, so revocability is preserved — the refunded funds return to the same pool/owner that funded the pledge, not to an EOA, and can then be reclaimed (by the root) or re-spent on another project. The whole note is refunded in one call. Only offer this when the project is in its failed state; otherwise the call reverts (`ConditionNotFailed`). After a successful refund, refresh to show the consumed receipt note and the new settlement-token note.
+A note that holds ERC1155 receipt tokens (created by a purchase) can be refunded **once its assurance contract has failed**. On a receipt note whose project has failed, surface a "Refund into a note" action that calls `refundNote` (`refundIntoNote` on-chain). This consumes the receipt note and produces a new cash note with the same donor and delegate, so the delegate can put the refund back to work without another decision from the donor. The whole receipt is refunded in one call. Receipts cannot be split. Only offer this when the project has failed. After a successful refund, refresh to show the consumed receipt note and the new cash note.
 
 
 ## Integration with LazyGiving (Project Detail Page)
@@ -147,7 +147,7 @@ Not a delegation page itself, but the delegation system adds information to lazy
 
 ### Delegation Chains on Contributor Leaderboard
 
-When a contribution was made via a delegatable note, the contributor leaderboard should show the full delegation chain rather than just a single address. For example: "Alice → Bob → Charlie" where Alice is the money provider, Bob delegated to Charlie, and Charlie made the purchase. This implements the transparency requirement from the delegation spec ("the site shows 'Alice has contributed 5% of this project's funds; the full delegation chain was Alice → Bob → Charlie'").
+When a contribution was made via a delegatable note, the contributor leaderboard should show the donor and the delegate, not a longer chain. For example: "Alice, delegated to Bob" where Alice deposited and Bob spent.
 
 ### "Fund with Delegated Note" option
 
@@ -170,14 +170,14 @@ That is the whole rule. There is deliberately **no inheritance**.
 
 ### Why no inheritance
 
-Intent inheritance looks cheap — every derivation event carries explicit parent→child linkage (`NoteDelegated`, `ChainSplit`, `RefundedIntoNote`, `ReimbursementClaimedIntoNote`, `ERC1155Purchased`) — but "nearest ancestor attestation" has no coherent meaning over time.
+Intent inheritance looks cheap — derivation events carry parent→child linkage (`NoteSplit`, `RefundedIntoNote`, `ReimbursementClaimedIntoNote`, `ERC1155Purchased`) — but "nearest ancestor attestation" has no coherent meaning over time.
 
 Consider note 1 (100, cause A) partially split into a remainder (note 1, 60) and a child (note 2, 40). If the root later retargets note 1 to cause B, it is genuinely ambiguous whether that changes only the live remainder or retroactively changes note 2 as well, because note 1's ID is simultaneously a live note and a historical ancestor. Under "nearest current ancestor" the root cannot retag only the remainder. Snapshot-at-derivation-time resolves the ambiguity but is a heavier rule requiring inherited state stored at each derivation.
 
 Inheritance also buys much less than it appears to, because note IDs survive the two operations that matter most:
 
 - **Full delegation** keeps the same note ID (`DelegatableNotes.sol:485`), so intent survives for free.
-- **Revoke** only truncates the delegation chain; the note ID is unchanged, so intent survives for free.
+- **Revoke** clears the delegate; the note ID is unchanged, so intent survives for free. `replaceDelegate` also keeps the id.
 
 What starts untagged, and must be tagged explicitly by the root if they care: partial-split children, purchase outputs, refund outputs, and reimbursement outputs.
 
@@ -198,13 +198,13 @@ What starts untagged, and must be tagged explicitly by the root if they care: pa
 An attestation counts only when all of these hold. `NoteIntent` itself validates none of them — it does not check that the note contract or note ID exists — so these are read-side obligations.
 
 - The note contract is a configured `DelegatableNotes` deployment.
-- The note exists, and the attestation is not earlier than the note's **birth event**. Birth is `NoteCreated` for deposits and recurring pledges, but partial-split children are born in `ChainSplit` and have no `NoteCreated` at all (`DelegatableNotes.sol:487`), so the fold must track a real birth block/log-index cursor.
+- The note exists, and the attestation is not earlier than the note's **birth event**. Birth is `NoteCreated`, including split children.
 - `attester == rootOwner`.
 - The note is active and fungible.
 
 ### Root ownership
 
-Root ownership is immutable at the contract level — there is no transfer-root operation. It must be an explicit `rootOwner` field on the folded note state, seeded at birth and copied through derivations, **not** recomputed as `chain[0]` on each read.
+The donor is immutable at the contract level — there is no transfer-donor operation. The folded note stores `donor` from `NoteCreated`. `rootOwner` is an alias of `donor`.
 
 `NoteCreated.owner` is the true root only for deposits and recurring pledges. For purchase, refund, and reimbursement outputs the emitted owner is the current *leaf* (`DelegatableNotes.sol:891`, `:719`), and split children emit no `NoteCreated`. The fold invariant:
 
@@ -212,7 +212,7 @@ Root ownership is immutable at the contract level — there is no transfer-root 
 - Split child: copy `rootOwner` from the original.
 - Purchase / refund / reimbursement output: copy `rootOwner` from the linked input.
 - Delegate / revoke / consume: never change it.
-- Assert `chain[0] == rootOwner` after every event.
+- Assert `rootOwner == donor` after every event.
 
 This is lineage reconstruction, which the fold needs anyway. It is not intent propagation.
 
@@ -222,7 +222,7 @@ The number is soft: a root owner can `reclaimFunds`, `revoke`, or retarget their
 
 - Show **"N supporters have earmarked X"**, carrying the supporter count as prominently as the amount. A count of distinct supporters is a far more robust signal of interest than a revocable sum.
 - Supporter count is **unique root-owner addresses** — not notes and not attestations, or a single supporter splitting a note would inflate it.
-- Group amounts **per currency, by chain and token address**. Never sum unlike assets into one figure.
+- Group amounts **per currency and token address**. Never sum unlike assets into one figure.
 - Count only the native token and configured settlement ERC-20s. Otherwise anyone can deposit a worthless ERC-20 and manufacture an impressive-looking amount.
 - Exclude ERC-1155 receipt notes entirely (`tokenType === 1`): their `amount` is a receipt quantity, not currency value.
 - Optionally break down direct (root still holds it) versus delegated (a delegate can spend it without the supporter acting again), which mean different things to a project creator.
@@ -270,7 +270,7 @@ The Delegation domain's AppShell navigation should link to the delegated-fund pa
 - **Commission for trustees** — explicitly deferred from MVP per the delegation spec.
 - **Merging notes** — mentioned in the spec as a possibility but not implemented in the contract. Don't build UI for it.
 - **ERC20 token deposits** — the contract supports it but the MVP focuses on ETH. Can add later.
-- **Retroactive reimbursement through notes UI** — the contracts and SDK can claim a receipt note's available reimbursement into a settlement-token note under the same delegation chain, but the note-detail UI still needs to expose that action and available amount.
+- **Retroactive reimbursement through notes UI** — the contracts and SDK can claim a receipt note's available reimbursement into a cash note with the same donor and delegate, but the note-detail UI still needs to expose that action and available amount. Forgo is only possible before the first reimbursement; hide it or say why it is closed after that.
 - **Cross-cause leaderboards** — that's the Aligning UI's job.
 - **Multi-note spending** — the contract supports spending from multiple notes in one transaction, but for the MVP the UI can start with single-note spending. Multi-note spending can be added later as a "use multiple notes" option if needed.
 

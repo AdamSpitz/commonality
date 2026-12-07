@@ -164,7 +164,8 @@ describe('claim tickets', function () {
     await live.ac.connect(bob).refuse();
     await expect(live.ac.connect(await asSender(liveTransit)).claim()).to.be.revertedWithCustomError(live.ac, 'NotPayoutAddress');
     expect(await paymentToken.balanceOf(bob.address)).to.equal(0n);
-    expect(await live.ac.P(0)).to.equal(10n ** 76n);
+    expect(await live.ac.totalScoutShares()).to.equal(5n);
+    expect(await live.ac.totalReimbursed()).to.equal(0n);
   });
 
   it('rejects a signature from another chain, contract, or competing stolen-code destination', async function () {
@@ -226,14 +227,15 @@ describe('claim tickets', function () {
     );
     await fund(paymentToken, alice, later.ac, later.token, 5n);
     await fund(paymentToken, alice, later.ac, later.token, 7n, 2n);
-    const reservesBefore = await later.ac.P(0);
+    const sharesBefore = await later.ac.totalScoutShares();
     await factory.connect(bob).acceptWorkProject(later.ac.target);
     expect(await later.condition.VETO_WINDOW()).to.equal(7n * BigInt(DAY));
     await ethers.provider.send('evm_increaseTime', [7 * DAY + 1]);
     await ethers.provider.send('evm_mine', []);
     const noted = await (await later.ac.noteSuccess()).wait();
     const succeededAt = BigInt((await ethers.provider.getBlock(noted.blockNumber)).timestamp);
-    expect(await later.ac.P(0)).to.equal(reservesBefore);
+    expect(await later.ac.totalScoutShares()).to.equal(sharesBefore);
+    expect(await later.ac.totalReimbursed()).to.equal(0n);
     await expect(later.ac.reclaimUnclaimedShare()).to.be.revertedWithCustomError(later.ac, 'ClaimWindowStillOpen');
     const window = await later.ac.unclaimedProceedsWindow();
     await ethers.provider.send('evm_setNextBlockTimestamp', [Number(succeededAt + window - 1n)]);

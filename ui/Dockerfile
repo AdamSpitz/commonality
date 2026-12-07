@@ -35,6 +35,10 @@ COPY commonality-ui/package.json ./commonality-ui/package.json
 COPY turbo.json ./turbo.json
 # file:../verifier is outside the default context; compose names that checkout localverifier.
 COPY --from=localverifier . /verifier
+# Host node_modules is the wrong libc; install so the file: dependency's prepare script can build.
+RUN rm -rf /verifier/node_modules \
+  && npm ci --prefix /verifier \
+  && npm run build --prefix /verifier
 RUN --mount=type=cache,target=/root/.npm HUSKY=0 npm ci --legacy-peer-deps
 COPY sdk ./sdk
 COPY docs ./docs

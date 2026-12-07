@@ -20,7 +20,6 @@ type PendingRow = {
 export function PendingSpendCard({
   noteId,
   contractAddress,
-  owners,
   amount,
   currency,
   canApprove,
@@ -29,7 +28,6 @@ export function PendingSpendCard({
 }: {
   noteId: bigint
   contractAddress: Address
-  owners: Address[]
   amount: bigint
   currency: Currency
   canApprove: boolean
@@ -91,7 +89,7 @@ export function PendingSpendCard({
     setError(null)
     try {
       const contract = { address: contractAddress, abi: DelegatableNotesAbi }
-      const params = { noteId, owners }
+      const params = { noteId }
       const hash = kind === 'approve'
         ? await approveScheduledSpend(clients, contract, params)
         : await cancelScheduledSpend(clients, contract, params)

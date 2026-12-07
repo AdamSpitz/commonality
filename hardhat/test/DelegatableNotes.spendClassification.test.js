@@ -26,40 +26,39 @@ describe("DelegatableNotes spend classification", function () {
     await token.connect(alice).approve(await notes.getAddress(), ethers.parseEther("1"));
     const noteId = await notes.connect(alice).deposit.staticCall(await token.getAddress(), 0, 0, ethers.parseEther("0.1"));
     await notes.connect(alice).deposit(await token.getAddress(), 0, 0, ethers.parseEther("0.1"));
-    await notes.connect(alice).delegateWithDelay(noteId, [alice.address], bob.address, ethers.parseEther("0.1"), 100);
+    await notes.connect(alice).delegateWithDelay(noteId, bob.address, ethers.parseEther("0.1"), 100);
   });
 
-  const owners = () => [bob.address, alice.address];
 
   it("shortens and restores a pending deadline from the original schedule time", async function () {
-    await notes.connect(bob).scheduleSpend(1, owners(), market.target, alice.address, 1, 1);
+    await notes.connect(bob).scheduleSpend(1, market.target, alice.address, 1, 1);
     const first = await notes.pendingSpends(1);
     expect(first.deadline).to.equal(first.scheduledAt + 100n);
     expect((await notes.effectiveSpendDelay(1, market.target)).class).to.equal(0);
 
-    await notes.connect(alice).setUnsuspiciousDelay(1, owners(), 40);
+    await notes.connect(alice).setUnsuspiciousDelay(1, 40);
     expect((await notes.pendingSpends(1)).deadline).to.equal(first.scheduledAt + 100n);
 
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, true);
     expect((await notes.pendingSpends(1)).deadline).to.equal(first.scheduledAt + 40n);
     expect((await notes.effectiveSpendDelay(1, market.target)).class).to.equal(1);
 
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, false);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, false);
     expect((await notes.pendingSpends(1)).deadline).to.equal(first.scheduledAt + 100n);
     expect((await notes.effectiveSpendDelay(1, market.target)).class).to.equal(0);
   });
 
   it("puts a spend back on the standing delay when the controller changes", async function () {
-    await notes.connect(alice).setUnsuspiciousDelay(1, owners(), 10);
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
-    await notes.connect(bob).scheduleSpend(1, owners(), market.target, alice.address, 1, 1);
+    await notes.connect(alice).setUnsuspiciousDelay(1, 10);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, true);
+    await notes.connect(bob).scheduleSpend(1, market.target, alice.address, 1, 1);
     const first = await notes.pendingSpends(1);
     expect(first.deadline).to.equal(first.scheduledAt + 10n);
 
     await registry.setPayout(alice.address);
     expect(await notes.effectivePendingSpendDeadline(1)).to.equal(first.scheduledAt + 100n);
     expect((await notes.pendingSpends(1)).deadline).to.equal(first.scheduledAt + 10n);
-    await notes.connect(bob).executeScheduledSpend(1, owners());
+    await notes.connect(bob).executeScheduledSpend(1);
     const revised = await notes.pendingSpends(1);
     expect(revised.exists).to.equal(true);
     expect(revised.deadline).to.equal(first.scheduledAt + 100n);
@@ -68,24 +67,24 @@ describe("DelegatableNotes spend classification", function () {
 
   it("does not let the unsuspicious delay exceed the standing delay", async function () {
     await expect(
-      notes.connect(alice).setUnsuspiciousDelay(1, owners(), 101)
+      notes.connect(alice).setUnsuspiciousDelay(1, 101)
     ).to.be.revertedWithCustomError(notes, "UnsuspiciousDelayExceedsStanding");
   });
 
   it("preserves scheduled delays across standing-delay changes and reclassification", async function () {
-    await notes.connect(alice).setUnsuspiciousDelay(1, owners(), 40);
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
-    await notes.connect(bob).scheduleSpend(1, owners(), market.target, alice.address, 1, 1);
+    await notes.connect(alice).setUnsuspiciousDelay(1, 40);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, true);
+    await notes.connect(bob).scheduleSpend(1, market.target, alice.address, 1, 1);
     const first = await notes.pendingSpends(1);
-    await notes.connect(alice).setSpendDelay(1, owners(), 10);
-    await expect(notes.connect(bob).executeScheduledSpend(1, owners()))
+    await notes.connect(alice).setSpendDelay(1, 10);
+    await expect(notes.connect(bob).executeScheduledSpend(1))
       .to.be.revertedWithCustomError(notes, "SpendNotDue");
     expect((await notes.pendingSpends(1)).deadline).to.equal(first.deadline);
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, false);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, false);
     expect((await notes.pendingSpends(1)).deadline).to.equal(first.scheduledAt + 100n);
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, true);
     expect((await notes.pendingSpends(1)).deadline).to.equal(first.scheduledAt + 40n);
-    await notes.connect(alice).setUnsuspiciousDelay(1, owners(), 5);
+    await notes.connect(alice).setUnsuspiciousDelay(1, 5);
     expect((await notes.pendingSpends(1)).deadline).to.equal(first.scheduledAt + 5n);
   });
 
@@ -122,12 +121,12 @@ describe("DelegatableNotes spend classification", function () {
     await receiptToken.connect(bob).mintBatch(fixed.target, [1], [10]);
     await receiptToken.connect(bob).setReceiptTransferBridge(fixed.target, true);
     await fixed.connect(bob).setPricesERC1155([1], [ethers.parseEther("0.1")]);
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, true);
     await expect(notes.connect(bob).purchaseFromPrimaryMarket(
-      [{ noteId: 1, chain: owners(), shares: 1 }], fixed.target, receiptToken.target, 1, 1
+      [{ noteId: 1, shares: 1 }], fixed.target, receiptToken.target, 1, 1
     )).to.emit(notes, "SpendClassResolved").withArgs(1, 1, beneficiaryId);
     expect((await notes.pendingSpends(1)).exists).to.equal(false);
-    expect((await notes.notes(1)).chainHash).to.equal(ethers.ZeroHash);
+    expect((await notes.notes(1)).donor).to.equal(ethers.ZeroAddress);
   });
 
   it("rejects a fixed-controller market falsely naming another wallet's beneficiary", async function () {
@@ -141,7 +140,7 @@ describe("DelegatableNotes spend classification", function () {
   it("does not treat a claim-later route as unsuspicious", async function () {
     await market.setRoute(beneficiaryId, await market.getAddress(), await registry.getAddress());
     await registry.setPayout(market.target);
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, true);
     const [delay, spendClass] = await notes.effectiveSpendDelay(1, market.target);
     expect(delay).to.equal(100n);
     expect(spendClass).to.equal(0);
@@ -151,7 +150,7 @@ describe("DelegatableNotes spend classification", function () {
     const forged = await ethers.deployContract("MockPayoutRegistry");
     await forged.setPayout(bob.address);
     await market.setRoute(beneficiaryId, bob.address, forged.target);
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, true);
     const [delay, spendClass] = await notes.effectiveSpendDelay(1, market.target);
     expect(delay).to.equal(100n);
     expect(spendClass).to.equal(0);
@@ -163,23 +162,23 @@ describe("DelegatableNotes spend classification", function () {
       await token.getAddress(), 0, 0, ethers.parseEther("0.1")
     );
     await notes.connect(alice).deposit(await token.getAddress(), 0, 0, ethers.parseEther("0.1"));
-    await notes.connect(alice).setSpendDelay(noteId, [alice.address], 100);
-    await notes.connect(alice).setUnsuspiciousDelay(noteId, [alice.address], 80);
-    const [delegatedId] = await notes.connect(alice).delegateWithDelay.staticCall(
-      noteId, [alice.address], bob.address, ethers.parseEther("0.1"), 10
+    await notes.connect(alice).setSpendDelay(noteId, 100);
+    await notes.connect(alice).setUnsuspiciousDelay(noteId, 80);
+    const delegatedId = await notes.connect(alice).delegateWithDelay.staticCall(
+      noteId, bob.address, ethers.parseEther("0.1"), 10
     );
     await notes.connect(alice).delegateWithDelay(
-      noteId, [alice.address], bob.address, ethers.parseEther("0.1"), 10
+      noteId, bob.address, ethers.parseEther("0.1"), 10
     );
     expect((await notes.spendPolicies(delegatedId)).delay).to.equal(10);
     expect((await notes.spendPolicies(delegatedId)).unsuspiciousDelay).to.equal(10);
   });
 
   it("keeps the fine list and delays when a takeback is partially delegated again", async function () {
-    await notes.connect(alice).setUnsuspiciousDelay(1, owners(), 40);
-    await notes.connect(alice).setFineListed(1, owners(), beneficiaryId, true);
-    await notes.connect(alice).partialTakeback(1, owners(), ethers.parseEther("0.05"));
-    await notes.connect(alice).delegate(2, [alice.address], bob.address, ethers.parseEther("0.02"));
+    await notes.connect(alice).setUnsuspiciousDelay(1, 40);
+    await notes.connect(alice).setFineListed(1, beneficiaryId, true);
+    await notes.connect(alice).partialTakeback(1, ethers.parseEther("0.05"));
+    await notes.connect(alice).delegate(2, bob.address, ethers.parseEther("0.02"));
     expect(await notes.fineList(3)).to.deep.equal([beneficiaryId]);
     expect((await notes.spendPolicies(3)).delay).to.equal(100);
     expect((await notes.spendPolicies(3)).unsuspiciousDelay).to.equal(40);

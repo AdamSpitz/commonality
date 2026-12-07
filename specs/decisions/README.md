@@ -65,11 +65,13 @@ instance most needs answered and can't get anywhere else.
 | [0015](./0015-per-project-beneficiary-proceeds.md) | Beneficiary proceeds stay in the project that raised them | Accepted; surplus split superseded by 0024 |
 | [0024](./0024-refused-proceeds-return-to-each-payer.md) | Refused or unclaimed proceeds return to each payer | Accepted; leftover-principal consequence superseded by 0025 |
 | [0025](./0025-reimbursement-pool-chain.md) | Reimbursement is a chain of face-value pools | Accepted |
-| [0026](./0026-preserve-fractional-reimbursement-through-forgo.md) | Preserve fractional reimbursement through forgo | Proposed; model validated |
+| [0026](./0026-preserve-fractional-reimbursement-through-forgo.md) | Preserve fractional reimbursement through forgo | Superseded by 0030 |
 | [0027](./0027-terminal-failure-and-full-forgo.md) | Failure is terminal and full forgo removes all future exposure | Accepted; not implemented in contracts |
 | [0028](./0028-reimbursement-payment-guards.md) | Reimbursement payments preserve the payer's intended rights | Accepted; not implemented in contracts |
 | [0029](./0029-mainnet-works-dnslink.md) | Mainnet `commonality.works` follows DNSLink TXT records | Accepted |
-| [0016](./0016-one-hop-delegation.md) | A delegated note has one delegate, and replacing that delegate mints a new note | Accepted |
+| [0016](./0016-one-hop-delegation.md) | A delegated note has one delegate, and replacing that delegate mints a new note | Amended by 0031 |
+| [0030](./0030-freeze-reimbursement-shares.md) | Freeze reimbursement shares at the first reimbursement | Accepted |
+| [0031](./0031-notes-store-donor-and-delegate.md) | Notes store a donor and an optional delegate | Accepted |
 | [0017](./0017-spend-classification.md) | Delegated spends are classified, and only a current controller is unsuspicious | Accepted |
 | [0018](./0018-pledge-classification-before-first-note.md) | A standing pledge applies its fine list before the first note, and new delegations prefill a 72 hour wait | Accepted |
 | [0019](./0019-beneficiary-scoped-work-identity.md) | Ordinary work identity belongs to its beneficiary | Accepted |

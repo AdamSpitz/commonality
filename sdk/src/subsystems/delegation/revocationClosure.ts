@@ -8,8 +8,7 @@ export interface RevocableNote {
   id: string;
   noteId: bigint;
   amount: string;
-  /** Leaf first, root last. */
-  owners: Address[];
+  delegate: Address;
   parentId: string | null;
 }
 
@@ -20,8 +19,7 @@ export function closureParents(events: DelegationEvent[]): Map<string, string> {
     parent.set(to.toString(), from.toString());
   };
   for (const ev of events) {
-    if (ev.type === 'chainSplit') link(ev.event.originalLeafId, ev.event.splitLeafId);
-    if (ev.type === 'noteSplitSameChain') link(ev.event.fromNoteId, ev.event.newNoteId);
+    if (ev.type === 'noteSplit') link(ev.event.fromNoteId, ev.event.newNoteId);
     if (ev.type === 'refundedIntoNote') link(ev.event.inputNoteId, ev.event.outputNoteId);
     if (ev.type === 'reimbursementClaimedIntoNote') link(ev.event.receiptNoteId, ev.event.reimbursementNoteId);
     if (ev.type === 'erc1155Purchased') {
@@ -53,18 +51,16 @@ export function revocableNotesFromEvents(events: DelegationEvent[], originNoteId
     }
   }
 
-  const { notes, chains } = foldDelegationState(events);
+  const { notes } = foldDelegationState(events);
   const rows: RevocableNote[] = [];
   for (const id of inClosure) {
     const note = notes.get(id);
-    const chain = chains.get(id);
-    if (!note?.active || !chain || chain.length < 2) continue;
-    const rootFirst = [...chain].sort((a, b) => a.position - b.position);
+    if (!note?.active || note.delegate === '0x0000000000000000000000000000000000000000') continue;
     rows.push({
       id,
       noteId: BigInt(id),
       amount: note.amount,
-      owners: rootFirst.map((link) => link.address as Address).reverse(),
+      delegate: note.delegate as Address,
       parentId: parents.get(id) ?? null,
     });
   }
