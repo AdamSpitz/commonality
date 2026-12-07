@@ -393,6 +393,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   function _verifyAndComputeChainHash(address[] memory owners) private pure returns (bytes32) {
+    // Empty-input guard, not a balance or timestamp check.
+    // slither-disable-next-line incorrect-equality
     if (owners.length == 0) revert EmptyChain();
     if (owners.length > MAX_DELEGATION_DEPTH) revert ChainTooLong();
 
@@ -606,6 +608,9 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
         tokenId: note.tokenId
       });
 
+      // poolNotes is this contract's own accounting companion. split() only
+      // reads the market, and the public entry points are nonReentrant.
+      // slither-disable-next-line reentrancy-no-eth
       _moveClaimPortion(noteId, delegatedNoteId, amountToDelegate);
       _writePolicy(
         delegatedNoteId,
@@ -692,6 +697,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
       tokenType: tokenType,
       tokenId: tokenId
     });
+    // slither-disable-next-line reentrancy-no-eth
     _moveClaimPortion(noteId, replacedNoteId, amount);
     address[] memory flaggers = spendFlaggerList[noteId];
     _writePolicy(replacedNoteId, newDelay, copiedUnsuspicious, strictMode, flaggers, newDelegate);
@@ -715,6 +721,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     ReimbursementClaim storage originalClaim = reimbursementClaims[fromNoteId];
     if (originalClaim.primaryMarket == address(0)) return;
     uint256 noteAmount = notes[fromNoteId].amount;
+    // slither-disable-next-line reentrancy-no-eth
     poolNotes.split(fromNoteId, toNoteId, originalClaim.primaryMarket, originalClaim.contribution, amount, noteAmount);
     uint256 movedContribution = originalClaim.contribution * amount / noteAmount;
     uint256 movedWithdrawn = originalClaim.withdrawn * amount / noteAmount;
@@ -737,6 +744,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 amountToDelegate,
     uint256 delay
   ) external returns (uint256 delegatedNoteId, uint256 remainderNoteId) {
+    // slither-disable-next-line reentrancy-no-eth
     (delegatedNoteId, remainderNoteId) = delegate(noteId, owners, delegateTo, amountToDelegate);
     spendPolicies[delegatedNoteId].delay = delay;
     if (spendPolicies[delegatedNoteId].unsuspiciousDelay > delay) {
@@ -1108,6 +1116,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     delay = spendPolicies[noteId].delay;
     class = CLASS_UNMARKED;
     bytes32 id = spendRouteVerifier.verifiedBeneficiaryId(market);
+    // bytes32(0) is the verifier's unset-id sentinel, not a balance.
+    // slither-disable-next-line incorrect-equality
     if (id == bytes32(0)) return (delay, class);
     if (!fineListed[noteId][id]) return (delay, class);
     return (spendPolicies[noteId].unsuspiciousDelay, CLASS_UNSUSPICIOUS);
@@ -1258,6 +1268,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
       owners[0]
     );
     _copyFineList(noteId, sliceNoteId);
+    // slither-disable-next-line reentrancy-no-eth
     _moveClaimPortion(noteId, sliceNoteId, amount);
     note.amount -= amount;
 
@@ -1294,6 +1305,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 tokenId,
     uint256 count
   ) private {
+    // Zero-amount guard, not a balance or timestamp check.
+    // slither-disable-next-line incorrect-equality
     if (count == 0) revert AmountMustBeGreaterThanZero();
     if (!isAuthorizedPrimaryMarket(primaryMarket)) revert UnauthorizedMarket();
 
@@ -1453,6 +1466,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
 
     ReimbursementClaim storage claim = reimbursementClaims[receiptNoteId];
 
+    // slither-disable-next-line reentrancy-no-eth
     uint256 amount = poolNotes.prepare(receiptNoteId, primaryMarket, claim.contribution, claim.withdrawn, principal);
     if (!principal) {
       if (amount == 0) revert NoReimbursementAvailable();
@@ -1500,8 +1514,14 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     address[][] memory paymentChains,
     uint256[] memory outputShares
   ) {
+    // Empty-input guard, not a balance or timestamp check. Slither taints
+    // this parameter because other paths in the contract read balances.
+    // slither-disable-next-line incorrect-equality
     if (purchaseShares.length == 0) revert NoteDoesNotExist();
+    // Zero-amount guards, not balance or timestamp checks.
+    // slither-disable-next-line incorrect-equality
     if (outputCount == 0) revert AmountMustBeGreaterThanZero();
+    // slither-disable-next-line incorrect-equality
     if (requiredPayment == 0) revert AmountMustBeGreaterThanZero();
 
     address caller = _msgSender();
@@ -1515,6 +1535,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
 
     for (uint256 i = 0; i < purchaseShares.length; i++) {
       PurchaseShare memory purchaseShare = purchaseShares[i];
+      // Zero-share guard, not a balance or timestamp check.
+      // slither-disable-next-line incorrect-equality
       if (purchaseShare.shares == 0) revert InvalidPurchaseShares();
 
       Note storage note = notes[purchaseShare.noteId];
@@ -1535,6 +1557,9 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
       }
 
       uint256 sharePaymentNumerator = requiredPayment * purchaseShare.shares;
+      // Not a PRNG. This rejects a share split that would not divide the
+      // required payment exactly, so later integer division cannot round.
+      // slither-disable-next-line weak-prng
       if (sharePaymentNumerator % outputCount != 0) revert InvalidPaymentAmount();
       uint256 spentAmount = sharePaymentNumerator / outputCount;
       if (note.amount < spentAmount) revert InsufficientBalance();

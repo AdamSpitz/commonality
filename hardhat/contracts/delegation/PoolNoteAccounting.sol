@@ -36,7 +36,13 @@ contract PoolNoteAccounting {
     {
         token = IFundingMarket(market).paymentToken();
         uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+        // Measure tokens actually received. prepare() commits the accounting
+        // before this delegatecall, and the only callers are nonReentrant, so
+        // the balance delta is not an open reentrancy window.
+        // The returned amount is not the source of truth; the balance delta below is.
+        // slither-disable-next-line reentrancy-balance,unused-return
         if (principal) IReimbursementPools(market).redeemPoolSharesTo(address(this), shares);
+        // slither-disable-next-line reentrancy-balance
         else IAssuranceReimbursement(market).withdrawReimbursementTo(address(this), amount);
         received = IERC20(token).balanceOf(address(this)) - beforeBalance;
         if (!principal && received != amount) revert OnlyNotes();

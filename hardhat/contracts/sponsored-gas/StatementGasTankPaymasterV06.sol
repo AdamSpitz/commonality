@@ -34,8 +34,8 @@ contract StatementGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
   ) external override returns (bytes memory context, uint256 validationData) {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
     SponsoredGasFees.validate(userOp.maxFeePerGas, userOp.maxPriorityFeePerGas);
-    vault.validateStatementUserOp(_decodeAnchor(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost);
-    return ("", 0);
+    // postOp settles the quote only if this context is returned to the EntryPoint.
+    return (vault.validateStatementUserOp(_decodeAnchor(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
   }
 
   function postOp(PostOpMode, bytes calldata context, uint256) external override {

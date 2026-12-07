@@ -82,6 +82,9 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, AssuranceCo
     function reimbursementAccountingVersion() external pure returns (uint256) { return 2; }
     function hasSucceeded() external view returns (bool) { return !failureRecorded && _hasSucceeded(); }
     function hasFailed() public view returns (bool) {
+        // succeededAt == 0 means success has not been noted. It is an unset
+        // timestamp, not a balance that an attacker can overshoot.
+        // slither-disable-next-line incorrect-equality
         return failureRecorded || (succeededAt == 0 && address(_condition) != address(0) && _condition.hasFailed());
     }
     function unclaimedProceedsWindow() public view virtual returns (uint256) { return 365 days; }
@@ -181,6 +184,8 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, AssuranceCo
     function _noteSuccess() internal {
         _requireNotFailed();
         if (succeededAt == 0) {
+            // Owner-set condition. Public entry points that reach this are nonReentrant.
+            // slither-disable-next-line reentrancy-no-eth
             requireAssuranceContractHasSucceeded();
             succeededAt = block.timestamp;
             emit SuccessNoted(succeededAt);
@@ -287,6 +292,7 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, AssuranceCo
     function _refuse() internal {
         if (potState != PotState.Open || failureRecorded) revert PoolClosed();
         acceptanceClosed = true;
+        // slither-disable-next-line reentrancy-no-eth
         if (_hasSucceeded()) { _noteSuccess(); _release(); } else { _recordFailure(); }
     }
     function releaseExpired() public nonReentrant { _releaseExpired(); }

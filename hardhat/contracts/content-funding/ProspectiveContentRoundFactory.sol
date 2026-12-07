@@ -135,6 +135,8 @@ contract ProspectiveContentRoundFactory is ReentrancyGuard {
         if (!IAssuranceCondition(conditionByRound[round]).hasSucceeded()) revert ProspectiveRoundNotSuccessful(round);
         if (materializedTokenByRound[round] != address(0)) revert MaterializedCollectionAlreadyCreated(round);
 
+        // Helper is an immutable deployment dependency. This function is nonReentrant.
+        // slither-disable-next-line reentrancy-no-eth
         MaterializedContentTokens token = materializedDeploymentHelper.deploy(
             msg.sender, receiptTokenByRound[round], receiptTokenIdByRound[round], address(contentRegistry),
             address(beneficiaryRegistry), round, channelId, _channelCanonicalIdByRound[round], _contentIdSeparatorByRound[round],

@@ -10,7 +10,7 @@ library GasTankEntryPointDeposits {
   function topUpToFloor(address[] storage faces, uint256 floor) internal {
     if (floor == 0) return;
     uint256[] memory shortfalls = new uint256[](faces.length);
-    uint256 remainingShortfall;
+    uint256 remainingShortfall = 0;
     for (uint256 i = 0; i < faces.length; i++) {
       uint256 have = IGasTankPaymasterFace(faces[i]).entryPoint().balanceOf(faces[i]);
       if (have < floor) {
@@ -40,6 +40,8 @@ library GasTankEntryPointDeposits {
     uint256 need = target - have;
     uint256 send = address(this).balance;
     if (send > need) send = need;
+    // Nothing to deposit. Zero is exact here: send is the ETH this contract will attach.
+    // slither-disable-next-line incorrect-equality
     if (send == 0) return;
     ep.depositTo{value: send}(face);
   }

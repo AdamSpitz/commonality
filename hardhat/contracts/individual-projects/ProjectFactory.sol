@@ -589,7 +589,10 @@ contract ProjectFactory {
       deadline: deadline
     });
     _validateProjectParams(params);
+    // Deployment factories are immutable constructor arguments.
+    // slither-disable-next-line reentrancy-no-eth
     PremintingERC1155 t = _deployToken(params);
+    // slither-disable-next-line reentrancy-no-eth
     MultiERC1155AssuranceContract ac = claimTicketFactory.create(
       address(this), transitAddress, paymentToken, address(t), projectMetadataCid
     );
