@@ -173,4 +173,137 @@ describe("RecurringPledges", function () {
 
     expect(await notes.recurringPledgeRegistry()).to.equal(await recurringPledges.getAddress());
   });
+
+  it("rejects self-delegation and empty creation inputs", async function () {
+    const { alice, bob, recurringPledges, token } = await deployFixture();
+    const amount = 10_000n;
+    const tokenAddress = await token.getAddress();
+
+    await expect(recurringPledges.connect(alice).createStandingPledge(
+      alice.address, tokenAddress, amount, 60, "bafy-cause", 0,
+    )).to.be.revertedWithCustomError(recurringPledges, "SelfDelegationNotAllowed");
+
+    await expect(recurringPledges.connect(alice).createStandingPledge(
+      ethers.ZeroAddress, tokenAddress, amount, 60, "bafy-cause", 0,
+    )).to.be.revertedWithCustomError(recurringPledges, "ZeroAddress");
+
+    await expect(recurringPledges.connect(alice).createStandingPledge(
+      bob.address, ethers.ZeroAddress, amount, 60, "bafy-cause", 0,
+    )).to.be.revertedWithCustomError(recurringPledges, "ZeroAddress");
+
+    await expect(recurringPledges.connect(alice).createStandingPledge(
+      bob.address, tokenAddress, 0, 60, "bafy-cause", 0,
+    )).to.be.revertedWithCustomError(recurringPledges, "AmountMustBeGreaterThanZero");
+
+    await expect(recurringPledges.connect(alice).createStandingPledge(
+      bob.address, tokenAddress, amount, 0, "bafy-cause", 0,
+    )).to.be.revertedWithCustomError(recurringPledges, "PeriodMustBeGreaterThanZero");
+
+    expect(await recurringPledges.nextPledgeId()).to.equal(1n);
+  });
+
+  it("rejects cancel, policy edits, and execution of a missing pledge", async function () {
+    const { alice, recurringPledges } = await deployFixture();
+
+    await expect(recurringPledges.connect(alice).cancelStandingPledge(1))
+      .to.be.revertedWithCustomError(recurringPledges, "PledgeDoesNotExist");
+    await expect(recurringPledges.connect(alice).updateSpendPolicy(1, 10))
+      .to.be.revertedWithCustomError(recurringPledges, "PledgeDoesNotExist");
+    await expect(recurringPledges.executeDue(1))
+      .to.be.revertedWithCustomError(recurringPledges, "PledgeDoesNotExist");
+    expect(await recurringPledges.isDue(1)).to.equal(false);
+    expect(await recurringPledges.isFundable(1)).to.equal(false);
+  });
+
+  it("reports due and fundable only when a stranger could actually pull", async function () {
+    const { alice, bob, notes, recurringPledges, token } = await deployFixture();
+    const amount = 10_000n;
+    const period = 60n;
+    await token.connect(alice).approve(await notes.getAddress(), amount);
+    await recurringPledges.connect(alice).createStandingPledge(
+      bob.address, await token.getAddress(), amount, period, "bafy-cause", 0,
+    );
+
+    expect(await recurringPledges.isDue(1)).to.equal(false);
+    expect(await recurringPledges.isFundable(1)).to.equal(false);
+
+    await token.mintTo(alice.address, amount);
+    await token.connect(alice).approve(await notes.getAddress(), amount);
+    expect(await recurringPledges.isFundable(1)).to.equal(true);
+
+    const pledge = await recurringPledges.pledges(1);
+    await time.setNextBlockTimestamp(pledge.lastExecuted + period - 1n);
+    await expect(recurringPledges.executeDue(1))
+      .to.be.revertedWithCustomError(recurringPledges, "PledgeNotDue");
+    expect(await recurringPledges.isDue(1)).to.equal(false);
+
+    await time.setNextBlockTimestamp(pledge.lastExecuted + period);
+    await ethers.provider.send("evm_mine", []);
+    expect(await recurringPledges.isDue(1)).to.equal(true);
+    await recurringPledges.executeDue(1);
+    expect(await recurringPledges.isDue(1)).to.equal(false);
+    expect(await token.balanceOf(await notes.getAddress())).to.equal(amount * 2n);
+  });
+
+  it("does not advance a pledge when the token pull fails", async function () {
+    const { alice, bob, carol, notes, recurringPledges, token } = await deployFixture();
+    const amount = 10_000n;
+    const period = 60n;
+    await token.connect(alice).approve(await notes.getAddress(), amount);
+    await recurringPledges.connect(alice).createStandingPledge(
+      bob.address, await token.getAddress(), amount, period, "bafy-cause", 0,
+    );
+    const before = await recurringPledges.pledges(1);
+    await token.connect(alice).approve(await notes.getAddress(), 0);
+    await time.increase(Number(period));
+
+    await expect(recurringPledges.connect(carol).executeDue(1)).to.be.reverted;
+
+    const after = await recurringPledges.pledges(1);
+    expect(after.lastExecuted).to.equal(before.lastExecuted);
+    expect(after.active).to.equal(true);
+    expect(await recurringPledges.nextPledgeId()).to.equal(2n);
+    expect(await token.balanceOf(await notes.getAddress())).to.equal(amount);
+    expect(await token.balanceOf(alice.address)).to.equal(1_000_000n - amount);
+  });
+
+  it("rejects a second cancel and keeps the cancelled pledge unfundable", async function () {
+    const { alice, bob, notes, recurringPledges, token } = await deployFixture();
+    await token.connect(alice).approve(await notes.getAddress(), 20_000n);
+    await recurringPledges.connect(alice).createStandingPledge(
+      bob.address, await token.getAddress(), 10_000n, 60, "bafy-cause", 0,
+    );
+    await recurringPledges.connect(alice).cancelStandingPledge(1);
+
+    await expect(recurringPledges.connect(alice).cancelStandingPledge(1))
+      .to.be.revertedWithCustomError(recurringPledges, "PledgeInactive");
+    expect(await recurringPledges.isDue(1)).to.equal(false);
+    expect(await recurringPledges.isFundable(1)).to.equal(false);
+  });
+
+  it("keeps a minted note's delay from creation and ignores a later policy edit", async function () {
+    const { alice, bob, notes, recurringPledges, token } = await deployFixture();
+    await token.connect(alice).approve(notes.target, 30_000n);
+    const created = await recurringPledges.connect(alice).createStandingPledge(
+      bob.address, token.target, 10_000n, 60, "bafy-cause", 100,
+    );
+    const createdReceipt = await created.wait();
+    const createdAt = (await ethers.provider.getBlock(createdReceipt.blockNumber)).timestamp;
+
+    await recurringPledges.connect(alice).updateSpendPolicy(1, 999);
+    expect(await notes.spendPolicies(1)).to.equal(100);
+    expect((await recurringPledges.pledges(1)).spendDelay).to.equal(999);
+
+    await time.increase(60);
+    const second = await recurringPledges.executeDue(1);
+    const secondReceipt = await second.wait();
+    const secondAt = (await ethers.provider.getBlock(secondReceipt.blockNumber)).timestamp;
+    expect(await notes.spendPolicies(1)).to.equal(100);
+    expect(await notes.spendPolicies(2)).to.equal(999);
+    expect(secondAt).to.be.greaterThan(createdAt);
+
+    await recurringPledges.connect(alice).updateSpendPolicy(1, 1);
+    expect(await notes.spendPolicies(1)).to.equal(100);
+    expect(await notes.spendPolicies(2)).to.equal(999);
+  });
 });

@@ -2,6 +2,8 @@
 
 Internal AI audit of `hardhat/contracts/`, excluding `contracts/test/`. Not a professional audit. `specs/tech/security.md` still requires one before mainnet.
 
+**Later, not part of this snapshot:** [ADR 0032](../../specs/decisions/0032-sponsored-gas-postop-buffer.md) (2026-12-08) is the gas-tank settlement rule. Validation still reserves `maxCost` or reverts, so a second operation in the same bundle cannot spend that balance. `postOp` now refunds the unused part of the quote after a fixed buffer. Do not treat the "unused gas is not refunded" or "shared-deposit under-debit" rows below as the current rule.
+
 ## Revalidation and remediation (2026-12-03)
 
 The original checkpoint P0 is a false positive. The content collision, gated-deadline freeze, unbounded sponsored fees, and delegated-note classification concerns are valid. Changes in this working tree address the following:
@@ -100,7 +102,7 @@ Smallest fix: classification must require a pinned registry and must reject self
 
 - **P1, mitigated.** Sponsorship requires an owner-allowed account `codehash`. An empty allowlist sponsors nobody. Arbitrary `execute` bytecode is no longer enough. Setting the real hashes is still an operator step, not a contract gap.
 - **P1, fixed.** Validation debits `maxCost` or reverts. It does not clamp a second op.
-- **P1, partially open.** Both tanks still debit `maxCost` and do not refund unused gas to the sponsor. The leftover is surplus, not another sponsor's balance, and the owner can withdraw it. Reconciling `actualGasCost` in `postOp` was not done.
+- **P1, closed by ADR 0032.** At this snapshot, `postOp` did not refund unused gas. That is no longer the rule: see the note at the top of this file.
 - **P1, fixed.** Current faces have no owner `withdrawTo`. `addPaymasterFace` requires `face.vault() == this`. `withdrawSurplus` cannot spend `totalTankBalance`.
 - **P1, mitigated.** A statement sponsor can release their id. Replacement of someone else's id requires that sponsor's tank to be empty. A funded enrollment cannot be seized.
 - **P2, fixed.** `setApprovalForAll` must target the receipt token of the sponsored primary action.

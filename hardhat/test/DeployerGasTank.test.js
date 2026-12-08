@@ -445,4 +445,154 @@ describe("DeployerGasTank", function () {
     expect(await entryPointV06.balanceOf(await paymasterV06.getAddress())).to.equal(floor);
     expect(await ethers.provider.getBalance(await gasTank.getAddress())).to.equal(amount - floor - floor);
   });
+
+  describe("adversarial sponsorship rejections", function () {
+    async function unchanged(sponsor, wallet) {
+      const face = await paymaster.getAddress();
+      return {
+        tank: await gasTank.tankBalance(sponsor),
+        face: await entryPoint.balanceOf(face),
+        usage: (await gasTank.walletUsage(sponsor, wallet)).sponsoredWei,
+      };
+    }
+
+    async function expectUnchanged(before, sponsor, wallet) {
+      const after = await unchanged(sponsor, wallet);
+      expect(after.tank).to.equal(before.tank);
+      expect(after.face).to.equal(before.face);
+      expect(after.usage).to.equal(before.usage);
+    }
+
+    it("accepts a charge equal to the wallet cap and rejects cap plus one", async function () {
+      await fundAndEnroll();
+      const cap = 1000n;
+      await gasTank.setSponsorshipConfig(cap, 3600);
+      const op = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
+      const before = await unchanged(creator.address, sponsoredAccount);
+
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, op, cap + 1n))
+        .to.be.revertedWithCustomError(gasTank, "WalletCapExceeded")
+        .withArgs(0, cap + 1n, cap);
+      await expectUnchanged(before, creator.address, sponsoredAccount);
+
+      await entryPoint.validatePaymasterUserOp(paymaster, op, cap);
+      expect(await gasTank.tankBalance(creator.address)).to.equal(before.tank - cap);
+      expect((await gasTank.walletUsage(creator.address, sponsoredAccount)).sponsoredWei).to.equal(cap);
+      expect(await entryPoint.balanceOf(await paymaster.getAddress())).to.equal(before.face);
+
+      const beforeSecond = await unchanged(creator.address, sponsoredAccount);
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, op, 1n))
+        .to.be.revertedWithCustomError(gasTank, "WalletCapExceeded")
+        .withArgs(cap, 1, cap);
+      await expectUnchanged(beforeSecond, creator.address, sponsoredAccount);
+    });
+
+    it("allows a second UserOp in the same window only up to the remaining cap", async function () {
+      await fundAndEnroll();
+      await gasTank.setSponsorshipConfig(1000, 3600);
+      const op = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
+      await entryPoint.validatePaymasterUserOp(paymaster, op, 400);
+      await entryPoint.validatePaymasterUserOp(paymaster, op, 600);
+      const before = await unchanged(creator.address, sponsoredAccount);
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, op, 1))
+        .to.be.revertedWithCustomError(gasTank, "WalletCapExceeded");
+      await expectUnchanged(before, creator.address, sponsoredAccount);
+    });
+
+    it("rejects malformed calldata, attached value, and a batch with no primary action", async function () {
+      await fundAndEnroll();
+      const faceData = paymasterData(await paymaster.getAddress(), project.address);
+      const before = await unchanged(creator.address, sponsoredAccount);
+      const cases = [
+        userOp(sponsoredAccount, "0x1234", faceData),
+        userOp(
+          sponsoredAccount,
+          accountInterface.encodeFunctionData("execute", [project.address, 1, marketInterface.encodeFunctionData("buyERC1155", [wallet.address, attacker.address, [1], [1], "0x"])]),
+          faceData,
+        ),
+        userOp(
+          sponsoredAccount,
+          accountInterface.encodeFunctionData("execute", [settlementToken.address, 0, erc20Interface.encodeFunctionData("approve", [project.address, 1])]),
+          faceData,
+        ),
+      ];
+      const errors = ["InvalidAccountCallDataLength", "SponsoredCallValueNotAllowed", "MissingSponsoredPrimaryAction"];
+      for (let i = 0; i < cases.length; i++) {
+        await expect(entryPoint.validatePaymasterUserOp(paymaster, cases[i], 1000))
+          .to.be.revertedWithCustomError(gasTank, errors[i]);
+        await expectUnchanged(before, creator.address, sponsoredAccount);
+      }
+    });
+
+    it("rejects a contribution below the minimum without moving funds", async function () {
+      await gasTank.connect(creator).enroll(await mockMarket.getAddress());
+      await gasTank.fundTank(creator.address, { value: ethers.parseEther("0.02") });
+      await gasTank.setMinSponsoredContributionAmount(3);
+      await mockMarket.setPrice(1);
+      const buyCall = marketInterface.encodeFunctionData("buyERC1155", [wallet.address, attacker.address, [1], [2], "0x"]);
+      const op = userOp(
+        sponsoredAccount,
+        accountInterface.encodeFunctionData("execute", [await mockMarket.getAddress(), 0, buyCall]),
+        paymasterData(await paymaster.getAddress(), await mockMarket.getAddress()),
+      );
+      const before = await unchanged(creator.address, sponsoredAccount);
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, op, 1000))
+        .to.be.revertedWithCustomError(gasTank, "SponsoredContributionBelowMinimum")
+        .withArgs(2, 3);
+      await expectUnchanged(before, creator.address, sponsoredAccount);
+    });
+
+    it("rejects a caller that is not a registered paymaster face", async function () {
+      await fundAndEnroll();
+      const before = await unchanged(creator.address, sponsoredAccount);
+      await expect(gasTank.connect(attacker).validateDeployerUserOp(project.address, sponsoredAccount, buyExecuteCall(), 1000))
+        .to.be.revertedWithCustomError(gasTank, "NotPaymasterFace");
+      await expectUnchanged(before, creator.address, sponsoredAccount);
+    });
+
+    it("rejects a refund whose ids the named holder does not own", async function () {
+      await gasTank.connect(creator).enroll(mockMarket.target);
+      await gasTank.fundTank(creator.address, { value: ethers.parseEther("0.02") });
+      await mockMarket.setFailed(true);
+      await mockMarket.setPrice(1);
+      const receipts = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://tokens", "ipfs://contract"]);
+      await receipts.mintBatch(attacker.address, [1], [2]);
+      const refund = (holder, ids, counts) => userOp(
+        sponsoredAccount,
+        accountInterface.encodeFunctionData("execute", [
+          mockMarket.target,
+          0,
+          marketInterface.encodeFunctionData("refundERC1155", [holder, receipts.target, ids, counts, "0x"]),
+        ]),
+        paymasterData(paymaster.target, mockMarket.target),
+      );
+      const before = await unchanged(creator.address, sponsoredAccount);
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, refund(wallet.address, [1], [1]), 1000))
+        .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, refund(attacker.address, [9], [1]), 1000))
+        .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
+      await expectUnchanged(before, creator.address, sponsoredAccount);
+    });
+
+    it("rejects setApprovalForAll aimed at a token other than the sponsored receipt", async function () {
+      await fundAndEnroll();
+      const otherReceipt = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://other", "ipfs://contract"]);
+      const buyCall = marketInterface.encodeFunctionData("buyERC1155", [wallet.address, attacker.address, [1], [1], "0x"]);
+      const approval = erc1155Interface.encodeFunctionData("setApprovalForAll", [project.address, true]);
+      const op = userOp(
+        sponsoredAccount,
+        accountInterface.encodeFunctionData("executeBatch", [
+          [project.address, otherReceipt.target],
+          [0, 0],
+          [buyCall, approval],
+        ]),
+        paymasterData(await paymaster.getAddress(), project.address),
+      );
+      const before = await unchanged(creator.address, sponsoredAccount);
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, op, 1000))
+        .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall")
+        .withArgs(otherReceipt.target, erc1155Interface.getFunction("setApprovalForAll").selector);
+      await expectUnchanged(before, creator.address, sponsoredAccount);
+    });
+  });
 });
