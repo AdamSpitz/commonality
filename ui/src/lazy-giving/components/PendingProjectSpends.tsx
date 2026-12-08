@@ -51,8 +51,8 @@ export function PendingProjectSpends({ primaryMarket, currency }: { primaryMarke
           abi: DelegatableNotesAbi,
           functionName: 'pendingSpends',
           args: [noteId],
-        }) as readonly [Address, Address, bigint, bigint, bigint, bigint, bigint, boolean, boolean]
-        if (!pending[8] || pending[0].toLowerCase() !== market) continue
+        }) as readonly [Address, Address, bigint, bigint, bigint, bigint, bigint, boolean]
+        if (!pending[7] || pending[0].toLowerCase() !== market) continue
         const deadline = await publicClient.readContract({
           address: NOTES as Address,
           abi: DelegatableNotesAbi,

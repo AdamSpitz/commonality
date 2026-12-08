@@ -6,7 +6,7 @@ holding ETH and without ever seeing a gas prompt.
 
 Scope note: gas sponsorship is decided **at the paymaster**, not inside the assurance/market
 contract. `buyERC1155`/`refundERC1155` (see
-[ERC1155PrimaryMarket.sol](/hardhat/contracts/individual-projects/ERC1155PrimaryMarket.sol)) do
+[AssuranceContracts.sol](/hardhat/contracts/individual-projects/AssuranceContracts.sol)) do
 not know or care whether gas was sponsored.
 
 **Chosen direction:** a **custom onchain paymaster with per-creator gas tanks**, fundable by

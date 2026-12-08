@@ -2,7 +2,7 @@
 
 The donor can take part of a delegated cash note back without ending the delegate's authority over the rest. Receipts stay whole (`ReceiptsStayWhole`). There is no separate approval that lets the delegate break a rule for one payment.
 
-A wait is still [waiting-period.md](./waiting-period.md). **Approve now** pays a pending spend, including one that is only unmarked because the beneficiary is not on her fine list. A block still has no schedule. The delegate's blocked spend reverts. She takes an amount back and pays it herself from the note she then holds. That does not change the delay, the fine list, the flaggers, strict mode, or a block on the note that stays delegated.
+A wait is still [waiting-period.md](./waiting-period.md). **Approve now** pays a pending spend before its deadline. She takes an amount back and pays it herself from the note she then holds. That does not change the delay on the note that stays delegated.
 
 ## Call
 
@@ -18,7 +18,7 @@ If a spend is pending on the note, the call reverts. It does not clear that spen
 
 The original note keeps its id, its delegate, and its spend policy. Its balance decreases by `amount`.
 
-The amount she names is a new note. Its donor is hers and its delegate is zero, so a delay or a block does not apply to a purchase she submits from it. The new note receives the spend policy the split copies: delay, unsuspicious delay, strict mode, flaggers, and the fine list. Those fields do not constrain her while she holds the note. If she delegates it again, they are still there.
+The amount she names is a new note. Its donor is hers and its delegate is zero, so the copied delay does not apply to a purchase she submits from it. The new note receives that one delay. It does not constrain her while she holds the note. If she delegates it again, the delay is still there.
 
 This does not apply to a receipt. She can `revoke` the whole receipt, or `replaceDelegate` on the whole receipt. After a refund or reimbursement comes out as cash, she can take part of that cash back.
 

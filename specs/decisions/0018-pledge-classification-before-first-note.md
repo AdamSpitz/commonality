@@ -1,6 +1,6 @@
 # 0018. A standing pledge applies its fine list before the first note, and new delegations prefill a 72 hour wait
 
-- **Status:** Accepted
+- **Status:** Superseded in part by [0033](./0033-one-delay-per-note.md); the 72 hour deposit prefill remains
 - **Date:** 2026-09-27
 - **Related specs:** [`specs/tech/subsystems/delegation/spend-classification.md`](../tech/subsystems/delegation/spend-classification.md), [`specs/tech/subsystems/delegation/waiting-period.md`](../tech/subsystems/delegation/waiting-period.md)
 

@@ -14,17 +14,6 @@ export const DelegatableNotesAbi = [
     "type": "constructor"
   },
   {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "target",
-        "type": "address"
-      }
-    ],
-    "name": "AddressEmptyCode",
-    "type": "error"
-  },
-  {
     "inputs": [],
     "name": "AmountMustBeGreaterThanZero",
     "type": "error"
@@ -47,21 +36,6 @@ export const DelegatableNotesAbi = [
   {
     "inputs": [],
     "name": "ETHTransferFailed",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "FailedCall",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "FlaggerCannotBeDelegate",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "FlaggerCannotBeMarket",
     "type": "error"
   },
   {
@@ -127,11 +101,6 @@ export const DelegatableNotesAbi = [
   {
     "inputs": [],
     "name": "NotDonor",
-    "type": "error"
-  },
-  {
-    "inputs": [],
-    "name": "NotSpendFlagger",
     "type": "error"
   },
   {
@@ -235,11 +204,6 @@ export const DelegatableNotesAbi = [
   },
   {
     "inputs": [],
-    "name": "SpendPaused",
-    "type": "error"
-  },
-  {
-    "inputs": [],
     "name": "SplitAmountMustBePartial",
     "type": "error"
   },
@@ -255,7 +219,7 @@ export const DelegatableNotesAbi = [
   },
   {
     "inputs": [],
-    "name": "UnsuspiciousDelayExceedsStanding",
+    "name": "UnexpectedAmount",
     "type": "error"
   },
   {
@@ -315,31 +279,6 @@ export const DelegatableNotesAbi = [
       }
     ],
     "name": "ERC1155Purchased",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "bytes32",
-        "name": "beneficiaryId",
-        "type": "bytes32"
-      },
-      {
-        "indexed": false,
-        "internalType": "bool",
-        "name": "allowed",
-        "type": "bool"
-      }
-    ],
-    "name": "FineListSet",
     "type": "event"
   },
   {
@@ -744,56 +683,6 @@ export const DelegatableNotesAbi = [
       },
       {
         "indexed": false,
-        "internalType": "uint8",
-        "name": "class",
-        "type": "uint8"
-      },
-      {
-        "indexed": false,
-        "internalType": "bytes32",
-        "name": "beneficiaryId",
-        "type": "bytes32"
-      }
-    ],
-    "name": "SpendClassResolved",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "nonce",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "deadline",
-        "type": "uint256"
-      }
-    ],
-    "name": "SpendDeadlineRevised",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
         "internalType": "uint256",
         "name": "delay",
         "type": "uint256"
@@ -831,62 +720,6 @@ export const DelegatableNotesAbi = [
       }
     ],
     "name": "SpendExecuted",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "nonce",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "flagger",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "bool",
-        "name": "paused",
-        "type": "bool"
-      }
-    ],
-    "name": "SpendFlagged",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "flagger",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "bool",
-        "name": "allowed",
-        "type": "bool"
-      }
-    ],
-    "name": "SpendFlaggerSet",
     "type": "event"
   },
   {
@@ -968,70 +801,6 @@ export const DelegatableNotesAbi = [
     ],
     "name": "SpendScheduled",
     "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "bool",
-        "name": "enabled",
-        "type": "bool"
-      }
-    ],
-    "name": "StrictModeSet",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint256",
-        "name": "delay",
-        "type": "uint256"
-      }
-    ],
-    "name": "UnsuspiciousDelaySet",
-    "type": "event"
-  },
-  {
-    "inputs": [],
-    "name": "CLASS_UNMARKED",
-    "outputs": [
-      {
-        "internalType": "uint8",
-        "name": "",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "CLASS_UNSUSPICIOUS",
-    "outputs": [
-      {
-        "internalType": "uint8",
-        "name": "",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
   },
   {
     "inputs": [
@@ -1166,26 +935,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "spendDelay",
         "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "unsuspiciousDelay",
-        "type": "uint256"
-      },
-      {
-        "internalType": "bool",
-        "name": "strictMode",
-        "type": "bool"
-      },
-      {
-        "internalType": "address[]",
-        "name": "flaggers",
-        "type": "address[]"
-      },
-      {
-        "internalType": "bytes32[]",
-        "name": "fineIds",
-        "type": "bytes32[]"
       }
     ],
     "name": "createDelegatedNoteFor",
@@ -1321,94 +1070,9 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "noteId",
         "type": "uint256"
-      },
-      {
-        "internalType": "address",
-        "name": "primaryMarket",
-        "type": "address"
-      }
-    ],
-    "name": "effectiveSpendDelay",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "delay",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint8",
-        "name": "class",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
       }
     ],
     "name": "executeScheduledSpend",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      }
-    ],
-    "name": "fineList",
-    "outputs": [
-      {
-        "internalType": "bytes32[]",
-        "name": "",
-        "type": "bytes32[]"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "",
-        "type": "bytes32"
-      }
-    ],
-    "name": "fineListed",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      }
-    ],
-    "name": "flagScheduledSpend",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -1422,30 +1086,6 @@ export const DelegatableNotesAbi = [
       }
     ],
     "name": "isAuthorizedPrimaryMarket",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      },
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "name": "isSpendFlagger",
     "outputs": [
       {
         "internalType": "bool",
@@ -1685,11 +1325,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "nonce",
         "type": "uint256"
-      },
-      {
-        "internalType": "bool",
-        "name": "paused",
-        "type": "bool"
       },
       {
         "internalType": "bool",
@@ -1972,29 +1607,6 @@ export const DelegatableNotesAbi = [
   {
     "inputs": [
       {
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "beneficiaryId",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "bool",
-        "name": "allowed",
-        "type": "bool"
-      }
-    ],
-    "name": "setFineListed",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
         "internalType": "address",
         "name": "primaryMarketFactory",
         "type": "address"
@@ -2045,84 +1657,6 @@ export const DelegatableNotesAbi = [
     "inputs": [
       {
         "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "address",
-        "name": "flagger",
-        "type": "address"
-      },
-      {
-        "internalType": "bool",
-        "name": "allowed",
-        "type": "bool"
-      }
-    ],
-    "name": "setSpendFlagger",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "bool",
-        "name": "enabled",
-        "type": "bool"
-      }
-    ],
-    "name": "setStrictMode",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "delay",
-        "type": "uint256"
-      }
-    ],
-    "name": "setUnsuspiciousDelay",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "noteId",
-        "type": "uint256"
-      }
-    ],
-    "name": "spendFlaggers",
-    "outputs": [
-      {
-        "internalType": "address[]",
-        "name": "",
-        "type": "address[]"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
         "name": "",
         "type": "uint256"
       }
@@ -2133,16 +1667,6 @@ export const DelegatableNotesAbi = [
         "internalType": "uint256",
         "name": "delay",
         "type": "uint256"
-      },
-      {
-        "internalType": "uint256",
-        "name": "unsuspiciousDelay",
-        "type": "uint256"
-      },
-      {
-        "internalType": "bool",
-        "name": "strictMode",
-        "type": "bool"
       }
     ],
     "stateMutability": "view",

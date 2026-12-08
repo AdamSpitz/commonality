@@ -58,8 +58,6 @@ describe("DelegatableNotes partial takeback", function () {
     await erc1155Token.connect(seller).setReceiptTransferBridge(await assuranceContract.getAddress(), true);
   });
 
-  const beneficiaryId = ethers.id("beneficiary");
-
   async function delegatedPayment(amount, delay = 3600) {
     await paymentToken.connect(alice).approve(await notes.getAddress(), amount);
     const noteId = await notes.connect(alice).deposit.staticCall(await paymentToken.getAddress(), 0, 0, amount);
@@ -72,10 +70,6 @@ describe("DelegatableNotes partial takeback", function () {
     const amount = ethers.parseEther("1");
     const slice = ethers.parseEther("0.4");
     const noteId = await delegatedPayment(amount);
-    await notes.connect(alice).setUnsuspiciousDelay(noteId, 1200);
-    await notes.connect(alice).setStrictMode(noteId, true);
-    await notes.connect(alice).setSpendFlagger(noteId, carol.address, true);
-    await notes.connect(alice).setFineListed(noteId, beneficiaryId, true);
 
     const tx = notes.connect(alice).partialTakeback(noteId, slice);
     const sliceId = noteId + 1n;
@@ -99,15 +93,7 @@ describe("DelegatableNotes partial takeback", function () {
     expect(child.delegate).to.equal(ethers.ZeroAddress);
     expect(child.amount).to.equal(slice);
 
-    const parentPolicy = await notes.spendPolicies(noteId);
-    const childPolicy = await notes.spendPolicies(sliceId);
-    expect(childPolicy.delay).to.equal(parentPolicy.delay);
-    expect(childPolicy.unsuspiciousDelay).to.equal(1200);
-    expect(childPolicy.strictMode).to.equal(true);
-    expect(await notes.spendFlaggers(sliceId)).to.deep.equal([carol.address]);
-    expect(await notes.fineList(sliceId)).to.deep.equal([beneficiaryId]);
-    expect(await notes.isSpendFlagger(sliceId, carol.address)).to.equal(true);
-    expect(await notes.fineListed(sliceId, beneficiaryId)).to.equal(true);
+    expect(await notes.spendPolicies(sliceId)).to.equal(await notes.spendPolicies(noteId));
   });
 
   it("reverts for the whole balance, for zero, and while a spend is pending", async function () {
@@ -140,7 +126,7 @@ describe("DelegatableNotes partial takeback", function () {
     const noteId = await delegatedPayment(ethers.parseEther("0.2"), 3600);
     await notes.connect(alice).partialTakeback(noteId, ethers.parseEther("0.1"));
     const sliceId = noteId + 1n;
-    expect((await notes.spendPolicies(sliceId)).delay).to.equal(3600);
+    expect(await notes.spendPolicies(sliceId)).to.equal(3600);
 
     await expect(notes.connect(bob).purchaseFromPrimaryMarket(
       [{ noteId, shares: 1 }],

@@ -6,7 +6,7 @@ Individual crowdfunding projects. See [docs/end-user/lazyGiving/assurance-contra
 
 ## Smart contracts
 
-`AssuranceContract` and `ERC1155PrimaryMarket` — ERC-1155 project contracts with threshold-based funding, deadlines, and refunds. Located in `hardhat/contracts/individual-projects/`.
+`MultiERC1155AssuranceContract` — ERC-1155 project contracts with threshold-based funding, deadlines, and refunds. Located in `hardhat/contracts/individual-projects/AssuranceContracts.sol`.
 
 Design decisions:
   - **Failure is terminal** ([ADR 0027](../../../decisions/0027-terminal-failure-and-full-forgo.md)). Live condition failure blocks new funding; `noteFailure`, early refusal or the first receipt refund records permanent failure. A retry needs a new project. A deadline alone is not necessarily failure; the condition decides. These are the source implementation's rules; existing immutable deployments retain their original lifecycle.

@@ -44,8 +44,6 @@ vi.mock('@commonality/sdk/delegation', async () => {
     depositERC20: vi.fn(),
     delegateNote: vi.fn(),
     delegateWithDelay: vi.fn(),
-    setFineListed: vi.fn(),
-    setUnsuspiciousDelay: vi.fn(),
     approveRecurringPledgeToken: vi.fn(),
     createStandingPledge: vi.fn(),
   }
@@ -311,8 +309,6 @@ describe('DepositPage', () => {
             token: getRuntimeConfig().VITE_PAYMENT_TOKEN_ADDRESS,
             causeRef: TEST_STATEMENT.cid,
             spendDelay: 72n * 3600n,
-            unsuspiciousDelay: 0n,
-            fineIds: [],
           })
         )
       })

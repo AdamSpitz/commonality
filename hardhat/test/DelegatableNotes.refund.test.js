@@ -216,21 +216,20 @@ describe("DelegatableNotes - Refund Into Note", function () {
   it("copies the payment note's rules onto the receipt and the receipt's current rules onto the refund", async function () {
     const paymentNoteId = await depositPaymentNote(alice, COST);
     await notes.connect(alice).delegate(paymentNoteId, bob.address, COST);
-    const beneficiaryId = ethers.id("beneficiary");
-    await notes.connect(alice).setFineListed(paymentNoteId, beneficiaryId, true);
-
-    const tx = await notes.connect(bob).purchaseFromPrimaryMarket(
-      [{ noteId: paymentNoteId, shares: COUNT }],
+    await notes.connect(alice).setSpendDelay(paymentNoteId, 250);
+    await notes.connect(bob).scheduleSpend(
+      paymentNoteId,
       await assuranceContract.getAddress(),
       await erc1155Token.getAddress(),
       TOKEN_ID,
       COUNT
     );
+    const tx = await notes.connect(alice).approveScheduledSpend(paymentNoteId);
     const purchased = await tx.wait();
     const receiptNoteId = purchased.logs.find(l => l.fragment && l.fragment.name === "ERC1155Purchased").args.outputNoteIds[0];
-    expect(await notes.fineListed(receiptNoteId, beneficiaryId)).to.equal(true);
+    expect(await notes.spendPolicies(receiptNoteId)).to.equal(250);
 
-    await notes.connect(alice).setSpendDelay(receiptNoteId, 250);
+    await notes.connect(alice).setSpendDelay(receiptNoteId, 400);
     await failTheContract();
     const refundTx = await notes.connect(bob).refundIntoNote(
       receiptNoteId,
@@ -238,8 +237,7 @@ describe("DelegatableNotes - Refund Into Note", function () {
     );
     const refunded = await refundTx.wait();
     const refundNoteId = refunded.logs.find(l => l.fragment && l.fragment.name === "RefundedIntoNote").args.outputNoteId;
-    expect((await notes.spendPolicies(refundNoteId)).delay).to.equal(250);
-    expect(await notes.fineListed(refundNoteId, beneficiaryId)).to.equal(true);
+    expect(await notes.spendPolicies(refundNoteId)).to.equal(400);
   });
 
   it("revokeMany skips a missing note and revokes the receipt that is still there", async function () {

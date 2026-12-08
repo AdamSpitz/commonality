@@ -8,13 +8,17 @@ import {ERC1155Holder} from "@openzeppelin/contracts/token/ERC1155/utils/ERC1155
 import {Context} from "@openzeppelin/contracts/utils/Context.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {Address} from "@openzeppelin/contracts/utils/Address.sol";
-import {IFundingMarket} from "./IFundingMarket.sol";
-import {ReceiptMarketCalls, IReimbursementMarket} from "./ReceiptMarketCalls.sol";
-import {SpendRouteVerifier} from "./SpendRouteVerifier.sol";
+import {IFundingMarket, IRefundableFundingMarket} from "./IFundingMarket.sol";
 
 interface IPrimaryMarketFactory {
   function isDeployedPrimaryMarket(address primaryMarket) external view returns (bool);
+}
+
+/// @notice The reimbursement side of an assurance market, as receipt notes use it.
+interface IReimbursementMarket {
+  function reimbursementEarnedBy(uint256 shares) external view returns (uint256);
+  function withdrawReimbursementTo(address to, uint256 amount) external;
+  function redeemPoolSharesTo(address to, uint256 shares) external returns (uint256);
 }
 
 /**
@@ -67,11 +71,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   error SpendAlreadyScheduled();
   error NoScheduledSpend();
   error SpendNotDue();
-  error SpendPaused();
-  error NotSpendFlagger();
-  error UnsuspiciousDelayExceedsStanding();
-  error FlaggerCannotBeDelegate();
-  error FlaggerCannotBeMarket();
+  error UnexpectedAmount();
   // solhint-disable-next-line max-states-count
   error SplitAmountMustBePartial();
 
@@ -100,8 +100,6 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
 
   struct SpendPolicy {
     uint256 delay;
-    uint256 unsuspiciousDelay;
-    bool strictMode;
   }
 
   struct PendingSpend {
@@ -112,28 +110,17 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 scheduledAt;
     uint256 deadline;
     uint256 nonce;
-    bool paused;
     bool exists;
   }
-
-  uint8 public constant CLASS_UNMARKED = 0;
-  uint8 public constant CLASS_UNSUSPICIOUS = 1;
 
   uint256 public nextNoteId = 1;
   uint256 public nextScheduleNonce = 1;
   mapping(uint256 => Note) public notes;
   mapping(uint256 => ReimbursementClaim) public reimbursementClaims;
-  ReceiptMarketCalls private immutable marketCalls = new ReceiptMarketCalls();
-  SpendRouteVerifier private immutable spendRouteVerifier = new SpendRouteVerifier();
   mapping(uint256 => SpendPolicy) public spendPolicies;
   mapping(uint256 => PendingSpend) public pendingSpends;
-  // Standing-delay edits affect future schedules only, including an implicit U clamp.
-  mapping(uint256 => SpendPolicy) private pendingPolicies;
-  mapping(uint256 => mapping(bytes32 => bool)) public fineListed;
-  mapping(uint256 => bytes32[]) private fineListIds;
-  mapping(uint256 => mapping(address => bool)) public isSpendFlagger;
-  mapping(uint256 => address[]) private spendFlaggerList;
-  bool private scheduledExecution;
+  /// @dev Set only while checking the saved purchase, and cleared before the market call.
+  uint256 private executingNoteId;
   mapping(address => bool) public authorizedPrimaryMarketFactories;
   mapping(address => bool) private knownPrimaryMarketFactories;
   address public recurringPledgeRegistry;
@@ -166,12 +153,6 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   event RecurringPledgeRegistrySet(address indexed registry);
 
   event SpendDelaySet(uint256 indexed noteId, uint256 delay);
-  event UnsuspiciousDelaySet(uint256 indexed noteId, uint256 delay);
-  event FineListSet(uint256 indexed noteId, bytes32 indexed beneficiaryId, bool allowed);
-  event SpendClassResolved(uint256 indexed noteId, uint8 class, bytes32 beneficiaryId);
-  event SpendDeadlineRevised(uint256 indexed noteId, uint256 indexed nonce, uint256 deadline);
-  event StrictModeSet(uint256 indexed noteId, bool enabled);
-  event SpendFlaggerSet(uint256 indexed noteId, address indexed flagger, bool allowed);
   event SpendScheduled(
     uint256 indexed noteId,
     uint256 indexed nonce,
@@ -183,7 +164,6 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 amount,
     uint256 deadline
   );
-  event SpendFlagged(uint256 indexed noteId, uint256 indexed nonce, address indexed flagger, bool paused);
   event SpendCancelled(uint256 indexed noteId, uint256 indexed nonce, address indexed caller);
   event SpendScheduleCleared(uint256 indexed noteId, uint256 indexed nonce);
   event SpendExecuted(uint256 indexed noteId, uint256 indexed nonce, address indexed caller, bool early);
@@ -303,21 +283,15 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     address token,
     uint256 amount,
     address delegateTo,
-    uint256 spendDelay,
-    uint256 unsuspiciousDelay,
-    bool strictMode,
-    address[] calldata flaggers,
-    bytes32[] calldata fineIds
+    uint256 spendDelay
   ) external nonReentrant returns (uint256 noteId) {
     if (_msgSender() != recurringPledgeRegistry) revert UnauthorizedRecurringPledgeRegistry();
     if (donor == address(0) || token == address(0) || delegateTo == address(0)) revert ZeroAddress();
     if (amount == 0) revert AmountMustBeGreaterThanZero();
     if (donor == delegateTo) revert CircularDelegationDetected();
-    if (unsuspiciousDelay > spendDelay) revert UnsuspiciousDelayExceedsStanding();
 
     noteId = _mint(donor, delegateTo, amount, token, TokenType.ERC20, 0);
-    _writePolicy(noteId, spendDelay, unsuspiciousDelay, strictMode, flaggers, delegateTo);
-    _includeFineIds(noteId, fineIds);
+    _writeDelay(noteId, spendDelay);
 
     // donor is supplied only by the trusted RecurringPledges registry, which stores
     // it as the pledge creator; arbitrary callers cannot pull funds.
@@ -435,7 +409,6 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (amount == 0 || amount > note.amount) revert InvalidDelegationAmount();
 
     if (amount < note.amount) return _splitCash(noteId, amount, delegateTo);
-    _removeFlagger(noteId, delegateTo);
     note.delegate = delegateTo;
     emit NoteDelegated(noteId, delegateTo);
     return noteId;
@@ -457,7 +430,6 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (newDelegate == address(0)) revert CannotDelegateToZeroAddress();
     if (newDelegate == note.donor || newDelegate == note.delegate) revert CircularDelegationDetected();
     _clearPending(noteId);
-    _removeFlagger(noteId, newDelegate);
     note.delegate = newDelegate;
     emit NoteDelegated(noteId, newDelegate);
     _setDelay(noteId, newDelay);
@@ -509,67 +481,10 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     _setDelay(noteId, delay);
   }
 
+  /// @dev Writes the standing delay only. An already scheduled deadline stays where it is.
   function _setDelay(uint256 noteId, uint256 delay) private {
     spendPolicies[noteId].delay = delay;
-    if (spendPolicies[noteId].unsuspiciousDelay > delay) {
-      spendPolicies[noteId].unsuspiciousDelay = delay;
-      emit UnsuspiciousDelaySet(noteId, delay);
-    }
     emit SpendDelaySet(noteId, delay);
-  }
-
-  function setUnsuspiciousDelay(uint256 noteId, uint256 delay) external {
-    _requireDonor(noteId);
-    if (delay > spendPolicies[noteId].delay) revert UnsuspiciousDelayExceedsStanding();
-    spendPolicies[noteId].unsuspiciousDelay = delay;
-    pendingPolicies[noteId].unsuspiciousDelay = delay;
-    emit UnsuspiciousDelaySet(noteId, delay);
-    _revisePending(noteId);
-  }
-
-  function setFineListed(uint256 noteId, bytes32 beneficiaryId, bool allowed) external {
-    _requireDonor(noteId);
-    if (beneficiaryId == bytes32(0)) revert ZeroAddress();
-    if (allowed != fineListed[noteId][beneficiaryId]) {
-      fineListed[noteId][beneficiaryId] = allowed;
-      if (allowed) fineListIds[noteId].push(beneficiaryId);
-      else _removeBytes32(fineListIds[noteId], beneficiaryId);
-    }
-    emit FineListSet(noteId, beneficiaryId, allowed);
-    _revisePending(noteId);
-  }
-
-  function fineList(uint256 noteId) external view returns (bytes32[] memory) {
-    return fineListIds[noteId];
-  }
-
-  /// @notice The delay and class a delegate spend of `primaryMarket` would use now.
-  function effectiveSpendDelay(uint256 noteId, address primaryMarket)
-    external view returns (uint256 delay, uint8 class)
-  {
-    return _classification(noteId, primaryMarket);
-  }
-
-  function setStrictMode(uint256 noteId, bool enabled) external {
-    _requireDonor(noteId);
-    spendPolicies[noteId].strictMode = enabled;
-    emit StrictModeSet(noteId, enabled);
-  }
-
-  function setSpendFlagger(uint256 noteId, address flagger, bool allowed) external {
-    Note storage note = _requireDonor(noteId);
-    if (flagger == address(0)) revert ZeroAddress();
-    if (allowed && flagger == note.delegate) revert FlaggerCannotBeDelegate();
-    if (allowed != isSpendFlagger[noteId][flagger]) {
-      isSpendFlagger[noteId][flagger] = allowed;
-      if (allowed) spendFlaggerList[noteId].push(flagger);
-      else _removeAddress(spendFlaggerList[noteId], flagger);
-    }
-    emit SpendFlaggerSet(noteId, flagger, allowed);
-  }
-
-  function spendFlaggers(uint256 noteId) external view returns (address[] memory) {
-    return spendFlaggerList[noteId];
   }
 
   // ============ Scheduled spends (delegate proposes, waits, donor can veto) ============
@@ -586,7 +501,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (count == 0) revert AmountMustBeGreaterThanZero();
     _requireScheduledSpendUsesWholeNote(primaryMarket, erc1155Contract, tokenId, count, note.amount);
 
-    (uint256 delay, uint8 class) = _classification(noteId, primaryMarket);
+    uint256 delay = spendPolicies[noteId].delay;
     if (delay == 0) {
       PurchaseShare[] memory shares = new PurchaseShare[](1);
       shares[0] = PurchaseShare({ noteId: noteId, shares: count });
@@ -595,7 +510,6 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     }
 
     uint256 nonce = nextScheduleNonce++;
-    pendingPolicies[noteId] = spendPolicies[noteId];
     uint256 deadline = block.timestamp + delay;
     pendingSpends[noteId] = PendingSpend({
       primaryMarket: primaryMarket,
@@ -605,27 +519,22 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
       scheduledAt: block.timestamp,
       deadline: deadline,
       nonce: nonce,
-      paused: false,
       exists: true
     });
-    emit SpendClassResolved(noteId, class, _routeBeneficiaryId(primaryMarket));
     emit SpendScheduled(
       noteId, nonce, note.delegate, primaryMarket, erc1155Contract, tokenId, count, note.amount, deadline
     );
   }
 
-  /// @notice The donor or the delegate cancels a scheduled spend. A paused spend is the donor's call.
+  /// @notice The donor or the current delegate cancels a scheduled spend.
   function cancelScheduledSpend(uint256 noteId) external nonReentrant {
     Note storage note = _existing(noteId);
     PendingSpend storage pending = pendingSpends[noteId];
     if (!pending.exists) revert NoScheduledSpend();
     address caller = _msgSender();
-    bool isDonor = caller == note.donor;
-    if (!isDonor && caller != note.delegate) revert NotController();
-    if (!isDonor && pending.paused) revert SpendPaused();
+    if (caller != note.donor && caller != note.delegate) revert NotController();
     uint256 nonce = pending.nonce;
     delete pendingSpends[noteId];
-    delete pendingPolicies[noteId];
     emit SpendCancelled(noteId, nonce, caller);
   }
 
@@ -636,32 +545,12 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   /// @notice Anyone executes a scheduled spend once its wait is over.
+  /// @dev Reverts when the spend is not due. It does not revise the deadline or return success.
   function executeScheduledSpend(uint256 noteId) external nonReentrant {
     PendingSpend storage pending = pendingSpends[noteId];
     if (!pending.exists) revert NoScheduledSpend();
-    if (pending.paused) revert SpendPaused();
-    uint256 previousDeadline = pending.deadline;
-    _revisePending(noteId);
-    if (block.timestamp < pending.deadline) {
-      // A class change that pushes the deadline back out has to persist.
-      // Reverting would roll that revision back.
-      if (pending.deadline != previousDeadline) return;
-      revert SpendNotDue();
-    }
+    if (block.timestamp < pending.deadline) revert SpendNotDue();
     _executePending(noteId, false);
-  }
-
-  function flagScheduledSpend(uint256 noteId) external {
-    Note storage note = _existing(noteId);
-    PendingSpend storage pending = pendingSpends[noteId];
-    if (!pending.exists) revert NoScheduledSpend();
-    address caller = _msgSender();
-    if (!isSpendFlagger[noteId][caller]) revert NotSpendFlagger();
-    if (caller == note.delegate) revert FlaggerCannotBeDelegate();
-    if (caller == pending.primaryMarket) revert FlaggerCannotBeMarket();
-    bool pause = spendPolicies[noteId].strictMode;
-    if (pause) pending.paused = true;
-    emit SpendFlagged(noteId, pending.nonce, caller, pause);
   }
 
   function _executePending(uint256 noteId, bool early) private {
@@ -669,15 +558,13 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (!pending.exists) revert NoScheduledSpend();
     _requireScheduledSpendUsesWholeNote(
       pending.primaryMarket, pending.erc1155Contract, pending.tokenId, pending.count, notes[noteId].amount);
-    (, uint8 class) = _classification(noteId, pending.primaryMarket);
-    emit SpendClassResolved(noteId, class, _routeBeneficiaryId(pending.primaryMarket));
-    delete pendingSpends[noteId];
-    delete pendingPolicies[noteId];
-    scheduledExecution = true;
     PurchaseShare[] memory shares = new PurchaseShare[](1);
     shares[0] = PurchaseShare({ noteId: noteId, shares: pending.count });
+    // Pending stays until the saved purchase is checked. A revert restores it.
+    executingNoteId = noteId;
     _purchaseFromPrimaryMarket(shares, pending.primaryMarket, pending.erc1155Contract, pending.tokenId, pending.count);
-    scheduledExecution = false;
+    executingNoteId = 0;
+    delete pendingSpends[noteId];
     emit SpendExecuted(noteId, pending.nonce, _msgSender(), early);
   }
 
@@ -701,118 +588,30 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (!pending.exists) return;
     uint256 nonce = pending.nonce;
     delete pendingSpends[noteId];
-    delete pendingPolicies[noteId];
     emit SpendScheduleCleared(noteId, nonce);
   }
 
-  function _revisePending(uint256 noteId) private {
-    PendingSpend storage pending = pendingSpends[noteId];
-    if (!pending.exists) return;
-    uint256 deadline = effectivePendingSpendDeadline(noteId);
-    if (deadline == pending.deadline) return;
-    pending.deadline = deadline;
-    (, uint8 class) = _classification(noteId, pending.primaryMarket);
-    emit SpendDeadlineRevised(noteId, pending.nonce, deadline);
-    emit SpendClassResolved(noteId, class, _routeBeneficiaryId(pending.primaryMarket));
-  }
-
-  /// @notice Deadline from the waits copied at schedule time. A later normal wait does not apply,
-  ///         even if the spend loses its short-wait match.
+  /// @notice The deadline stored when the spend was scheduled. Later delay edits do not move it.
   function effectivePendingSpendDeadline(uint256 noteId) public view returns (uint256) {
     PendingSpend storage pending = pendingSpends[noteId];
-    if (!pending.exists) return 0;
-    (, uint8 class) = _classification(noteId, pending.primaryMarket);
-    uint256 delay = class == CLASS_UNSUSPICIOUS
-      ? pendingPolicies[noteId].unsuspiciousDelay
-      : pendingPolicies[noteId].delay;
-    return pending.scheduledAt + delay;
-  }
-
-  function _classification(uint256 noteId, address market) private view returns (uint256 delay, uint8 class) {
-    delay = spendPolicies[noteId].delay;
-    class = CLASS_UNMARKED;
-    bytes32 id = spendRouteVerifier.verifiedBeneficiaryId(market);
-    // bytes32(0) is the verifier's unset-id sentinel, not a balance.
-    // slither-disable-next-line incorrect-equality
-    if (id == bytes32(0)) return (delay, class);
-    if (!fineListed[noteId][id]) return (delay, class);
-    return (spendPolicies[noteId].unsuspiciousDelay, CLASS_UNSUSPICIOUS);
-  }
-
-  function _routeBeneficiaryId(address market) private view returns (bytes32 id) {
-    return spendRouteVerifier.beneficiaryId(market);
+    return pending.exists ? pending.deadline : 0;
   }
 
   // ============ Policy storage helpers ============
 
-  function _writePolicy(
-    uint256 noteId,
-    uint256 delay,
-    uint256 unsuspiciousDelay,
-    bool strictMode,
-    address[] memory flaggers,
-    address delegateTo
-  ) private {
-    spendPolicies[noteId] = SpendPolicy(delay, unsuspiciousDelay, strictMode);
+  function _writeDelay(uint256 noteId, uint256 delay) private {
+    spendPolicies[noteId].delay = delay;
     emit SpendDelaySet(noteId, delay);
-    emit UnsuspiciousDelaySet(noteId, unsuspiciousDelay);
-    emit StrictModeSet(noteId, strictMode);
-    for (uint256 i = 0; i < flaggers.length; i++) {
-      address flagger = flaggers[i];
-      if (flagger == address(0) || flagger == delegateTo || isSpendFlagger[noteId][flagger]) continue;
-      isSpendFlagger[noteId][flagger] = true;
-      spendFlaggerList[noteId].push(flagger);
-      emit SpendFlaggerSet(noteId, flagger, true);
-    }
   }
 
-  function _includeFineIds(uint256 noteId, bytes32[] memory ids) private {
-    for (uint256 i = 0; i < ids.length; i++) {
-      bytes32 id = ids[i];
-      if (id == bytes32(0) || fineListed[noteId][id]) continue;
-      fineListed[noteId][id] = true;
-      fineListIds[noteId].push(id);
-      emit FineListSet(noteId, id, true);
-    }
-  }
-
-  function _copySpendPolicy(uint256 fromNoteId, uint256 toNoteId, address newDelegate) private {
-    SpendPolicy memory policy = spendPolicies[fromNoteId];
-    _writePolicy(toNoteId, policy.delay, policy.unsuspiciousDelay, policy.strictMode,
-      spendFlaggerList[fromNoteId], newDelegate);
-    _includeFineIds(toNoteId, fineListIds[fromNoteId]);
-  }
-
-  /// @dev A delegate can never also be a flagger on their own note.
-  function _removeFlagger(uint256 noteId, address account) private {
-    if (!isSpendFlagger[noteId][account]) return;
-    isSpendFlagger[noteId][account] = false;
-    _removeAddress(spendFlaggerList[noteId], account);
-    emit SpendFlaggerSet(noteId, account, false);
+  function _copySpendPolicy(uint256 fromNoteId, uint256 toNoteId, address) private {
+    _writeDelay(toNoteId, spendPolicies[fromNoteId].delay);
   }
 
   function _deleteNote(uint256 noteId) private {
     delete notes[noteId];
     delete reimbursementClaims[noteId];
     delete spendPolicies[noteId];
-    bytes32[] storage ids = fineListIds[noteId];
-    for (uint256 i = 0; i < ids.length; i++) delete fineListed[noteId][ids[i]];
-    delete fineListIds[noteId];
-    address[] storage list = spendFlaggerList[noteId];
-    for (uint256 i = 0; i < list.length; i++) delete isSpendFlagger[noteId][list[i]];
-    delete spendFlaggerList[noteId];
-  }
-
-  function _removeBytes32(bytes32[] storage list, bytes32 value) private {
-    for (uint256 i = 0; i < list.length; i++) {
-      if (list[i] == value) { list[i] = list[list.length - 1]; list.pop(); return; }
-    }
-  }
-
-  function _removeAddress(address[] storage list, address value) private {
-    for (uint256 i = 0; i < list.length; i++) {
-      if (list[i] == value) { list[i] = list[list.length - 1]; list.pop(); return; }
-    }
   }
 
   // ============ Purchases ============
@@ -853,6 +652,9 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 cost = IFundingMarket(primaryMarket).erc1155TotalCost(erc1155Contract, tokenIds, counts);
     // slither-disable-next-line incorrect-equality
     if (cost == 0) revert AmountMustBeGreaterThanZero();
+    if (executingNoteId != 0) {
+      _requireSavedPurchase(executingNoteId, primaryMarket, erc1155Contract, tokenId, count);
+    }
 
     uint256[] memory inputNoteIds = new uint256[](purchaseShares.length);
     uint256[] memory outputNoteIds = new uint256[](purchaseShares.length);
@@ -871,11 +673,29 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (totalShares != count) revert InvalidPurchaseShares();
     if (totalSpent != cost) revert InvalidPaymentAmount();
 
+    // Clear before the market call so a callback cannot reuse this authorization.
+    executingNoteId = 0;
     IERC20(paymentToken).forceApprove(primaryMarket, cost);
     IFundingMarket(primaryMarket).buyERC1155(address(this), erc1155Contract, tokenIds, counts, "");
     IERC20(paymentToken).forceApprove(primaryMarket, 0);
 
     emit ERC1155Purchased(_msgSender(), erc1155Contract, tokenIds, counts, cost, inputNoteIds, outputNoteIds);
+  }
+
+  /// @dev The saved purchase is the only spend a scheduled execution may authorize.
+  function _requireSavedPurchase(
+    uint256 noteId,
+    address primaryMarket,
+    address erc1155Contract,
+    uint256 tokenId,
+    uint256 count
+  ) private view {
+    PendingSpend storage pending = pendingSpends[noteId];
+    if (!pending.exists
+      || pending.primaryMarket != primaryMarket
+      || pending.erc1155Contract != erc1155Contract
+      || pending.tokenId != tokenId
+      || pending.count != count) revert NoScheduledSpend();
   }
 
   /// @dev Checks one paying note and returns its exact share of the cost.
@@ -886,18 +706,20 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 count,
     address paymentToken,
     address primaryMarket
-  ) private returns (uint256 spent) {
+  ) private view returns (uint256 spent) {
     // slither-disable-next-line incorrect-equality
     if (shares == 0) revert InvalidPurchaseShares();
     Note storage note = _existing(noteId);
-    if (pendingSpends[noteId].exists) revert SpendAlreadyScheduled();
-    if (!scheduledExecution) {
-      if (_msgSender() != (note.delegate == address(0) ? note.donor : note.delegate)) revert NotController();
-      if (note.delegate != address(0)) {
-        (uint256 effectiveDelay, uint8 class) = _classification(noteId, primaryMarket);
-        if (effectiveDelay != 0) revert SpendMustBeScheduled();
-        emit SpendClassResolved(noteId, class, _routeBeneficiaryId(primaryMarket));
+    // Note ids start at 1. The id is cleared before the market call.
+    // slither-disable-next-line incorrect-equality
+    if (executingNoteId != 0 && noteId == executingNoteId) {
+      if (pendingSpends[noteId].primaryMarket != primaryMarket || shares != pendingSpends[noteId].count) {
+        revert NoScheduledSpend();
       }
+    } else {
+      if (pendingSpends[noteId].exists) revert SpendAlreadyScheduled();
+      if (_msgSender() != (note.delegate == address(0) ? note.donor : note.delegate)) revert NotController();
+      if (note.delegate != address(0) && spendPolicies[noteId].delay != 0) revert SpendMustBeScheduled();
     }
     if (note.tokenType != TokenType.ERC20 || note.token != paymentToken) revert InvalidPaymentTokenForPurchase();
     // Reject a share split that would not divide the cost exactly, so nothing rounds.
@@ -942,11 +764,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (!isAuthorizedPrimaryMarket(primaryMarket)) revert UnauthorizedMarket();
     Note memory receipt = _requireReceiptController(noteId, primaryMarket);
 
-    (address paymentToken, uint256 refundValue) = abi.decode(
-      Address.functionDelegateCall(address(marketCalls),
-      abi.encodeCall(ReceiptMarketCalls.refundReceipt,
-        (primaryMarket, receipt.token, receipt.tokenId, receipt.amount))),
-      (address, uint256));
+    (address paymentToken, uint256 refundValue) = _refundReceipt(
+      primaryMarket, receipt.token, receipt.tokenId, receipt.amount);
 
     refundNoteId = _cashFromReceipt(noteId, refundValue, paymentToken);
     _consume(noteId, receipt.amount);
@@ -973,8 +792,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (amount == 0) revert NoReimbursementAvailable();
     reimbursementClaims[receiptNoteId].withdrawn += amount;
 
-    (address paymentToken, uint256 received) = abi.decode(Address.functionDelegateCall(address(marketCalls),
-      abi.encodeCall(ReceiptMarketCalls.withdrawReimbursement, (primaryMarket, amount))), (address, uint256));
+    (address paymentToken, uint256 received) = _withdrawReimbursement(primaryMarket, amount);
 
     reimbursementNoteId = _cashFromReceipt(receiptNoteId, received, paymentToken);
     emit ReimbursementClaimedIntoNote(_msgSender(), primaryMarket, receiptNoteId, received, reimbursementNoteId);
@@ -994,11 +812,9 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 contribution = reimbursementClaims[receiptNoteId].contribution;
     reimbursementClaims[receiptNoteId].withdrawn += earned;
 
-    (address paymentToken, uint256 received) = abi.decode(Address.functionDelegateCall(address(marketCalls),
-      abi.encodeCall(ReceiptMarketCalls.redeemPrincipal, (primaryMarket, contribution))), (address, uint256));
+    (address paymentToken, uint256 received) = _redeemPrincipal(primaryMarket, contribution);
     if (earned != 0) {
-      (, uint256 reimbursed) = abi.decode(Address.functionDelegateCall(address(marketCalls),
-        abi.encodeCall(ReceiptMarketCalls.withdrawReimbursement, (primaryMarket, earned))), (address, uint256));
+      (, uint256 reimbursed) = _withdrawReimbursement(primaryMarket, earned);
       received += reimbursed;
     }
 
@@ -1020,5 +836,44 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     Note storage receipt = notes[receiptNoteId];
     cashNoteId = _mint(receipt.donor, receipt.delegate, amount, paymentToken, TokenType.ERC20, 0);
     _copySpendPolicy(receiptNoteId, cashNoteId, receipt.delegate);
+  }
+
+  function _refundReceipt(address market, address receipt, uint256 id, uint256 count)
+    private returns (address token, uint256 received)
+  {
+    token = IFundingMarket(market).paymentToken();
+    uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+    uint256[] memory ids = new uint256[](1);
+    uint256[] memory counts = new uint256[](1);
+    ids[0] = id;
+    counts[0] = count;
+    IERC1155(receipt).setApprovalForAll(market, true);
+    IRefundableFundingMarket(market).refundERC1155(address(this), receipt, ids, counts, "");
+    IERC1155(receipt).setApprovalForAll(market, false);
+    received = IERC20(token).balanceOf(address(this)) - beforeBalance;
+  }
+
+  /// @dev Callers commit their accounting first and are nonReentrant, so the
+  ///      balance delta is not an open reentrancy window.
+  function _withdrawReimbursement(address market, uint256 amount)
+    private returns (address token, uint256 received)
+  {
+    token = IFundingMarket(market).paymentToken();
+    uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+    // slither-disable-next-line reentrancy-balance
+    IReimbursementMarket(market).withdrawReimbursementTo(address(this), amount);
+    received = IERC20(token).balanceOf(address(this)) - beforeBalance;
+    if (received != amount) revert UnexpectedAmount();
+  }
+
+  function _redeemPrincipal(address market, uint256 shares)
+    private returns (address token, uint256 received)
+  {
+    token = IFundingMarket(market).paymentToken();
+    uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+    // The returned amount is not the source of truth; the balance delta is.
+    // slither-disable-next-line reentrancy-balance,unused-return
+    IReimbursementMarket(market).redeemPoolSharesTo(address(this), shares);
+    received = IERC20(token).balanceOf(address(this)) - beforeBalance;
   }
 }

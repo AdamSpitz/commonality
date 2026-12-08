@@ -23,18 +23,17 @@ import {
 } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import { useAccount, usePublicClient } from 'wagmi'
-import { decodeEventLog, formatEther, parseEther, type Hex } from 'viem'
+import { formatEther, parseEther } from 'viem'
 import { DelegatableNotesAbi, RecurringPledgesAbi } from '@commonality/sdk/abis'
 import { getStatement } from '@commonality/sdk/conceptspace'
 import { getNotesByOwner, getNotesByRoot, getDonationActivityByRoot, delegateNote, partialTakeback, replaceDelegate, reclaimFunds, getActiveStandingPledgesByUser, cancelStandingPledge, type DonationActivity, type Note, type StandingPledge, type DelegatableNotesContract, type RecurringPledgesContract } from '@commonality/sdk/delegation'
-import { fetchEventsComplete, type Currency, type IpfsCidV1 } from '@commonality/sdk/utils'
+import { type Currency, type IpfsCidV1 } from '@commonality/sdk/utils'
 import { AccountAddress, getDomainUrl, useMachinery } from '../../shared'
 import { useWriteClients } from '../../shared'
 import { formatCurrencyAmount, getCurrencyForNote } from '../../shared/funding'
 import { formatNoteAmount, isDelegate, truncateAddress, isEthNote, noteDetailPath, noteScopedKey, parsePartialTakebackAmount } from '../utils'
 import { DonorPendingSpends } from '../components/DonorPendingSpends'
 import { RevokeClosureDialog } from '../components/RevokeClosureDialog'
-import { spendClassLabel } from '../spendClass'
 import { readLazyGivingProjectMetadata } from '../../lazy-giving/metadata'
 
 function SummaryCards({ ownedNotes, depositedNotes, standingPledges, experience = 'delegation' }: { ownedNotes: Note[]; depositedNotes: Note[]; standingPledges: StandingPledge[]; experience?: 'delegation' | 'donate' }) {
@@ -121,8 +120,8 @@ function NoteCard({
         abi: DelegatableNotesAbi,
         functionName: 'pendingSpends',
         args: [BigInt(note.id)],
-      }) as readonly [unknown, unknown, bigint, bigint, bigint, bigint, bigint, boolean, boolean]
-      if (!cancelled) setSpendPending(pending[8])
+      }) as readonly [unknown, unknown, bigint, bigint, bigint, bigint, bigint, boolean]
+      if (!cancelled) setSpendPending(pending[7])
     })().catch(() => {
       if (!cancelled) setSpendPending(false)
     })
@@ -461,11 +460,10 @@ function StandingPledgeCard({
   )
 }
 
-function DonationActivityFeed({ activities, projectTitles, causeTitles, classByNoteId }: {
+function DonationActivityFeed({ activities, projectTitles, causeTitles }: {
   activities: DonationActivity[]
   projectTitles: Record<string, string>
   causeTitles: Record<string, string>
-  classByNoteId: Record<string, number>
 }) {
   const groups = new Map<string, DonationActivity[]>()
   for (const activity of activities) {
@@ -489,12 +487,6 @@ function DonationActivityFeed({ activities, projectTitles, causeTitles, classByN
                   <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}>
                     <Box>
                       <Typography sx={{ fontWeight: 700 }}>{formatCurrencyAmount(activity.amount, activity.currency)}</Typography>
-                      {(() => {
-                        const value = activity.inputNoteIds.map((id) => classByNoteId[`${activity.noteContract?.toLowerCase()}:${activity.transactionHash.toLowerCase()}:${id}`]).find((item) => item !== undefined)
-                        if (value === undefined) return null
-                        const label = spendClassLabel(value)
-                        return <Chip label={label} size="small" color={label === 'Needs attention' ? 'warning' : label === 'On your list' ? 'success' : 'default'} />
-                      })()}
                       <Typography variant="body2" color="text.secondary">
                         Directed by <AccountAddress address={activity.directedBy} /> · {formatPledgeDate(activity.createdAt)}
                       </Typography>
@@ -531,7 +523,6 @@ export function MyNotesPage({ experience = 'delegation' }: { experience?: 'deleg
   const [depositedNotes, setDepositedNotes] = useState<Note[]>([])
   const [standingPledges, setStandingPledges] = useState<StandingPledge[]>([])
   const [donationActivity, setDonationActivity] = useState<DonationActivity[]>([])
-  const [classByNoteId, setClassByNoteId] = useState<Record<string, number>>({})
   const [causeTitles, setCauseTitles] = useState<Record<string, string>>({})
   const [projectTitles, setProjectTitles] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
@@ -574,25 +565,6 @@ export function MyNotesPage({ experience = 'delegation' }: { experience?: 'deleg
       setDepositedNotes(deposited.filter(n => n.active))
       setStandingPledges(activePledges)
       setDonationActivity(activity)
-      if (isDonate && machinery.eventCacheUrl) {
-        const events = await fetchEventsComplete(machinery, {
-          eventName: 'SpendClassResolved',
-        }).catch(() => [])
-        const labels: Record<string, number> = {}
-        for (const event of events) {
-          if (!event.topic0 || !event.topic1) continue
-          const decoded = decodeEventLog({
-            abi: DelegatableNotesAbi,
-            eventName: 'SpendClassResolved',
-            topics: [event.topic0 as Hex, event.topic1 as Hex],
-            data: event.data as Hex,
-          })
-          labels[`${event.contractAddress.toLowerCase()}:${event.transactionHash.toLowerCase()}:${decoded.args.noteId}`] = Number(decoded.args.class)
-        }
-        setClassByNoteId(labels)
-      } else {
-        setClassByNoteId({})
-      }
       const projectEntries = await Promise.all(activity.map(async (row) => {
         if (!row.projectMetadataCid) return [row.projectAddress?.toLowerCase() ?? row.receiptContract.toLowerCase(), undefined] as const
         const metadata = await readLazyGivingProjectMetadata(machinery, row.projectMetadataCid as IpfsCidV1).catch(() => null)
@@ -876,7 +848,7 @@ export function MyNotesPage({ experience = 'delegation' }: { experience?: 'deleg
                   </Typography>
                 </Paper>
               ) : (
-                <DonationActivityFeed activities={donationActivity} projectTitles={projectTitles} causeTitles={causeTitles} classByNoteId={classByNoteId} />
+                <DonationActivityFeed activities={donationActivity} projectTitles={projectTitles} causeTitles={causeTitles} />
               )}
             </Box>
           )}

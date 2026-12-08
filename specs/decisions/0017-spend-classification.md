@@ -1,6 +1,6 @@
 # 0017. Delegated spends are classified, and only a current controller is unsuspicious
 
-- **Status:** Accepted
+- **Status:** Superseded by [0033](./0033-one-delay-per-note.md) for classification and flaggers
 - **Date:** 2026-09-26
 - **Related specs:** [`specs/tech/subsystems/delegation/spend-classification.md`](../tech/subsystems/delegation/spend-classification.md)
 

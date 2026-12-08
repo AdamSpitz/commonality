@@ -85,7 +85,7 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 - Resume the paused v2 step-14 stage-100 remote run (392/1508 mined, 4 submitted hashes; state in `fake-data-generation/output/campaigns/medium-realistic-v2-step14/stage-100/execution/actions.jsonl`). Resume instructions, verify-first gate, and reconcile/report steps are in `continuity/2026-10-02-v2-funding-step14-handoff.md`. Regenerate preflight artifacts (wording fix landed after they were generated) and check off item 14 in `fake-data-generation/TESTNET-SIMULATION-PLAN.md` when done.
 
-- Send the donor-set waiting-period page. Note and project screens show a pending spend's amount and deadline as money that can still be cancelled. `shouldPageDonor` still only decides once per `(noteId, nonce)`. There is no opt-in store and no email or push sender. Public remarks from people who are not flaggers stay a later UI feature and are not stored on-chain. Rules: [waiting-period.md](specs/tech/subsystems/delegation/waiting-period.md).
+- Send the donor a page when a delegate schedules a spend. Note and project screens already show the amount and deadline as money that can still be cancelled. There is no opt-in store and no email or push sender. Rules: [waiting-period.md](specs/tech/subsystems/delegation/waiting-period.md).
 
 - Nightly `verifier:deep-cadence` still runs the local destructive stack first (`stack.fresh-seeded`, `operations.local-stack-health`, `stack.restart-consistency`, `operations.indexer-lag`, `artifact.ipfs-domain-smoke`, `stack.user-journeys`). A failure there exits the job red even when the testnet mutation canary is fine. Boot that stack and get those checks passing. `verifier/PLAN.md` already says a broken local stack is a bug, not a skip.
 

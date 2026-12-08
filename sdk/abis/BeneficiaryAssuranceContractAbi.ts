@@ -152,11 +152,6 @@ export const BeneficiaryAssuranceContractAbi = [
     "type": "error"
   },
   {
-    "inputs": [],
-    "name": "OnlyRecipientCanWithdraw",
-    "type": "error"
-  },
-  {
     "inputs": [
       {
         "internalType": "address",
@@ -706,7 +701,7 @@ export const BeneficiaryAssuranceContractAbi = [
       },
       {
         "internalType": "address",
-        "name": "erc1155Addr",
+        "name": "token",
         "type": "address"
       },
       {
@@ -823,10 +818,10 @@ export const BeneficiaryAssuranceContractAbi = [
   },
   {
     "inputs": [],
-    "name": "effectivePotState",
+    "name": "effectiveStage",
     "outputs": [
       {
-        "internalType": "enum MultiERC1155AssuranceContract.PotState",
+        "internalType": "enum MultiERC1155AssuranceContract.Stage",
         "name": "",
         "type": "uint8"
       }
@@ -851,7 +846,7 @@ export const BeneficiaryAssuranceContractAbi = [
     "inputs": [
       {
         "internalType": "address",
-        "name": "erc1155Addr",
+        "name": "token",
         "type": "address"
       },
       {
@@ -871,19 +866,6 @@ export const BeneficiaryAssuranceContractAbi = [
         "internalType": "uint256",
         "name": "",
         "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "failureRecorded",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
       }
     ],
     "stateMutability": "view",
@@ -1113,19 +1095,6 @@ export const BeneficiaryAssuranceContractAbi = [
   },
   {
     "inputs": [],
-    "name": "potState",
-    "outputs": [
-      {
-        "internalType": "enum MultiERC1155AssuranceContract.PotState",
-        "name": "",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
     "name": "proceedsRegistry",
     "outputs": [
       {
@@ -1182,13 +1151,6 @@ export const BeneficiaryAssuranceContractAbi = [
     "type": "function"
   },
   {
-    "inputs": [],
-    "name": "redeemPools",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
     "inputs": [
       {
         "internalType": "address",
@@ -1216,7 +1178,7 @@ export const BeneficiaryAssuranceContractAbi = [
       },
       {
         "internalType": "address",
-        "name": "erc1155Addr",
+        "name": "token",
         "type": "address"
       },
       {
@@ -1245,25 +1207,6 @@ export const BeneficiaryAssuranceContractAbi = [
     "name": "refuse",
     "outputs": [],
     "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "holder",
-        "type": "address"
-      }
-    ],
-    "name": "reimbursableAmount",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -1414,6 +1357,19 @@ export const BeneficiaryAssuranceContractAbi = [
     "name": "setPricesERC1155",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "stage",
+    "outputs": [
+      {
+        "internalType": "enum MultiERC1155AssuranceContract.Stage",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
