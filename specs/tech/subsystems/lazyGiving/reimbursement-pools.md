@@ -44,6 +44,8 @@ One calculation, after shares are frozen:
 
 Both floors round down, so the sums cannot exceed `totalReimbursed` and the pot. Rounding dust stays in the contract. There is no sweep.
 
+The ratio is the mechanism on purpose. `reimburse` must stay O(1) in the number of scouts. Writing each scout's credit during reimbursement would be O(n), and scout balances are a mapping, so there is no list to walk unless every purchase also appends to one. Do not replace the ratio with a loop.
+
 Before the first reimbursement, `forgoReimbursement` and `forgoAllReimbursement` move scout shares into the holder's donated balance. The pot does not move. After `totalReimbursed > 0`, forgo reverts.
 
 On a released pot, a scout redeems unreimbursed value for the shares they name. Those shares are marked redeemed, not burned. The reimburser is repaid their balance from the pot. Scouts keep reimbursement they already earned. The backing relation is pot = scout shares + donations ≥ unreimbursed scout value + reimbursements paid + donations, before rounding. Dust can remain.

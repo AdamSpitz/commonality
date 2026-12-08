@@ -42,7 +42,9 @@ error InvalidQuantities();
 ///          remaining(h) = floor(shares(h) * (totalScoutShares - totalReimbursed) / totalScoutShares)
 ///      Both round down, so the sums can never exceed the cash that backs them
 ///      (totalReimbursed and the pot respectively). Unallocatable dust stays in the contract.
-///      See specs/tech/subsystems/lazyGiving/reimbursement-pools.md.
+///      This ratio is intentional. Crediting each scout inside reimburse would be O(n) in the
+///      number of scouts, and the contract has no scout list to walk. Do not "simplify" it into
+///      a loop. See specs/tech/subsystems/lazyGiving/reimbursement-pools.md.
 ///
 ///      Pot allocation at release, before payouts, subject to rounding down:
 ///          Σ unreimbursedValue(scoutShares[h] - redeemedScoutShares[h])
