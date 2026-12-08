@@ -30,32 +30,37 @@ here, and it is still not a gate.
 
 ## Prioritized gaps
 
-1. **Sponsored gas, v0.6 faces.** `DeployerGasTankPaymasterV06` is 50% statements
-   / 25% branches and `StatementGasTankPaymasterV06` is 25% / 16.67%. These faces
-   spend the same tanks as v0.7. A coverage-instrumented bundle also failed the
-   deployer settlement invariant (see above).
+The table above is still the 2026-12-08 `npm run hardhat:coverage` run. Do not
+treat a later branch-number change as a gate (ADR 0002). Tests added after that
+run are in `npm run hardhat:test:raw`, including a real EntryPoint v0.6 two-sponsor
+bundle (`GasTankSettlementInvariantV06`). The coverage-instrumented `AA33` on the
+v0.7 deployer settlement invariant is still not a product regression.
+
+1. **Sponsored gas, v0.6 faces.** Policy tests and one real v0.6 bundle now exist.
+   Branch coverage of the thin face files was 25% / 16.67% on the 2026-12-08 run
+   and has not been remeasured. A coverage-instrumented v0.7 bundle can still fail
+   with `AA33` (see above).
 2. **Deployer gas tank refund shape.** Cap equality, a second UserOp in the same
    window, malformed calldata, call value, a missing primary action, a below-minimum
    contribution, an unregistered face, and a refund whose holder does not own the
    ids are now rejected without moving tank, face deposit, or wallet usage.
-   Still open: duplicate refund ids (`DeployerGasTank.sol` around line 392) and
-   owner-only deposit helpers (`rebalanceFaceDeposits`, `topUpFace` to a
-   non-face). Bundle oversubscription is not an open product decision: validation
+   Duplicate refund ids and `topUpFace` to a non-face now revert without moving
+   user funds. Bundle oversubscription is not an open product decision: validation
    reserves `maxCost` or reverts, and [ADR 0032](../specs/decisions/0032-sponsored-gas-postop-buffer.md)
    is the settlement rule. Do not add a test that reopens it.
 3. **Statement gas tank.** Replacement now requires a zero sponsor balance, and
-   an unset or de-allowlisted codehash is rejected. Still open: owner deposit
-   helpers (`StatementGasTank.sol` 176–181) and a belief batch that never sees
-   the anchor (`313`).
+   an unset or de-allowlisted codehash is rejected. Owner `topUpFace` to a
+   non-face reverts, and a belief batch that omits the anchor reverts without
+   a debit.
 4. **GasTankFunder.** Slippage, expiry, zero output, a rejecting tank, and a
    failed WETH unwrap now revert without crediting the tank. Remaining branch
    coverage is 93.75%, not a money-path hole. No Uniswap fork.
 5. **Recurring pledges.** `RecurringPledges` is 100% statements / 90% branches.
    A seeded create / warp / execute / cancel / revoke walk conserves wallet,
    notes, and unspent allowance. `updateSpendPolicy` does not rewrite a note
-   already minted. Notes still have no replace function. Open note branches are
-   `cancelScheduledSpend` authorization (`DelegatableNotes.sol` 537–538) and a
-   direct-spend guard (`717`), not the pledge pull.
+   already minted. Notes still have no replace function. A stranger
+   `cancelScheduledSpend` and a direct spend while a delay is set now revert
+   with the note token balance unchanged.
 6. **Content receipt lifecycle.** `MaterializedContentTokens` is 53.57% branch
    and `ProspectiveContentTokens` is 60% branch. Claim authorization and
    transfer boundaries are still the money-adjacent hole outside sponsored gas.

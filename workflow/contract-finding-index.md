@@ -1,0 +1,55 @@
+# Contract finding index
+
+Maps each confirmed item in [smart-contract-audit-2026-03-21.md](./reviews/smart-contract-audit-2026-03-21.md) to a test that fails if the fix is reverted. A row with no test name is still open.
+
+Mainnet deposits stay blocked until an external audit exists. This index is the pre-read, not that audit.
+
+## Confirmed findings
+
+| Finding | Test that fails if the fix is reverted |
+| --- | --- |
+| Retracted P0 — scout checkpoint. Treating every zero checkpoint as `SCALE` breaks a full buyout. | `ReimbursementPoolsModel` "pays unreimbursed principal, the reimburser, and donations from a released pot"; `DelegatableNotes.purchase` "redeems each receipt separately, paying unreimbursed principal plus uncollected reimbursement" |
+| P0 — content-id separator injection | `ContentFunding` "rejects content separator injection and truncated or nested channel ids" |
+| P0 — funded third-party campaign never fails | `ContentFunding` "rejects deadlines with no success timestamp, including after veto configuration changes" |
+| P0 — sponsored fees unbounded | `Audit: paymaster fee and deposit boundaries` "rejects inflated fees before spending sponsor funds" (v0.7 and V06, both tanks) |
+| P0 — reverting or empty refunds still sponsored | `DeployerGasTank` "rejects a refund whose ids the named holder does not own"; "rejects duplicate refund ids without moving funds" |
+| P1 — fine-listed payee spoof skips the standing delay | No single named regression yet. Classification requires a currently authorized factory and a matching registry; this row stays open until that test is named. |
+| P1 — fixed-controller beneficiary payout must match recipient | No single named regression yet. Factory creation is supposed to require the registry payout to equal the recipient. This row stays open until that test is named. |
+| P1 — prospective payout frozen at creation | `ProspectiveContentFunding` claim uses the current registry payout |
+| P1 — face owner withdrawal / wrong vault | `Audit: paymaster fee and deposit boundaries` "rejects a face attached to a different vault and has no owner deposit withdrawal" |
+| P2 — Substack namespace separator | `ProspectiveContentFunding` "uses the canonical platform separator when materializing Substack content" |
+| P1 — verified-identity projects skip claim wait | Accepted risk. Do not flip. See register below. |
+| P2 — receipt push-back / burn while pending | `ProspectiveContentFunding` "protects refunds while pending, permits failure refunds, and permits success burns without changing reimbursement" |
+| P2 — escrow fee-on-transfer | `BeneficiaryEscrow.deposit` reverts `DepositsClosed` (content suite) |
+| P2 — veto window reset | `ContentFunding` "Should keep success final once noted, even if the veto window is lengthened" |
+| P1 — untrusted account codehash | `StatementGasTank` "rejects an account whose codehash is unset or no longer allowlisted"; deployer suite equivalent |
+| P1 — second op must not reuse a reserved quote | `GasTankSettlementInvariant` and `GasTankSettlementInvariantV06` "two sponsors, shared bundle…" |
+| P1 — unused gas settlement | Closed by ADR 0032. Same settlement tests. Do not treat "sponsor pays maxCost forever" as the rule. |
+| P1 — `withdrawSurplus` cannot spend `totalTankBalance` | Gas tank surplus tests; settlement tests assert custody ≥ `totalTankBalance` |
+| P1 — funded statement enrollment cannot be seized | `StatementGasTank` "replaces a sponsor only after their tank balance is zero" |
+| P2 — `setApprovalForAll` only to the sponsored receipt | `DeployerGasTank` "rejects setApprovalForAll aimed at a token other than the sponsored receipt" |
+| Belief batch that omits the anchor | `StatementGasTank` "rejects a belief batch that omits the anchor and does not debit" |
+| Owner `topUpFace` to a non-face | `Gas tank real EntryPoint prefunding` top-up rejection; `StatementGasTank` "lets the owner top up a registered face and rejects a stranger or a non-face" |
+| `cancelScheduledSpend` authorization | `DelegatableNotes waiting period` "lets only the donor or delegate cancel a scheduled spend, and leaves the balance" |
+| Direct spend while a delay is set | `DelegatableNotes waiting period` "spends immediately when the delay is zero and blocks a direct spend when it is not" |
+| Claim ticket replay / wrong domain | `ClaimTicket` "rejects a signature from another chain, contract, or competing stolen-code destination"; "accepts an ERC-1271 destination and blocks a callback from claiming or redeeming twice" |
+
+## Accepted risk register
+
+An auditor can skip these. Each line is a product choice, not an untested branch.
+
+- Verified-identity projects skip `claimWithdrawableAt`. `IdentityHeldProceeds.claim` waits only when `fixedPayout == address(0)`. Do not flip this in a test "fix."
+- Empty codehash allowlist sponsors nobody. Setting the real hashes is an operator step before a tank holds ETH.
+- A funded statement enrollment cannot be seized. That is mitigation, not a Sybil budget.
+- Fee caps limit attacker-chosen prices. They do not make arbitrary sponsorship safe, and they must not read `tx.gasprice` during validation. `ContractSizeAndValidationOpcodes` runs `hardhat/scripts/check-paymaster-validation-opcodes.mjs`.
+- Bulletin-board contracts attribute actions to `msg.sender` and hold no ETH. Low test depth there is acceptable.
+- `FreeERC20`, `FreeERC1155`, and `ReputationPointsToken` are out of the mainnet money review.
+- Contracts are not upgradeable and not pausable. Owner compromise is a redeploy, which is why admin keys must leave this machine. A test cannot close that.
+- `delegateWithDelay` may leave `U > T`. That lengthens the fast path; it must not skip it.
+- A market that underpays principal is not a supported pool. Current pool bytecode pays principal. An arbitrary external market is not in scope unless it is factory-authorized.
+- No ERC-777 / callback token is supported. Payment tokens are the premint token in tests. Fee-on-transfer cannot open a new escrow (`DepositsClosed`).
+- `GasTankSettlementInvariant` can fail under `hardhat coverage` with EntryPoint `AA33` and pass without instrumentation. That is not a product regression. Do not weaken the assertion.
+
+## External audit package
+
+Scope and handoff list: [external-audit-package.md](./external-audit-package.md). Do not hire or contact an auditor from this repo task.

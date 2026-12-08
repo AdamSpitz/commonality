@@ -32,6 +32,12 @@ interface IERC1155PrimaryMarketPricing {
  * @notice Per-deployer ETH pot and sponsorship policy. Not a paymaster.
  *         The deployer is the factory caller, not the project owner or recipient.
  *         EntryPoint v0.6 / v0.7 adapters call into this vault on even footing.
+ *
+ * Conservation: the sum of sponsor debits equals face deposits reserved for those quotes
+ * plus owner-withdrawable surplus. Surplus is custody minus totalTankBalance and cannot
+ * be drawn from totalTankBalance. Validation reserves maxCost or reverts, so a second
+ * operation in the same bundle cannot spend a balance already reserved. postOp refunds
+ * only the unused part of that quote after the fixed buffer in ADR 0032.
  */
 contract DeployerGasTank is Ownable {
   bytes4 private constant ERC20_APPROVE_SELECTOR = IERC20.approve.selector;

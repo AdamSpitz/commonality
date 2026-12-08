@@ -13,6 +13,9 @@ import {IGasTankPaymasterFace} from "./IGasTankPaymasterFace.sol";
  * @title StatementGasTank
  * @notice Per-sponsor ETH pot for signing enrolled statements. Not a paymaster.
  */
+/// @dev Same conservation rule as DeployerGasTank: sponsor debits equal reserved face
+///      deposits plus owner-withdrawable surplus. Surplus excludes totalTankBalance.
+///      A second op cannot spend a balance already reserved at maxCost.
 contract StatementGasTank is Ownable {
   uint8 private constant BELIEVES = 1;
   bytes4 private constant SET_BELIEF_SELECTOR = bytes4(keccak256("setBelief(bytes32,uint8)"));

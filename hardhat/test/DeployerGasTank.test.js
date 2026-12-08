@@ -574,6 +574,28 @@ describe("DeployerGasTank", function () {
       await expectUnchanged(before, creator.address, sponsoredAccount);
     });
 
+    it("rejects duplicate refund ids without moving funds", async function () {
+      await gasTank.connect(creator).enroll(mockMarket.target);
+      await gasTank.fundTank(creator.address, { value: ethers.parseEther("0.02") });
+      await mockMarket.setFailed(true);
+      await mockMarket.setPrice(1);
+      const receipts = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://dup", "ipfs://contract"]);
+      await receipts.mintBatch(attacker.address, [1], [2]);
+      const refund = userOp(
+        sponsoredAccount,
+        accountInterface.encodeFunctionData("execute", [
+          mockMarket.target,
+          0,
+          marketInterface.encodeFunctionData("refundERC1155", [attacker.address, receipts.target, [1, 1], [1, 1], "0x"]),
+        ]),
+        paymasterData(paymaster.target, mockMarket.target),
+      );
+      const before = await unchanged(creator.address, sponsoredAccount);
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, refund, 1000))
+        .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
+      await expectUnchanged(before, creator.address, sponsoredAccount);
+    });
+
     it("rejects setApprovalForAll aimed at a token other than the sponsored receipt", async function () {
       await fundAndEnroll();
       const otherReceipt = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://other", "ipfs://contract"]);

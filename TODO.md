@@ -16,7 +16,7 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 ----
 
-- Continue [workflow/contract-adversarial-plan.md](workflow/contract-adversarial-plan.md) at the next unchecked test item (DeployerGasTank rejections with unchanged balances). Gas-tank settlement is decided in [ADR 0032](specs/decisions/0032-sponsored-gas-postop-buffer.md); do not reopen bundle oversubscription or "the sponsor pays maxCost." Do not start an external audit from this item.
+- Continue [workflow/contract-adversarial-plan.md](workflow/contract-adversarial-plan.md) at the next unchecked item (v0.6 paymaster faces: same policy as v0.7, plus one real EntryPoint v0.6 two-sponsor bundle). Gas-tank settlement is decided in [ADR 0032](specs/decisions/0032-sponsored-gas-postop-buffer.md); do not reopen bundle oversubscription or "the sponsor pays maxCost." Do not start an external audit from this item.
 
 - Write `scripts/deploy-mainnet.sh` so a mainnet UI release pins each build, sets the ENS contenthash to that `ipfs://<cid>`, and updates the matching `commonality.works` DNSLink TXT record to the same CID. Decided in [ADR 0029](specs/decisions/0029-mainnet-works-dnslink.md); do not CNAME to `eth.limo` and do not add mainnet IPNS. Model it on `deploy-testnet.sh`, but leave the script unrun against mainnet. Do not deploy contracts, Render, or the live zone as part of writing it.
 

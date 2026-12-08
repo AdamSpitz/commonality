@@ -39,6 +39,12 @@ describe("Gas tank real EntryPoint prefunding", function () {
       await tank.connect(stranger).replenishFaceDeposits();
       expect(await ep.balanceOf(face07)).to.equal(floor);
       expect(await ep.balanceOf(face06)).to.equal(floor);
+
+      const sponsorBal = await tank.tankBalance(owner.address);
+      const tankEth = await ethers.provider.getBalance(await tank.getAddress());
+      await expect(tank.topUpFace(stranger.address, floor)).to.be.revertedWithCustomError(tank, "NotPaymasterFace");
+      expect(await tank.tankBalance(owner.address)).to.equal(sponsorBal);
+      expect(await ethers.provider.getBalance(await tank.getAddress())).to.equal(tankEth);
     });
 
     it(`${kind} v0.6 face can manage its own stake`, async function () {

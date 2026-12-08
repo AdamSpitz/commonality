@@ -325,6 +325,32 @@ describe("StatementGasTank", function () {
     expect((await gasTank.walletUsage(sponsor.address, sponsoredAccount)).sponsoredWei).to.equal(0n);
   });
 
+  it("rejects a belief batch that omits the anchor and does not debit", async function () {
+    await fundAndEnroll(STATEMENT_A);
+    await gasTank.connect(sponsor).enroll(STATEMENT_B);
+    const batch = beliefsInterface.encodeFunctionData("setBeliefsInBatch", [[STATEMENT_B], [BELIEVES]]);
+    const before = await gasTank.tankBalance(sponsor.address);
+    const faceBefore = await entryPoint.balanceOf(await paymaster.getAddress());
+    await expect(entryPoint.validatePaymasterUserOp(
+      paymaster,
+      await signedOp(kernelV3Single(beliefs.address, 0, batch)),
+      1000,
+    )).to.be.revertedWithCustomError(gasTank, "AnchorStatementMissing").withArgs(STATEMENT_A);
+    expect(await gasTank.tankBalance(sponsor.address)).to.equal(before);
+    expect(await entryPoint.balanceOf(await paymaster.getAddress())).to.equal(faceBefore);
+  });
+
+  it("lets the owner top up a registered face and rejects a stranger or a non-face", async function () {
+    await fundAndEnroll();
+    const tankEth = await ethers.provider.getBalance(await gasTank.getAddress());
+    const sponsorBal = await gasTank.tankBalance(sponsor.address);
+    await expect(gasTank.connect(stranger).topUpFace(await paymaster.getAddress(), 1))
+      .to.be.revertedWithCustomError(gasTank, "OwnableUnauthorizedAccount");
+    await expect(gasTank.topUpFace(stranger.address, 1)).to.be.revertedWithCustomError(gasTank, "NotPaymasterFace");
+    expect(await gasTank.tankBalance(sponsor.address)).to.equal(sponsorBal);
+    expect(await ethers.provider.getBalance(await gasTank.getAddress())).to.equal(tankEth);
+  });
+
   it("rejects setApprovalForAll because this tank sponsors belief calls only", async function () {
     await fundAndEnroll();
     const erc1155 = new ethers.Interface(["function setApprovalForAll(address operator,bool approved)"]);

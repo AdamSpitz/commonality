@@ -86,6 +86,7 @@ describe("DelegatableNotes waiting period", function () {
     expect((await notes.notes(immediate)).donor).to.equal(ethers.ZeroAddress);
 
     const delayed = await delegateAmount(ethers.parseEther("0.1"), 3600);
+    const balanceBefore = await paymentToken.balanceOf(await notes.getAddress());
     await expect(
       notes.connect(bob).purchaseFromPrimaryMarket(
         [{ noteId: delayed, shares: 1 }],
@@ -95,6 +96,29 @@ describe("DelegatableNotes waiting period", function () {
         1
       )
     ).to.be.revertedWithCustomError(notes, "SpendMustBeScheduled");
+    await expect(
+      notes.connect(carol).purchaseFromPrimaryMarket(
+        [{ noteId: delayed, shares: 1 }],
+        assuranceContract.target,
+        erc1155Token.target,
+        1,
+        1
+      )
+    ).to.be.revertedWithCustomError(notes, "NotController");
+    expect(await paymentToken.balanceOf(await notes.getAddress())).to.equal(balanceBefore);
+  });
+
+  it("lets only the donor or delegate cancel a scheduled spend, and leaves the balance", async function () {
+    const noteId = await delegateAmount(ethers.parseEther("0.1"), 3600);
+    await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
+    const balanceBefore = await paymentToken.balanceOf(await notes.getAddress());
+    await expect(notes.connect(carol).cancelScheduledSpend(noteId))
+      .to.be.revertedWithCustomError(notes, "NotController");
+    expect((await notes.pendingSpends(noteId)).exists).to.equal(true);
+    expect(await paymentToken.balanceOf(await notes.getAddress())).to.equal(balanceBefore);
+    await notes.connect(alice).cancelScheduledSpend(noteId);
+    expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
+    expect(await paymentToken.balanceOf(await notes.getAddress())).to.equal(balanceBefore);
   });
 
   it("lets anyone complete a scheduled spend after the delay, and the donor approve it early", async function () {
