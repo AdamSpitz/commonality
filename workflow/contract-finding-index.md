@@ -13,8 +13,8 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | P0 — funded third-party campaign never fails | `ContentFunding` "rejects deadlines with no success timestamp, including after veto configuration changes" |
 | P0 — sponsored fees unbounded | `Audit: paymaster fee and deposit boundaries` "rejects inflated fees before spending sponsor funds" (v0.7 and V06, both tanks) |
 | P0 — reverting or empty refunds still sponsored | `DeployerGasTank` "rejects a refund whose ids the named holder does not own"; "rejects duplicate refund ids without moving funds" |
-| P1 — fine-listed payee spoof skips the standing delay | No single named regression yet. Classification requires a currently authorized factory and a matching registry; this row stays open until that test is named. |
-| P1 — fixed-controller beneficiary payout must match recipient | No single named regression yet. Factory creation is supposed to require the registry payout to equal the recipient. This row stays open until that test is named. |
+| P1 — fine-listed payee spoof skips the standing delay | `Seeded money grammars` "an unauthorized market does not skip a standing delay". A market the notes factory did not deploy reverts `UnauthorizedMarket` and does not move the note. A nonzero delay still forces `SpendMustBeScheduled` on an authorized market (`DelegatableNotes waiting period`). |
+| P1 — fixed-controller beneficiary payout must match recipient | `Seeded money grammars` "reverts when the named beneficiary payout is not the recipient, and createDirect still works" |
 | P1 — prospective payout frozen at creation | `ProspectiveContentFunding` claim uses the current registry payout |
 | P1 — face owner withdrawal / wrong vault | `Audit: paymaster fee and deposit boundaries` "rejects a face attached to a different vault and has no owner deposit withdrawal" |
 | P2 — Substack namespace separator | `ProspectiveContentFunding` "uses the canonical platform separator when materializing Substack content" |

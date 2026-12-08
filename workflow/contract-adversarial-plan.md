@@ -166,4 +166,4 @@ Out of scope for that engagement: UI, indexer, AI services, and faucet tokens (`
 
 ## Next unchecked item
 
-Seeded action grammars for assurance, notes, content funding, prospective receipts, and sponsored gas (section 2), beyond the existing assurance and pledge walks. v0.6 two-sponsor `maxCost` reservation is in `GasTankSettlementInvariantV06`. Do not start an external audit from this item. The package is `workflow/external-audit-package.md`.
+None in this plan. The external audit package is prepared and must not be started from this file. Mainnet deposits stay blocked until that audit exists.

@@ -5,7 +5,8 @@ import { time } from "@nomicfoundation/hardhat-network-helpers";
 const { ethers } = hre;
 
 // Seeded search, not a flaky fuzzer. Change the seed to explore a new corpus.
-const SEED = 0x71ed;
+// 0x71ed: mixed. 0x71e0: warp-heavy. 0x71e1: revoke-heavy. Extra seeds: COMMONALITY_EXTRA_SEEDS.
+const SEEDS = [0x71ed, 0x71e0, 0x71e1, ...(process.env.COMMONALITY_EXTRA_SEEDS || "").split(",").filter(Boolean).map(Number)];
 const STEPS = 36;
 const MINT = 1_000_000n;
 const AMOUNT = 1_000n;
@@ -23,10 +24,11 @@ function mulberry32(seed) {
 }
 
 describe("Recurring pledge conservation fuzz", function () {
-  it("seeded create, warp, execute, cancel, and revoke sequences conserve tokens", async function () {
+  for (const seed of SEEDS) {
+  it(`seed ${seed}: create, warp, execute, cancel, and revoke sequences conserve tokens`, async function () {
     const [alice, bob, carol] = await ethers.getSigners();
     const pledgers = [alice, bob];
-    const random = mulberry32(SEED);
+    const random = mulberry32(seed);
 
     const factory = await ethers.deployContract("AssuranceContractFactory");
     const notes = await ethers.deployContract("DelegatableNotes", [await factory.getAddress()]);
@@ -109,4 +111,5 @@ describe("Recurring pledge conservation fuzz", function () {
       [...pulled.values()].reduce((sum, amount) => sum + amount, 0n),
     );
   });
+  }
 });
