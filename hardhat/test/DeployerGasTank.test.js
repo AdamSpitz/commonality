@@ -166,7 +166,8 @@ describe("DeployerGasTank", function () {
 
     const result = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, ethers.parseEther("0.001"));
     expect(result.validationData).to.equal(0);
-    expect(result.context).to.equal(ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [1]));
+    const [quote] = ethers.AbiCoder.defaultAbiCoder().decode(["bytes", "uint256"], result.context);
+    expect(quote).to.equal(ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [1]));
   });
 
   it("rejects sponsored calls that target an unenrolled project", async function () {
@@ -340,12 +341,13 @@ describe("DeployerGasTank", function () {
     const op = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
     const maxCost = ethers.parseEther("0.001");
 
+    const { context } = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, maxCost);
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, maxCost))
       .to.emit(gasTank, "TankDebited")
       .withArgs(creator.address, sponsoredAccount, maxCost);
     expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.019"));
 
-    await entryPoint.postOp(paymaster, 0, "0x", ethers.parseEther("0.0015"));
+    await entryPoint.postOp(paymaster, 0, context, ethers.parseEther("0.0015"));
     expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.019"));
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, maxCost))
       .to.be.revertedWithCustomError(gasTank, "WalletCapExceeded");

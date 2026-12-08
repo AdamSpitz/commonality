@@ -35,12 +35,16 @@ contract StatementGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
     SponsoredGasFees.validate(userOp.maxFeePerGas, userOp.maxPriorityFeePerGas);
     // postOp settles the quote only if this context is returned to the EntryPoint.
-    return (vault.validateStatementUserOp(_decodeAnchor(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
+    bytes memory quote = vault.validateStatementUserOp(_decodeAnchor(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost);
+    return (abi.encode(quote, userOp.maxFeePerGas, userOp.maxPriorityFeePerGas), 0);
   }
 
+  /// @dev Charges the reported cost plus a ceiling on what the EntryPoint adds after this call.
   function postOp(PostOpMode, bytes calldata context, uint256 actualGasCost) external override {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
-    vault.noteSponsoredGas(context, actualGasCost);
+    (bytes memory quote, uint256 maxFee, uint256 priorityFee) = abi.decode(context, (bytes, uint256, uint256));
+    uint256 price = SponsoredGasFees.priceV06(maxFee, priorityFee);
+    vault.noteSponsoredGas(quote, actualGasCost + SponsoredGasFees.extraGasV06() * price);
   }
 
   function _decodeAnchor(bytes calldata paymasterAndData) private pure returns (bytes32 anchor) {

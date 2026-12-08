@@ -203,7 +203,7 @@ contract StatementGasTank is Ownable {
     _validateWalletCap(sponsor, sender, maxCost);
     _validateAccountCall(sponsor, anchor, callData);
 
-    // Hold the guess until postOp reports what the EntryPoint charged. The wallet cap keeps the guess.
+    // Hold the guess until postOp reports the charge (EntryPoint cost plus buffer). The wallet cap keeps the guess.
     tankBalance[sponsor] -= maxCost;
     totalTankBalance -= maxCost;
     _recordWalletUsage(sponsor, sender, maxCost);
@@ -212,9 +212,9 @@ contract StatementGasTank is Ownable {
   }
 
   /// @notice Called by a paymaster face after the sponsored action. Credits this quote only.
-  function noteSponsoredGas(bytes calldata context, uint256 actualGasCost) external {
+  function noteSponsoredGas(bytes calldata context, uint256 chargedCost) external {
     if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
-    (address sponsor, uint256 refund, bool settled) = GasQuoteSettlement.notePostOp(gasQuotes, msg.sender, context, actualGasCost);
+    (address sponsor, uint256 refund, bool settled) = GasQuoteSettlement.notePostOp(gasQuotes, msg.sender, context, chargedCost);
     if (settled) _refundSponsor(sponsor, refund);
   }
 

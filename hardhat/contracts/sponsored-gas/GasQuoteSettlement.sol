@@ -3,8 +3,8 @@ pragma solidity 0.8.33;
 
 /// @notice Remembers a sponsorship guess and returns what the EntryPoint did not charge.
 ///         The guess is charged first so two actions cannot spend the same funds. The unused
-///         part is credited from the cost the EntryPoint reports for that quote, not from a
-///         later deposit balance. A deposit change can belong to another funder or to a top-up.
+///         part is credited from the cost the EntryPoint reports for that quote plus a buffer,
+///         not from a later deposit balance. A deposit change can belong to another funder or a top-up.
 library GasQuoteSettlement {
   struct Quote {
     address sponsor;
@@ -32,10 +32,11 @@ library GasQuoteSettlement {
     return abi.encode(id);
   }
 
-  /// @dev Called from the paymaster after the action. `actualGasCost` is the cost the EntryPoint
-  ///      reported for this quote. It does not include the gas this callback then consumes; that
-  ///      overhead stays on the face deposit and is the operator's cost, not another funder's.
-  function notePostOp(Ledger storage ledger, address face, bytes calldata context, uint256 actualGasCost)
+  /// @dev Called from the paymaster after the action. `chargedCost` is the EntryPoint's reported
+  ///      cost plus the face's ceiling on what the EntryPoint adds afterwards, so it is never below
+  ///      the final charge. Invariant: the sponsor pays at least the final charge, so other
+  ///      sponsors' balances stay backed. See specs/decisions/0032-sponsored-gas-postop-buffer.md.
+  function notePostOp(Ledger storage ledger, address face, bytes calldata context, uint256 chargedCost)
     internal
     returns (address sponsor, uint256 refund, bool settled)
   {
@@ -46,7 +47,7 @@ library GasQuoteSettlement {
     if (ledger.openCount[face] == 0) revert QuoteUnknown();
     ledger.openCount[face] -= 1;
     sponsor = quote.sponsor;
-    refund = actualGasCost >= quote.quoted ? 0 : quote.quoted - actualGasCost;
+    refund = chargedCost >= quote.quoted ? 0 : quote.quoted - chargedCost;
     emit GasQuoteSettled(id, sponsor, quote.quoted, refund);
     delete ledger.quotes[id];
     settled = true;
