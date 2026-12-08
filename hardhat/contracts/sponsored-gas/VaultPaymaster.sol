@@ -32,7 +32,7 @@ abstract contract VaultPaymaster is IPaymaster, PaymasterV06Stake {
   function _validatePaymasterUserOp(PackedUserOperation calldata op, bytes32 hash, uint256 maxCost)
     internal virtual returns (bytes memory, uint256);
 
-  /// @dev The quoted cost passed here is not the final fee. Faces record the action and settle after the unused fee is back.
+  /// @dev `cost` is the EntryPoint's charge for this quote. Faces credit the unused quote from it.
   function _postOp(PostOpMode, bytes calldata, uint256, uint256) internal virtual {}
 
   function deposit() external payable { entryPoint.depositTo{value: msg.value}(address(this)); }

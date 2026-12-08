@@ -108,7 +108,7 @@ Sponsor only **embedded-wallet (card) contributors**; native crypto users alread
 
 **Statement signatures are a separate tank.** `StatementGasTank` pays gas only for `Beliefs.setBelief` / `setBeliefsInBatch` where every stance is `believes` and every statement id is enrolled to the same sponsor as the anchor statement id carried in `paymasterData`. The SDK attaches the ERC-7677 URL only on that eligible path (`believeStatement` / `setBeliefsBatch`); disbelief, no-opinion, mixed batches, unenrolled statements, and roster publication stay unsponsored. Anyone may fund a sponsor's tank. The sponsor enrolls statement ids with `enroll` or `enrollMany(bytes32[])` (chunk large sets so one transaction stays under the block gas limit). Commonality does not fund these tanks either. Disbelief and no-opinion are not sponsored, so a tank cannot be drained by signing against the statement. The per-wallet wei cap is the spam backstop, because a signature does not move USDC. Contribution tanks and statement tanks do not share a balance.
 
-Statement tanks and deployer tanks charge each operation's **quoted EntryPoint maximum during validation**, even if execution fails or the real fee is lower. That guess reserves the sponsor balance and wallet quota before another operation in the same bundle validates. The wallet cap keeps the guess. The funder's spendable balance does not. After the network has returned the unused fee to the paymaster deposit, anyone may call `settleSponsoredGas`. That puts the difference back on the funder who paid the guess. The paymaster callback itself does not know the final fee, so it only records the action. `withdrawQuotedGasSurplus` must not take an unsettled return. A sponsor may release a statement. Anyone may attach an unattached statement. Someone else may replace a sponsor only when that sponsor's tank is empty. Sponsorship accepts only wallet code hashes the tank owner has allowed. Per-wallet caps do not prevent repeated support signatures or Sybil wallets from consuming a tank.
+Statement tanks and deployer tanks charge each operation's **quoted EntryPoint maximum during validation**, even if execution fails or the real fee is lower. That guess reserves the sponsor balance and wallet quota before another operation in the same bundle validates. The wallet cap remains based on the maximum. The settlement service credits the unused amount to the original sponsor once the EntryPoint records the final charge. See [Sponsored-gas refund settlement service](#sponsored-gas-refund-settlement-service). A sponsor may release a statement. Anyone may attach an unattached statement. Someone else may replace a sponsor only when that sponsor's tank is empty. Sponsorship accepts only wallet code hashes the tank owner has allowed. Per-wallet caps do not prevent repeated support signatures or Sybil wallets from consuming a tank.
 
 **Which projects — per-creator gas tanks.** A creator has a persistent ETH tank usable across
 **all** their projects. A project is *enrolled* to a creator's tank; sponsorship for a `buyERC1155`
@@ -239,7 +239,7 @@ Implemented and tested:
 - configurable per-wallet sponsored-wei cap/window;
 - validation against enrolled project + tank balance + wallet cap;
 - configurable minimum contribution floor for sponsored `buyERC1155` calls;
-- `postOp` debiting by actual gas cost;
+- refund settlement using the final EntryPoint charge;
 - SimpleAccount, Coinbase Smart Wallet / Base Account (`executeBatch((address,uint256,bytes)[])`), and Kernel calldata decoding for `execute` and `executeBatch`;
 - sponsorship allowlist for `buyERC1155`, `refundERC1155`, settlement-token `approve(project, amount)`,
   and ERC-1155 `setApprovalForAll(project, true)`;
@@ -310,7 +310,7 @@ Not done yet / not production-ready:
     expected `execute(address,uint256,bytes,uint8)` and `executeBatch((address,uint256,bytes)[])`
     formats, while retaining SimpleAccount support for local/reference tests. The remaining spike
     obligation is to compare this against a real Privy+Pimlico UserOp trace before production use.
-- `postOp`: debit the creator's tank by actual gas used.
+- Settle the quote from the final EntryPoint charge.
 - **Open-with-caps for v1.** Optional future lever: per-tank "gated" mode requiring a Commonality
   session co-signature in `paymasterAndData` (a light anti-abuse gate, no custody). Deferred.
 
@@ -334,6 +334,32 @@ comes only from withdrawn proceeds, earmarked donations, or a dedicated gas-fund
 that's the regulated offramp direction from [bridges.md](/specs/tech/bridges.md) (KYC-gated,
 licensed) and `GasTankFunder` is not a template for it. Same words ("do something with the USDC"),
 very different problem.
+
+## Sponsored-gas refund settlement service
+
+The settlement service credits each sponsor with the unused portion of the maximum gas charge reserved for their operation. It uses the final charge recorded by the EntryPoint after execution. This applies to statement and deployer tanks on supported v0.6 and v0.7 deployments.
+
+### Contract and service flow
+
+1. During validation, reserve the maximum charge from the sponsor's spendable balance and record a pending quote. Store its original sponsor, maximum charge, paymaster face, and UserOperation hash. Emit enough information to match the quote to the configured EntryPoint on that chain. Keep the existing wallet quota charge based on the maximum.
+2. The service reads finalized transaction receipts from configured deployments. Match each quote to the corresponding EntryPoint operation event in the same receipt using the UserOperation hash and paymaster face. Use the event's final gas cost for successful and failed operations. Hold ambiguous or missing matches for investigation.
+3. The service submits the final cost for the quote. The tank checks the caller's settlement role, that the quote is pending, and that the cost is between zero and the reserved maximum. In one transaction it marks the quote settled and credits the difference to the original sponsor, including closing quotes with zero refund. Emit the credited amount for reconciliation.
+4. Persist scan progress per chain and make it possible to replay from deployment. Before marking work complete, confirm the settlement transaction and reconcile against the tank's state. Retries and duplicate submissions must never credit the same quote twice.
+
+The paymaster callback leaves the pending quote for the service. EntryPoint deposit changes do not determine refunds. Deposit maintenance must stay available while refunds are pending, and surplus withdrawals must preserve both spendable sponsor balances and funds that may still be owed on open quotes.
+
+### Trust and failure behavior
+
+- The tank trusts the settlement role to report the final cost correctly. The role can settle existing quotes only. It cannot withdraw funds, change recipients, create quotes, or administer the tank. A separate administrator can pause or rotate the role.
+- Set an explicit on-chain ceiling on the ETH exposed to the settlement role. A per-quote ceiling alone allows repeated false credits to consume a shared deposit. Define how the exposure budget is replenished and keep production funding within the accepted loss limit.
+- If the service is offline, quotes remain pending and sponsors may temporarily run low on spendable credit. A replacement worker can recover from finalized receipts. Surface the outstanding amount, oldest pending quote, and failed submissions to operators. Preserve the app's self-paid transaction path when sponsorship is unavailable.
+
+### Acceptance criteria
+
+- Against real v0.6 and v0.7 EntryPoints, the sponsor's net charge equals the final event cost, including callback overhead and any applicable unused-gas penalty.
+- Multiple sponsors in one bundle and across successive bundles receive the correct credits. Unrelated deposits leave refund amounts unchanged. Failed operations settle using their recorded charge.
+- Duplicate submissions, restarts, and overlapping workers issue at most one credit per quote. Unauthorized submissions and out-of-range costs leave balances unchanged.
+- With the service paused, pending refunds remain recoverable, protected balances remain backed, and users can submit self-paid transactions.
 
 ## Open / deferred
 

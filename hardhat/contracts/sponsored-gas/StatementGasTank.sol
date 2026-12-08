@@ -73,6 +73,7 @@ contract StatementGasTank is Ownable {
   error NotPaymasterFace();
   error PaymasterFaceAlreadyAdded();
   error InvalidPaymasterFace();
+  error QuoteStillOpen();
 
   constructor(
     address beliefs_,
@@ -202,7 +203,7 @@ contract StatementGasTank is Ownable {
     _validateWalletCap(sponsor, sender, maxCost);
     _validateAccountCall(sponsor, anchor, callData);
 
-    // Hold the guess until the network returns what it did not use. The wallet cap keeps the guess.
+    // Hold the guess until postOp reports what the EntryPoint charged. The wallet cap keeps the guess.
     tankBalance[sponsor] -= maxCost;
     totalTankBalance -= maxCost;
     _recordWalletUsage(sponsor, sender, maxCost);
@@ -210,16 +211,10 @@ contract StatementGasTank is Ownable {
     return GasQuoteSettlement.open(gasQuotes, sponsor, msg.sender, maxCost);
   }
 
-  function noteSponsoredGas(bytes calldata context) external {
+  /// @notice Called by a paymaster face after the sponsored action. Credits this quote only.
+  function noteSponsoredGas(bytes calldata context, uint256 actualGasCost) external {
     if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
-    (address sponsor, uint256 refund, bool settled) = GasQuoteSettlement.notePostOp(gasQuotes, msg.sender, context);
-    if (settled) _refundSponsor(sponsor, refund);
-  }
-
-  /// @notice Put the unused fee back on the funder who paid the guess. Anyone may call this.
-  function settleSponsoredGas(address face) external {
-    if (!isPaymaster[face]) revert NotPaymasterFace();
-    (address sponsor, uint256 refund, bool settled) = GasQuoteSettlement.settleAwaiting(gasQuotes, face);
+    (address sponsor, uint256 refund, bool settled) = GasQuoteSettlement.notePostOp(gasQuotes, msg.sender, context, actualGasCost);
     if (settled) _refundSponsor(sponsor, refund);
   }
 
@@ -230,12 +225,9 @@ contract StatementGasTank is Ownable {
     emit TankRefunded(sponsor, refund);
   }
 
-  function _settleSponsoredGas() private {
+  function _settleSponsoredGas() private view {
     for (uint256 i = 0; i < paymasterFaces.length; i++) {
-      if (GasQuoteSettlement.hasUnsettled(gasQuotes, paymasterFaces[i])) {
-        (address sponsor, uint256 refund, bool settled) = GasQuoteSettlement.settleAwaiting(gasQuotes, paymasterFaces[i]);
-        if (settled) _refundSponsor(sponsor, refund);
-      }
+      if (GasQuoteSettlement.hasUnsettled(gasQuotes, paymasterFaces[i])) revert QuoteStillOpen();
     }
   }
 

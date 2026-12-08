@@ -40,9 +40,9 @@ contract DeployerGasTankPaymasterV06 is IPaymasterV06, PaymasterV06Stake {
     return (vault.validateDeployerUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
   }
 
-  function postOp(PostOpMode, bytes calldata context, uint256) external override {
+  function postOp(PostOpMode, bytes calldata context, uint256 actualGasCost) external override {
     if (msg.sender != address(entryPoint)) revert NotFromEntryPoint();
-    vault.noteSponsoredGas(context);
+    vault.noteSponsoredGas(context, actualGasCost);
   }
 
   function _decodeProject(bytes calldata paymasterAndData) private pure returns (address project) {
