@@ -297,7 +297,7 @@ describe('Reimbursement pools: Solidity', function () {
     expect(await pool.stage()).to.equal(1);
   });
 
-  it('locks a cancellable condition when a donation first sees live success', async () => {
+  it('locks a cancellable condition in the purchase that reaches the threshold', async () => {
     const { holders: [a, b], pool, receipts } = await fixture('MultiERC1155AssuranceContract', false);
     const latest = await ethers.provider.getBlock('latest');
     const base = await (await ethers.getContractFactory('ValueThresholdCondition')).deploy(
@@ -309,10 +309,8 @@ describe('Reimbursement pools: Solidity', function () {
       base.target, b.address, gate.target, ethers.id('lock-on-donate')
     );
     await pool.setCondition(wrapped.target);
-    await pool.connect(a).buyERC1155(a.address, receipts.target, [1], [1], '0x');
-    expect(await pool.stage()).to.equal(0);
-    expect(await wrapped.successLocked()).to.equal(false);
-    await pool.connect(b).donateNormallyERC1155(b.address, receipts.target, [1], [1], '0x');
+    await expect(pool.connect(a).buyERC1155(a.address, receipts.target, [1], [1], '0x'))
+      .to.emit(pool, 'SuccessNoted');
     expect(await pool.stage()).to.equal(1);
     expect(await pool.succeededAt()).to.not.equal(0);
     expect(await wrapped.successLocked()).to.equal(true);

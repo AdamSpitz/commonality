@@ -332,4 +332,3 @@ export async function updatePledgeSpendPolicy(
   await clients.publicClient.waitForTransactionReceipt({ hash });
   return hash;
 }
-

@@ -343,6 +343,8 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
         _totalReceivedValue += requiredValue;
         if (recordContributionBasis) _recordPrimaryPurchase(buyer, requiredValue);
         else _recordNormalPurchase(buyer, requiredValue);
+        // This purchase may have satisfied a condition that reads funding progress.
+        _recordLiveSuccess();
         IERC1155(token).safeBatchTransferFrom(address(this), buyer, ids, counts, data);
         emit ERC1155Bought(buyer, token, requiredValue, ids, counts);
     }
