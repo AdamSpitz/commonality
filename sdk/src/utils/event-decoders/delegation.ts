@@ -7,7 +7,8 @@ export function decodeNoteCreatedEvent(
   rawEvent: RawEventFromCache,
 ): {
   noteId: bigint;
-  owner: `0x${string}`;
+  donor: `0x${string}`;
+  delegate: `0x${string}`;
   amount: bigint;
   token: `0x${string}`;
   tokenType: number;
@@ -23,7 +24,8 @@ export function decodeNoteCreatedEvent(
   if (!args) return null;
   return {
     noteId: args.noteId as bigint,
-    owner: args.owner as `0x${string}`,
+    donor: args.donor as `0x${string}`,
+    delegate: args.delegate as `0x${string}`,
     amount: args.amount as bigint,
     token: args.token as `0x${string}`,
     tokenType: Number(args.tokenType),
@@ -35,10 +37,8 @@ export function decodeNoteCreatedEvent(
 export function decodeNoteDelegatedEvent(
   rawEvent: RawEventFromCache,
 ): {
-  parentNoteId: bigint;
-  childNoteId: bigint;
+  noteId: bigint;
   delegate: `0x${string}`;
-  amount: bigint;
   contractAddress: `0x${string}`;
   blockNumber: bigint;
   blockTimestamp: bigint;
@@ -49,15 +49,13 @@ export function decodeNoteDelegatedEvent(
   const args = decodeRawEventArgs(rawEvent, DelegatableNotesAbi);
   if (!args) return null;
   return {
-    parentNoteId: args.parentNoteId as bigint,
-    childNoteId: args.childNoteId as bigint,
+    noteId: args.noteId as bigint,
     delegate: args.delegate as `0x${string}`,
-    amount: (args.amount as bigint) ?? 0n,
     ...decodedLogMeta(rawEvent),
   };
 }
 
-export function decodeNoteSplitSameChainEvent(
+export function decodeNoteSplitEvent(
   rawEvent: RawEventFromCache,
 ): {
   fromNoteId: bigint;
@@ -69,86 +67,13 @@ export function decodeNoteSplitSameChainEvent(
   transactionHash: `0x${string}`;
   logIndex: number;
 } | null {
-  if (rawEvent.eventName !== 'NoteSplitSameChain') return null;
+  if (rawEvent.eventName !== 'NoteSplit') return null;
   const args = decodeRawEventArgs(rawEvent, DelegatableNotesAbi);
   if (!args) return null;
   return {
     fromNoteId: args.fromNoteId as bigint,
     newNoteId: args.newNoteId as bigint,
     amount: (args.amount as bigint) ?? 0n,
-    ...decodedLogMeta(rawEvent),
-  };
-}
-
-export function decodeChainSplitEvent(
-  rawEvent: RawEventFromCache,
-): {
-  originalLeafId: bigint;
-  splitLeafId: bigint;
-  remainderLeafId: bigint;
-  splitAmount: bigint;
-  contractAddress: `0x${string}`;
-  blockNumber: bigint;
-  blockTimestamp: bigint;
-  transactionHash: `0x${string}`;
-  logIndex: number;
-} | null {
-  if (rawEvent.eventName !== 'ChainSplit') return null;
-  const args = decodeRawEventArgs(rawEvent, DelegatableNotesAbi);
-  if (!args) return null;
-  return {
-    originalLeafId: args.originalLeafId as bigint,
-    splitLeafId: args.splitLeafId as bigint,
-    remainderLeafId: args.remainderLeafId as bigint,
-    splitAmount: (args.splitAmount as bigint) ?? 0n,
-    ...decodedLogMeta(rawEvent),
-  };
-}
-
-export function decodeNoteDelegateReplacedEvent(
-  rawEvent: RawEventFromCache,
-): {
-  fromNoteId: bigint;
-  toNoteId: bigint;
-  newDelegate: `0x${string}`;
-  amount: bigint;
-  contractAddress: `0x${string}`;
-  blockNumber: bigint;
-  blockTimestamp: bigint;
-  transactionHash: `0x${string}`;
-  logIndex: number;
-} | null {
-  if (rawEvent.eventName !== 'NoteDelegateReplaced') return null;
-  const args = decodeRawEventArgs(rawEvent, DelegatableNotesAbi);
-  if (!args) return null;
-  return {
-    fromNoteId: args.fromNoteId as bigint,
-    toNoteId: args.toNoteId as bigint,
-    newDelegate: args.newDelegate as `0x${string}`,
-    amount: args.amount as bigint,
-    ...decodedLogMeta(rawEvent),
-  };
-}
-
-export function decodeNotePartiallyTakenBackEvent(
-  rawEvent: RawEventFromCache,
-): {
-  noteId: bigint;
-  sliceNoteId: bigint;
-  amount: bigint;
-  contractAddress: `0x${string}`;
-  blockNumber: bigint;
-  blockTimestamp: bigint;
-  transactionHash: `0x${string}`;
-  logIndex: number;
-} | null {
-  if (rawEvent.eventName !== 'NotePartiallyTakenBack') return null;
-  const args = decodeRawEventArgs(rawEvent, DelegatableNotesAbi);
-  if (!args) return null;
-  return {
-    noteId: args.noteId as bigint,
-    sliceNoteId: args.sliceNoteId as bigint,
-    amount: args.amount as bigint,
     ...decodedLogMeta(rawEvent),
   };
 }
@@ -178,7 +103,7 @@ export function decodeFundsReclaimedEvent(
   rawEvent: RawEventFromCache,
 ): {
   noteId: bigint;
-  owner: `0x${string}`;
+  donor: `0x${string}`;
   amount: bigint;
   token: `0x${string}`;
   tokenType: number;
@@ -194,7 +119,7 @@ export function decodeFundsReclaimedEvent(
   if (!args) return null;
   return {
     noteId: args.noteId as bigint,
-    owner: args.owner as `0x${string}`,
+    donor: args.donor as `0x${string}`,
     amount: args.amount as bigint,
     token: args.token as `0x${string}`,
     tokenType: Number(args.tokenType),

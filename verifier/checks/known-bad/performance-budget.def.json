@@ -1,5 +1,6 @@
 {
   "id": "known-bad.performance-budget",
+  "name": "Would we notice an oversized bundle?",
   "description": "Proves operations.performance-budget rejects synthetic oversized UI assets.",
   "expense": {
     "llm": "none",
@@ -50,5 +51,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

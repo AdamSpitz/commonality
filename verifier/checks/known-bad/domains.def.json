@@ -1,5 +1,6 @@
 {
   "id": "known-bad.domains",
+  "name": "Would we notice a site without checks?",
   "description": "Proves coverage.domains rejects a broken domain inventory with missing product domains and missing smoke/review/docs coverage.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -500,13 +500,11 @@ describe('MyNotesPage', () => {
       fireEvent.click(submitButton)
 
       await waitFor(() => {
-        expect(getDelegationChain).toHaveBeenCalledWith(mockMachinery, '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1')
         expect(delegateNote).toHaveBeenCalledWith(
           expect.any(Object),
           expect.objectContaining({ address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }),
           expect.objectContaining({
             noteId: 1n,
-            owners: [userAddress],
             delegateTo: delegateAddress,
             amount: 1000000000000000000n,
           })
@@ -540,7 +538,7 @@ describe('MyNotesPage', () => {
 
   describe('Revoke action flow', () => {
     const userAddress = '0x1111111111111111111111111111111111111111'
-    const delegateAddress = '0x2222222222222222222222222222222222222222'
+    const delegateAddress = '0x2222222222222222222222222222222222222222' as const
 
     beforeEach(() => {
       vi.mocked(useAccount).mockReturnValue({ address: userAddress } as any)
@@ -564,7 +562,7 @@ describe('MyNotesPage', () => {
         id: '1',
         noteId: 1n,
         amount: '1',
-        owners: [delegateAddress as `0x${string}`, userAddress as `0x${string}`],
+        delegate: delegateAddress,
         parentId: null,
       }
       vi.mocked(revokeMany).mockResolvedValue('0xrevoke')
@@ -587,7 +585,7 @@ describe('MyNotesPage', () => {
           expect.any(Object),
           expect.objectContaining({ address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }),
           expect.objectContaining({
-            notes: [{ noteId: 1n, owners: [delegateAddress, userAddress] }],
+            noteIds: [1n],
           })
         )
       })
@@ -609,7 +607,7 @@ describe('MyNotesPage', () => {
         id: '1',
         noteId: 1n,
         amount: '1',
-        owners: [delegateAddress, userAddress],
+        delegate: delegateAddress,
         parentId: null,
       }])
       vi.mocked(revokeMany).mockRejectedValue(new Error('Revocation reverted'))

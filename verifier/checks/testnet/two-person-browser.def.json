@@ -1,5 +1,6 @@
 {
   "id": "testnet.two-person-browser",
+  "name": "Do two testnet browsers share one world?",
   "description": "Two independent Chromium contexts on live Commonality: shared deployed config, cause-assist atomize from the page origin, optional lab-A signed write observed by B.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,9 @@
   ],
   "timeoutMs": 240000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

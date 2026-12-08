@@ -407,9 +407,9 @@ So a full mainnet release is eight on-chain transactions. At typical gas this is
 - A contenthash is immutable; no concept of "the IPNS service returned stale data."
 - The transaction record is an auditable deploy log.
 
-The `*.commonality.works` mainnet subdomains can either (a) keep DNSLink TXT records updated per release to the same CID, or (b) be configured as Cloudflare-proxied CNAMEs to `<name>.commonality.eth.limo` so they track the ENS contenthash automatically. Option (b) avoids per-release DNS work but requires Cloudflare's CNAME-flattening / TLS termination so the cert is for `*.commonality.works`. Decide before mainnet.
+The `*.commonality.works` mainnet subdomains use DNSLink TXT records updated per release to the same `ipfs://<cid>` as the ENS contenthash ([ADR 0029](../specs/decisions/0029-mainnet-works-dnslink.md)). They are not Cloudflare-proxied CNAMEs to `*.commonality.eth.limo`, and they do not use the testnet IPNS Worker. A zone edit can change the live `.works` site without an L1 transaction; that weaker gate is accepted for the normal hostname. ENS remains the auditable pointer.
 
-A dedicated `scripts/deploy-mainnet.sh` wrapper doesn't exist yet — write it as part of pre-mainnet prep, modeled on `deploy-testnet.sh` but calling `update-ens.sh` instead of `publish-ipns.sh`.
+A dedicated `scripts/deploy-mainnet.sh` wrapper doesn't exist yet — write it as part of pre-mainnet prep, modeled on `deploy-testnet.sh` but calling `update-ens.sh` and updating those DNSLink TXT records instead of `publish-ipns.sh`.
 
 #### Gateway cache lag
 
@@ -559,7 +559,7 @@ The old `verifier:full-launch` supervisor and the `root` apex have been retired.
 - [ ] Mainnet ENS subdomain tree exists under `commonality.eth`, each with the public resolver
 - [ ] CIDs pinned to Pinata
 - [ ] ENS contenthashes set directly to `ipfs://<cid>` (immutable; **no IPNS on mainnet**) — one tx per subdomain per release
-- [ ] `commonality.works` mainnet subdomains configured (either DNSLink TXT updated per release, or Cloudflare-proxied CNAMEs to `*.commonality.eth.limo` — decide which)
+- [ ] `commonality.works` mainnet subdomains configured as DNSLink TXT records to the release CID (decided in [ADR 0029](../specs/decisions/0029-mainnet-works-dnslink.md); not a CNAME to eth.limo)
 - [ ] `scripts/deploy-mainnet.sh` written (modeled on `deploy-testnet.sh`)
 - [ ] `ENS_OWNER_PRIVATE_KEY` for mainnet is in a hardware wallet or multi-sig, not plaintext on disk
 - [ ] All eight UIs load via both `<name>.commonality.eth.limo` and `<name>.commonality.works`, wallet connection works on each

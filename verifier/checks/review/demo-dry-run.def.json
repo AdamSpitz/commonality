@@ -1,6 +1,7 @@
 {
   "id": "review.demo-dry-run",
-  "description": "Attest that a fresh demo dry-run / whole-system narrative report exists.",
+  "name": "Is there a recent demo dry-run report?",
+  "description": "Checks that a recent, complete report exists from someone (human or LLM) walking through the whole demo. It does not run the demo itself.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -41,5 +42,9 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "whole-system",
+  "briefing": "none",
+  "concern": "product",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

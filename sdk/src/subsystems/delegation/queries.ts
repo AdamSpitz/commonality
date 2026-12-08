@@ -28,11 +28,8 @@ import {
 import {
   decodeNoteCreatedEvent,
   decodeNoteDelegatedEvent,
-  decodeChainSplitEvent,
-  decodeNoteSplitSameChainEvent,
+  decodeNoteSplitEvent,
   decodeNoteRevokedEvent,
-  decodeNotePartiallyTakenBackEvent,
-  decodeNoteDelegateReplacedEvent,
   decodeFundsReclaimedEvent,
   decodeNoteConsumedEvent,
   decodeERC1155PurchasedEvent,
@@ -58,29 +55,14 @@ export function decodeDelegationEvents(rawEvents: Awaited<ReturnType<typeof fetc
         if (d) events.push({ type: 'noteDelegated', event: d });
         break;
       }
-      case 'ChainSplit': {
-        const d = decodeChainSplitEvent(raw);
-        if (d) events.push({ type: 'chainSplit', event: d });
-        break;
-      }
-      case 'NoteSplitSameChain': {
-        const d = decodeNoteSplitSameChainEvent(raw);
-        if (d) events.push({ type: 'noteSplitSameChain', event: d });
+      case 'NoteSplit': {
+        const d = decodeNoteSplitEvent(raw);
+        if (d) events.push({ type: 'noteSplit', event: d });
         break;
       }
       case 'NoteRevoked': {
         const d = decodeNoteRevokedEvent(raw);
         if (d) events.push({ type: 'noteRevoked', event: d });
-        break;
-      }
-      case 'NotePartiallyTakenBack': {
-        const d = decodeNotePartiallyTakenBackEvent(raw);
-        if (d) events.push({ type: 'notePartiallyTakenBack', event: d });
-        break;
-      }
-      case 'NoteDelegateReplaced': {
-        const d = decodeNoteDelegateReplacedEvent(raw);
-        if (d) events.push({ type: 'noteDelegateReplaced', event: d });
         break;
       }
       case 'FundsReclaimed': {

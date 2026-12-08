@@ -15,9 +15,9 @@ That document records possibilities, not an implementation commitment or legal a
 - Delegated purchases depend on `IFundingMarket`, not the concrete assurance
   implementation. Refunds use the separate `IRefundableFundingMarket` interface.
   See [the interfaces](/hardhat/contracts/delegation/IFundingMarket.sol).
-- [AssuranceReimbursement](/hardhat/contracts/delegation/AssuranceReimbursement.sol)
-  isolates the existing pool's cumulative pro-rata interpretation. Notes retain
-  ownership, contribution basis, and per-chain withdrawal bookkeeping. This is an
+- [ReceiptMarketCalls](/hardhat/contracts/delegation/ReceiptMarketCalls.sol)
+  holds the reimbursement-market interface and the storage-free calls notes make
+  against a market. Notes retain donor, delegate, and spending rules. This is an
   assurance-specific adapter, not a universal reimbursement formula.
 - [FundingSummary](/sdk/src/utils/funding-summary.ts) is event-independent
   presentation data with optional contribution, refund, and reimbursement

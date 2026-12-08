@@ -8,6 +8,7 @@ import { MemoryFoldStore } from '../../utils/resumableFold.js';
 import { getNoteIntentAggregate } from './queries.js';
 
 const ALICE = '0x1111111111111111111111111111111111111111';
+const ZERO = '0x0000000000000000000000000000000000000000';
 const BOB = '0x2222222222222222222222222222222222222222';
 const NOTES = '0x3333333333333333333333333333333333333333';
 const RECEIPTS = '0x4444444444444444444444444444444444444444';
@@ -41,13 +42,13 @@ function encode(eventName: string, abi: readonly unknown[], args: Record<string,
 describe('getNoteIntentAggregate', () => {
   it('counts a root attestation on a refunded note whose chain comes from the purchase', async () => {
     const events = [
-      encode('NoteCreated', DelegatableNotesAbi, { noteId: 1n, owner: ALICE, amount: 100n, token: TOKEN, tokenType: 0, tokenId: 0n }, 1n, 0),
-      encode('NoteDelegated', DelegatableNotesAbi, { parentNoteId: 1n, childNoteId: 1n, delegate: BOB, amount: 100n }, 2n, 0),
+      encode('NoteCreated', DelegatableNotesAbi, { noteId: 1n, donor: ALICE, delegate: ZERO, amount: 100n, token: TOKEN, tokenType: 0, tokenId: 0n }, 1n, 0),
+      encode('NoteDelegated', DelegatableNotesAbi, { noteId: 1n, delegate: BOB }, 2n, 0),
       encode('NoteConsumed', DelegatableNotesAbi, { noteId: 1n, amountConsumed: 100n, remainingAmount: 0n, deleted: true }, 3n, 0),
-      encode('NoteCreated', DelegatableNotesAbi, { noteId: 2n, owner: BOB, amount: 1n, token: RECEIPTS, tokenType: 1, tokenId: 7n }, 3n, 1),
+      encode('NoteCreated', DelegatableNotesAbi, { noteId: 2n, donor: ALICE, delegate: BOB, amount: 1n, token: RECEIPTS, tokenType: 1, tokenId: 7n }, 3n, 1),
       encode('ERC1155Purchased', DelegatableNotesAbi, { buyer: BOB, erc1155Contract: RECEIPTS, tokenIds: [7n], counts: [1n], totalCost: 100n, inputNoteIds: [1n], outputNoteIds: [2n] }, 3n, 2),
       encode('NoteConsumed', DelegatableNotesAbi, { noteId: 2n, amountConsumed: 1n, remainingAmount: 0n, deleted: true }, 4n, 0),
-      encode('NoteCreated', DelegatableNotesAbi, { noteId: 3n, owner: BOB, amount: 100n, token: TOKEN, tokenType: 0, tokenId: 0n }, 4n, 1),
+      encode('NoteCreated', DelegatableNotesAbi, { noteId: 3n, donor: ALICE, delegate: BOB, amount: 100n, token: TOKEN, tokenType: 0, tokenId: 0n }, 4n, 1),
       encode('RefundedIntoNote', DelegatableNotesAbi, { caller: BOB, primaryMarket: MARKET, erc1155Contract: RECEIPTS, tokenId: 7n, refundValue: 100n, paymentToken: TOKEN, inputNoteId: 2n, outputNoteId: 3n }, 4n, 2),
       encode('NoteIntentAttested', NoteIntentAbi, { attester: ALICE, intendedStatementId: cidToBytes32(STATEMENT), noteId: 3n, noteContract: NOTES }, 5n, 0),
     ];

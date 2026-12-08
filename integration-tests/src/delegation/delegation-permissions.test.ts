@@ -80,8 +80,7 @@ describe('Delegation Permissions Edge Cases', () => {
       contract,
       machinery,
       {
-        noteId,
-        owners: [aliceClients.account], // Claiming Alice is the owner
+        noteId, // Claiming Alice is the owner
         delegateTo: charlieClients.account,
         amount: parseEther('0.5'),
       },
@@ -133,7 +132,6 @@ describe('Delegation Permissions Edge Cases', () => {
       machinery,
       {
         noteId,
-        owners: [aliceClients.account],
         delegateTo: bobClients.account,
         amount: parseEther('1.0'),
       }
@@ -151,7 +149,6 @@ describe('Delegation Permissions Edge Cases', () => {
       machinery,
       {
         noteId: delegatedNoteId,
-        owners: [bobClients.account, aliceClients.account],
       },
       {
         expectFailure: true,
@@ -200,7 +197,6 @@ describe('Delegation Permissions Edge Cases', () => {
       machinery,
       {
         noteId,
-        owners: [aliceClients.account],
         delegateTo: bobClients.account,
         amount: parseEther('1.0'),
       }
@@ -212,7 +208,6 @@ describe('Delegation Permissions Edge Cases', () => {
     testLog('  Alice revoking the note...');
     await revokeNoteChecked(aliceClients, contract, machinery, {
       noteId: delegatedNoteId,
-      owners: [bobClients.account, aliceClients.account],
     });
 
     // Bob tries to delegate the revoked note to Charlie
@@ -225,7 +220,6 @@ describe('Delegation Permissions Edge Cases', () => {
       machinery,
       {
         noteId: delegatedNoteId,
-        owners: [bobClients.account, aliceClients.account],
         delegateTo: charlieClients.account,
         amount: parseEther('0.5'),
       },
@@ -322,7 +316,6 @@ describe('Delegation Permissions Edge Cases', () => {
       machinery,
       {
         noteId,
-        owners: [aliceClients.account],
         delegateTo: bobClients.account,
         amount: parseEther('1.0'),
       }
@@ -334,7 +327,6 @@ describe('Delegation Permissions Edge Cases', () => {
     testLog('  Alice revoking note from Bob (should succeed)...');
     const tx = await revokeNoteChecked(aliceClients, contract, machinery, {
       noteId: delegatedNoteId,
-      owners: [bobClients.account, aliceClients.account],
     });
 
     testLog(`  ✓ Revocation succeeded: ${tx}`);

@@ -1,6 +1,7 @@
 {
   "id": "review.not-crypto-scary",
-  "description": "Standing gating LLM-judgment leaf: reads all landing pages and key copy and flags anything a crypto-skeptical normal person would find alarming \u2014 wallet/chain/token jargon, trading-terminal patterns, raw protocol data, or anything that signals 'this is the crypto stuff'; returns fail for concrete high-severity findings, uncertain for plausible ones needing triage.",
+  "name": "Would this scare off a crypto skeptic?",
+  "description": "An LLM reads the landing pages and key copy as a crypto-skeptical normal person and flags anything alarming: wallet or token jargon, trading-terminal layouts, raw protocol data. Serious problems fail; plausible ones are uncertain.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 600
@@ -32,5 +33,9 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "founder"
+  "part": "ui",
+  "briefing": "founder",
+  "concern": "product",
+  "intelligence": "clear-communication",
+  "environment": "none"
 }

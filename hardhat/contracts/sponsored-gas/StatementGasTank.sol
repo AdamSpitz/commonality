@@ -4,6 +4,7 @@ pragma solidity 0.8.33;
 import {IEntryPoint} from "@account-abstraction/contracts/interfaces/IEntryPoint.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {AccountCallDecoder} from "./AccountCallDecoder.sol";
+import {GasQuoteSettlement} from "./GasQuoteSettlement.sol";
 import {GasTankEntryPointDeposits} from "./GasTankEntryPointDeposits.sol";
 import {SponsoredAccounts} from "./SponsoredAccounts.sol";
 import {IGasTankPaymasterFace} from "./IGasTankPaymasterFace.sol";
@@ -39,11 +40,13 @@ contract StatementGasTank is Ownable {
   SponsorshipConfig public sponsorshipConfig;
   address public immutable beliefs;
   uint256 public faceDepositFloor;
+  GasQuoteSettlement.Ledger private gasQuotes;
 
   event TankFunded(address indexed funder, address indexed sponsor, uint256 amount);
   event StatementEnrolled(address indexed sponsor, bytes32 indexed statementId);
   event SponsorshipConfigUpdated(uint192 maxSponsoredWeiPerWalletPerWindow, uint32 walletWindowSeconds);
   event TankDebited(address indexed sponsor, address indexed wallet, uint256 amount);
+  event TankRefunded(address indexed sponsor, uint256 amount);
   event PaymasterFaceAdded(address indexed face, address indexed entryPoint);
   event FaceDepositFloorUpdated(uint256 floor);
   event AllowedAccountCodehashSet(bytes32 indexed codehash, bool allowed);
@@ -116,7 +119,8 @@ contract StatementGasTank is Ownable {
     emit AllowedAccountCodehashSet(codehash, allowed);
   }
 
-  function withdrawSurplus(address payable to) external onlyOwner {
+  /// @notice Pay the tank owner ETH that is not part of any funder's balance and not an unsettled fee return.
+  function withdrawQuotedGasSurplus(address payable to) external onlyOwner {
     if (to == address(0)) revert InvalidSponsor();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
     uint256 held = address(this).balance;
@@ -192,12 +196,28 @@ contract StatementGasTank is Ownable {
     _validateWalletCap(sponsor, sender, maxCost);
     _validateAccountCall(sponsor, anchor, callData);
 
+    // Hold the guess until postOp reports the charge (EntryPoint cost plus buffer). The wallet cap keeps the guess.
     tankBalance[sponsor] -= maxCost;
     totalTankBalance -= maxCost;
     _recordWalletUsage(sponsor, sender, maxCost);
     emit TankDebited(sponsor, sender, maxCost);
-    return "";
+    return GasQuoteSettlement.open(gasQuotes, sponsor, msg.sender, maxCost);
   }
+
+  /// @notice Called by a paymaster face after the sponsored action. Credits this quote only.
+  function noteSponsoredGas(bytes calldata context, uint256 chargedCost) external {
+    if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
+    (address sponsor, uint256 refund, bool settled) = GasQuoteSettlement.notePostOp(gasQuotes, msg.sender, context, chargedCost);
+    if (settled) _refundSponsor(sponsor, refund);
+  }
+
+  function _refundSponsor(address sponsor, uint256 refund) private {
+    if (refund == 0) return;
+    tankBalance[sponsor] += refund;
+    totalTankBalance += refund;
+    emit TankRefunded(sponsor, refund);
+  }
+
 
   function _setSponsorshipConfig(
     uint192 maxSponsoredWeiPerWalletPerWindow,

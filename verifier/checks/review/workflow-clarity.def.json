@@ -1,6 +1,7 @@
 {
   "id": "review.workflow-clarity",
-  "description": "Standing advisory LLM-judgment leaf: default Commonality workflow-clarity pass. Named review.workflow-clarity.<domain> checks cover the other in-scope domains. Uses coverage/domains.json as the in-scope surface enumerator.",
+  "name": "Are the main workflows clear?",
+  "description": "An LLM judges whether Commonality's main workflows are clear. Advisory. The other review.workflow-clarity.* checks each judge one specific workflow.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 600
@@ -32,5 +33,9 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "founder"
+  "part": "ui",
+  "briefing": "founder",
+  "concern": "product",
+  "intelligence": "big-picture-thinking",
+  "environment": "none"
 }

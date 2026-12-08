@@ -1,5 +1,6 @@
 {
   "id": "known-bad.report-currency",
+  "name": "Would we notice an outdated report?",
   "description": "Exercises meta.report-currency with stubbed commits and fixture model responses to prove the structured invalidation list (not the model's self-reported status) drives the verdict, malformed output errors, and the no-commit fast path returns current with no model call.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,9 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

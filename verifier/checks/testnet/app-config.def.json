@@ -1,5 +1,6 @@
 {
   "id": "testnet.app-config",
+  "name": "Is the testnet app configured correctly?",
   "description": "Guarded deployed testnet app config check: the app bundle includes expected testnet endpoints/addresses and no obvious local-dev values.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,9 @@
   ],
   "timeoutMs": 90000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "operations",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

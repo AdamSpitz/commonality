@@ -781,12 +781,11 @@ describe('BuyTokensSection', () => {
       await user.click(screen.getByRole('button', { name: 'Give with Note' }))
 
       await waitFor(() => {
-        expect(getDelegationChain).toHaveBeenCalledWith(mockMachinery, `${noteContract}:42`)
         expect(purchaseFromPrimaryMarketWithNotes).toHaveBeenCalledWith(
           expect.any(Object),
           expect.objectContaining({ address: noteContract }),
           expect.objectContaining({
-            purchaseShares: [{ noteId: 42n, chain: [USER_ADDR, '0xroot'], shares: 2n }], // sorted by position desc
+            purchaseShares: [{ noteId: 42n, shares: 2n }], // sorted by position desc
             primaryMarket: PROJECT_ADDR,
             erc1155Contract: ERC1155_ADDR,
             tokenId: 1n,

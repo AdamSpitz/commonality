@@ -402,7 +402,6 @@ describe('DepositPage', () => {
           expect.any(Object),
           expect.objectContaining({
             noteId: 7n,
-            owners: [USER_ADDR],
             delegateTo: OTHER_ADDR,
             amount: expect.any(BigInt),
             delay: 72n * 3600n,

@@ -1,5 +1,6 @@
 {
   "id": "automated.test-full-hardhat",
+  "name": "Do the contract tests pass? (full-suite run)",
   "description": "Run the Hardhat contract test suite: npm run hardhat:test:raw.",
   "expense": {
     "llm": "none",
@@ -33,5 +34,9 @@
   ],
   "timeoutMs": 630000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "contracts",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

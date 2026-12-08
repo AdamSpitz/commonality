@@ -196,53 +196,49 @@ describe("Security Regression - Access Control", function () {
       ).to.be.revertedWithCustomError(notes, "OwnableUnauthorizedAccount");
     });
 
-    it("rejects delegation by non-owner of a note", async function () {
+    it("rejects delegation by someone who is not the donor", async function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
-      // bob tries to delegate a note owned by alice — chain doesn't match
       await expect(
-        notes.connect(bob).delegate(1, [bob.address], bob.address, ethers.parseEther("1"))
-      ).to.be.revertedWithCustomError(notes, "InvalidChain");
+        notes.connect(bob).delegate(1, bob.address, ethers.parseEther("1"))
+      ).to.be.revertedWithCustomError(notes, "NotDonor");
     });
 
-    it("rejects revoke from non-chain participant", async function () {
+    it("rejects revoke from someone who is neither donor nor delegate", async function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
-      // After full delegation, note 1 now has chain [bob, alice]
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, ethers.parseEther("1"));
-      // Charlie is not in the chain. Chain [charlie, bob, alice] doesn't match note 1's hash
+      await notes.connect(alice).delegate(1, bob.address, ethers.parseEther("1"));
+      expect(await notes.controllerOf(1)).to.equal(bob.address);
       await expect(
-        notes.connect(charlie).revoke(1, [charlie.address, bob.address, alice.address])
-      ).to.be.revertedWithCustomError(notes, "InvalidChain");
+        notes.connect(charlie).revoke(1)
+      ).to.be.revertedWithCustomError(notes, "NotController");
     });
 
-    it("rejects reclaimFunds by non-root-owner", async function () {
+    it("rejects reclaimFunds by someone who is not the donor", async function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
-      // Bob is not the root owner
       await expect(
         notes.connect(bob).reclaimFunds(1)
-      ).to.be.revertedWithCustomError(notes, "NotRootNoteOrNotOwner");
+      ).to.be.revertedWithCustomError(notes, "NotDonor");
     });
 
-    it("rejects reclaimFunds on delegated note (has children)", async function () {
+    it("rejects reclaimFunds while a delegate still controls the note", async function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, ethers.parseEther("1"));
-      // Alice is root owner but note 1 was updated by delegation
+      await notes.connect(alice).delegate(1, bob.address, ethers.parseEther("1"));
       await expect(
         notes.connect(alice).reclaimFunds(1)
-      ).to.be.revertedWithCustomError(notes, "NotRootNoteOrNotOwner");
+      ).to.be.revertedWithCustomError(notes, "NoteIsDelegated");
     });
 
     it("rejects delegation to zero address", async function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
       await expect(
-        notes.connect(alice).delegate(1, [alice.address], ethers.ZeroAddress, ethers.parseEther("1"))
+        notes.connect(alice).delegate(1, ethers.ZeroAddress, ethers.parseEther("1"))
       ).to.be.revertedWithCustomError(notes, "CannotDelegateToZeroAddress");
     });
 
-    it("rejects delegation with empty chain", async function () {
+    it("rejects delegating a note to its own donor", async function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
       await expect(
-        notes.connect(alice).delegate(1, [], alice.address, ethers.parseEther("1"))
-      ).to.be.revertedWithCustomError(notes, "EmptyChain");
+        notes.connect(alice).delegate(1, alice.address, ethers.parseEther("1"))
+      ).to.be.revertedWithCustomError(notes, "CircularDelegationDetected");
     });
 
     it("rejects ETH sent with non-ERC20 token type", async function () {
@@ -295,7 +291,7 @@ describe("Security Regression - Access Control", function () {
 
       await expect(
         notes.connect(alice).purchaseFromPrimaryMarket(
-          [{ noteId: 1, chain: [alice.address], shares: 1 }],
+          [{ noteId: 1, shares: 1 }],
           await market.getAddress(),
           await eToken.getAddress(),
           1, 1
@@ -317,7 +313,7 @@ describe("Security Regression - Access Control", function () {
       // A random address is not an authorized market
       await expect(
         notes.connect(alice).purchaseFromPrimaryMarket(
-          [{ noteId: 1, chain: [alice.address], shares: 1 }],
+          [{ noteId: 1, shares: 1 }],
           alice.address, // not a market
           await eToken.getAddress(),
           1, 1
@@ -583,20 +579,17 @@ describe("Security Regression - Reentrancy Protection", function () {
 
       // Retroactive donation of 0.3, so R = 0.3 against T = 0.9: every
       // contributor's honest claim is a third of their contribution.
-      await assuranceContract.connect(bob).reimburse(bob.address, 1, ethers.parseEther("0.3"), true);
+      await assuranceContract.connect(bob).reimburse(bob.address, ethers.parseEther("0.3"), true);
     });
 
     it("never inflates the contribution basis during the mint callback", async function () {
-      const basisBefore = (await assuranceContract.positions(receiverAddress)).shares;
-      const totalBefore = await assuranceContract.totalShares(0);
+      const basisBefore = await assuranceContract.scoutShares(receiverAddress);
+      const totalBefore = await assuranceContract.totalScoutShares();
       expect(basisBefore).to.equal(PRICE_1);
 
-      // Point the callback at a view function and read what it saw. If
-      // donateNormallyERC1155 ever goes back to record-then-forgo, the callback
-      // observes PRICE_1 + PRICE_2 here and this fails.
       await maliciousReceiver.configureAttack(
         assuranceAddress,
-        assuranceContract.interface.encodeFunctionData("positions", [receiverAddress])
+        assuranceContract.interface.encodeFunctionData("scoutShares", [receiverAddress])
       );
 
       await paymentToken.connect(alice).approve(assuranceAddress, PRICE_2);
@@ -609,14 +602,13 @@ describe("Security Regression - Reentrancy Protection", function () {
         ["uint256"], await maliciousReceiver.attackReturnData()
       );
       expect(basisDuringCallback).to.equal(basisBefore);
-      expect((await assuranceContract.positions(receiverAddress)).shares).to.equal(basisBefore);
-      expect(await assuranceContract.totalShares(0)).to.equal(totalBefore);
+      expect(await assuranceContract.scoutShares(receiverAddress)).to.equal(basisBefore);
+      expect(await assuranceContract.totalScoutShares()).to.equal(totalBefore);
     });
 
     it("rejects a reentrant withdrawReimbursement from the mint callback", async function () {
       const honestClaim = await assuranceContract.reimbursableAmount(receiverAddress);
-      // Per-share fixed-point accounting rounds down by at most one base unit here.
-      expect(honestClaim).to.equal(ethers.parseEther("0.1") - 1n); // 0.3 * 0.3 / 0.9
+      expect(honestClaim).to.equal(ethers.parseEther("0.1")); // floor(0.3 * 0.3 / 0.9)
 
       const balanceBefore = await paymentToken.balanceOf(receiverAddress);
 
@@ -644,7 +636,7 @@ describe("Security Regression - Reentrancy Protection", function () {
       // The donate-normally itself still worked: receipt minted, basis restored
       // to the pre-purchase 0.3 by the trailing forgo.
       expect(await erc1155Token.balanceOf(receiverAddress, 2)).to.equal(1);
-      expect((await assuranceContract.positions(receiverAddress)).shares).to.equal(PRICE_1);
+      expect(await assuranceContract.scoutShares(receiverAddress)).to.equal(PRICE_1);
     });
 
     it("rejects a reentrant forgoReimbursement from the mint callback", async function () {
@@ -660,18 +652,18 @@ describe("Security Regression - Reentrancy Protection", function () {
 
       expect(await maliciousReceiver.attackAttempted()).to.equal(true);
       expect(await maliciousReceiver.attackSucceeded()).to.equal(false);
-      expect((await assuranceContract.positions(receiverAddress)).shares).to.equal(PRICE_1);
+      expect(await assuranceContract.scoutShares(receiverAddress)).to.equal(PRICE_1);
     });
 
     it("rejects a reentrant donateRetroactive from the mint callback", async function () {
-      const retroBefore = await assuranceContract.owed(0);
+      const retroBefore = await assuranceContract.totalReimbursed();
 
       await maliciousReceiver.approveERC20For(
         await paymentToken.getAddress(), assuranceAddress, ethers.parseEther("0.1")
       );
       await maliciousReceiver.configureAttack(
         assuranceAddress,
-        assuranceContract.interface.encodeFunctionData("reimburse", [receiverAddress, 1, ethers.parseEther("0.1"), true])
+        assuranceContract.interface.encodeFunctionData("reimburse", [receiverAddress, ethers.parseEther("0.1"), true])
       );
 
       await paymentToken.connect(alice).approve(assuranceAddress, PRICE_2);
@@ -681,7 +673,7 @@ describe("Security Regression - Reentrancy Protection", function () {
 
       expect(await maliciousReceiver.attackAttempted()).to.equal(true);
       expect(await maliciousReceiver.attackSucceeded()).to.equal(false);
-      expect(await assuranceContract.owed(0)).to.equal(retroBefore);
+      expect(await assuranceContract.totalReimbursed()).to.equal(retroBefore);
     });
   });
 });
@@ -757,34 +749,24 @@ describe("Security Regression - Gas Griefing", function () {
     });
   });
 
-  describe("DelegatableNotes - max delegation depth is bounded", function () {
-    let notes, assuranceFactory;
+  describe("DelegatableNotes - one delegate, checked by donor and controller", function () {
+    let notes;
 
     beforeEach(async function () {
       const AssuranceContractFactory = await ethers.getContractFactory("AssuranceContractFactory");
-      assuranceFactory = await AssuranceContractFactory.deploy();
-
+      const assuranceFactory = await AssuranceContractFactory.deploy();
       const DelegatableNotes = await ethers.getContractFactory("DelegatableNotes");
-      notes = await DelegatableNotes.deploy(
-        await assuranceFactory.getAddress()
-      );
+      notes = await DelegatableNotes.deploy(await assuranceFactory.getAddress());
     });
 
-    it("MAX_DELEGATION_DEPTH is set to 200", async function () {
-      expect(await notes.MAX_DELEGATION_DEPTH()).to.equal(200);
-    });
-
-    it("rejects delegation chain that exceeds MAX_DELEGATION_DEPTH", async function () {
+    it("the donor controls an undelegated note, and only the delegate controls it after", async function () {
+      const [, , , bob] = await ethers.getSigners();
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
-
-      // Build a chain of 201 addresses (exceeds 200 limit)
-      const chainLength = 201;
-      // All addresses can be the same in the array (the contract only checks length)
-      const tooLongChain = Array(chainLength).fill(alice.address);
-
-      await expect(
-        notes.connect(alice).delegate(1, tooLongChain, alice.address, ethers.parseEther("0.5"))
-      ).to.be.revertedWithCustomError(notes, "ChainTooLong");
+      expect(await notes.controllerOf(1)).to.equal(alice.address);
+      await notes.connect(alice).delegate(1, bob.address, ethers.parseEther("1"));
+      expect(await notes.controllerOf(1)).to.equal(bob.address);
+      await expect(notes.connect(alice).delegate(1, recipient.address, ethers.parseEther("1")))
+        .to.be.revertedWithCustomError(notes, "NoteIsDelegated");
     });
   });
 

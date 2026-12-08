@@ -45,7 +45,7 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
 
       await expect(
-        notes.connect(alice).delegate(1, [alice.address], bob.address, 0)
+        notes.connect(alice).delegate(1, bob.address, 0)
       ).to.be.revertedWithCustomError(notes, "InvalidDelegationAmount");
     });
 
@@ -53,7 +53,7 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
 
       await expect(
-        notes.connect(alice).delegate(1, [alice.address], bob.address, ethers.parseEther("2"))
+        notes.connect(alice).delegate(1, bob.address, ethers.parseEther("2"))
       ).to.be.revertedWithCustomError(notes, "InvalidDelegationAmount");
     });
   });
@@ -63,7 +63,7 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("1") });
 
       await expect(
-        notes.connect(alice).delegate(1, [alice.address], alice.address, ethers.parseEther("1"))
+        notes.connect(alice).delegate(1, alice.address, ethers.parseEther("1"))
       ).to.be.revertedWithCustomError(notes, "CircularDelegationDetected");
     });
   });
@@ -71,12 +71,12 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
   describe("Bug: Nonexistent note operations", function () {
     it("Should revert when delegating nonexistent note", async function () {
       await expect(
-        notes.connect(alice).delegate(999, [alice.address], bob.address, ethers.parseEther("1"))
+        notes.connect(alice).delegate(999, bob.address, ethers.parseEther("1"))
       ).to.be.revertedWithCustomError(notes, "NoteDoesNotExist");
     });
 
     it("Should revert when revoking nonexistent note", async function () {
-      await expect(notes.connect(alice).revoke(999, [alice.address])).to.be.revertedWithCustomError(notes, "NoteDoesNotExist");
+      await expect(notes.connect(alice).revoke(999)).to.be.revertedWithCustomError(notes, "NoteDoesNotExist");
     });
   });
 
@@ -112,7 +112,7 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
 
       await testToken.connect(alice).approve(await notes.getAddress(), amount);
       await notes.connect(alice).deposit(await testToken.getAddress(), 0, 0, amount);
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
 
       // Note should exist with correct amount
       const note = await notes.notes(1);
@@ -171,7 +171,7 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
     it("Should delegate ERC1155 notes", async function () {
       await testERC1155.connect(alice).setApprovalForAll(await notes.getAddress(), true);
       await notes.connect(alice).deposit(await testERC1155.getAddress(), 1, 1, 50);
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, 50);
+      await notes.connect(alice).delegate(1, bob.address, 50);
 
       const note = await notes.notes(1);
       expect(note.token).to.equal(await testERC1155.getAddress());
@@ -179,22 +179,12 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
       expect(note.amount).to.equal(50);
     });
 
-    it("Should split ERC1155 delegation chain", async function () {
+    it("Should refuse to split an ERC1155 note (receipts stay whole)", async function () {
       await testERC1155.connect(alice).setApprovalForAll(await notes.getAddress(), true);
       await notes.connect(alice).deposit(await testERC1155.getAddress(), 1, 1, 100);
 
-      const [splitId, remainderId] = await notes.connect(alice).delegate.staticCall(
-        1, [alice.address], bob.address, 30
-      );
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, 30);
-
-      const splitNote = await notes.notes(splitId);
-      const remainderNote = await notes.notes(remainderId);
-
-      expect(splitNote.amount).to.equal(30);
-      expect(remainderNote.amount).to.equal(70);
-      expect(splitNote.tokenId).to.equal(1);
-      expect(remainderNote.tokenId).to.equal(1);
+      await expect(notes.connect(alice).delegate(1, bob.address, 30))
+        .to.be.revertedWithCustomError(notes, "ReceiptsStayWhole");
     });
 
     it("Should reject depositing zero amount ERC1155", async function () {
@@ -234,8 +224,8 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("10") });
 
       // Split into three parts (3.33...repeating)
-      const [split1, ] = await notes.connect(alice).delegate.staticCall(1, [alice.address], bob.address, ethers.parseEther("3.33"));
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, ethers.parseEther("3.33"));
+      const split1 = await notes.connect(alice).delegate.staticCall(1, bob.address, ethers.parseEther("3.33"));
+      await notes.connect(alice).delegate(1, bob.address, ethers.parseEther("3.33"));
 
       const splitNote = await notes.notes(split1);
       expect(splitNote.amount).to.equal(ethers.parseEther("3.33"));
@@ -244,8 +234,9 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
     it("Should handle minimum wei amounts in splits", async function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: 3 });
 
-      const [splitId, remainderId] = await notes.connect(alice).delegate.staticCall(1, [alice.address], bob.address, 1);
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, 1);
+      const splitId = await notes.connect(alice).delegate.staticCall(1, bob.address, 1);
+      const remainderId = 1;
+      await notes.connect(alice).delegate(1, bob.address, 1);
 
       const splitNote = await notes.notes(splitId);
       const remainderNote = await notes.notes(remainderId);

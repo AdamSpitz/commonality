@@ -1,5 +1,6 @@
 {
   "id": "known-bad.local-stack-health",
+  "name": "Would we notice an unhealthy local stack?",
   "description": "Verifier-of-verifier fixture for operations.local-stack-health: proves the canary passes a healthy endpoint, fails an unreachable service by name, and fails an unhealthy wrong-status service by name.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

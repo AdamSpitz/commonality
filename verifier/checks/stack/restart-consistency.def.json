@@ -1,5 +1,6 @@
 {
   "id": "stack.restart-consistency",
+  "name": "Does data survive a restart?",
   "description": "Release-candidate smoke: explicitly opt-in, restart local services without wiping data, and verify indexed state/core endpoints survive.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,9 @@
   ],
   "timeoutMs": 930000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "whole-system",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "local"
 }

@@ -98,9 +98,9 @@ describe("DelegatableNotes - Audit Regression Tests", function () {
       const amount = ethers.parseEther("1");
 
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
 
-      await notes.connect(alice).revoke(1, [bob.address, alice.address]);
+      await notes.connect(alice).revoke(1);
 
       await expect(notes.connect(alice).reclaimFunds(1))
         .to.emit(notes, "FundsReclaimed")
@@ -111,20 +111,20 @@ describe("DelegatableNotes - Audit Regression Tests", function () {
       const amount = ethers.parseEther("1");
 
       await depositPaymentNote(alice, amount);
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
 
       await expect(
-        notes.connect(bob).delegate(1, [bob.address, alice.address], charlie.address, amount)
-      ).to.be.revertedWithCustomError(notes, "DelegationHopLimit");
+        notes.connect(bob).delegate(1, charlie.address, amount)
+      ).to.be.revertedWithCustomError(notes, "NotDonor");
     });
 
     it("control: lets a leaf holder return control to the root", async function () {
       const amount = ethers.parseEther("1");
 
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: amount });
-      await notes.connect(alice).delegate(1, [alice.address], bob.address, amount);
+      await notes.connect(alice).delegate(1, bob.address, amount);
 
-      await notes.connect(bob).revoke(1, [bob.address, alice.address]);
+      await notes.connect(bob).revoke(1);
 
       await expect(notes.connect(alice).reclaimFunds(1))
         .to.emit(notes, "FundsReclaimed")
@@ -139,7 +139,7 @@ describe("DelegatableNotes - Audit Regression Tests", function () {
       await depositPaymentNote(alice, exactPrice);
 
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
-        [{ noteId: 1, chain: [alice.address], shares: 3 }],
+        [{ noteId: 1, shares: 3 }],
         await primaryMarket.getAddress(),
         await erc1155Token.getAddress(),
         1,
@@ -154,7 +154,7 @@ describe("DelegatableNotes - Audit Regression Tests", function () {
       await depositPaymentNote(alice, underfunded);
 
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
-        [{ noteId: 1, chain: [alice.address], shares: 3 }],
+        [{ noteId: 1, shares: 3 }],
         await primaryMarket.getAddress(),
         await erc1155Token.getAddress(),
         1,
@@ -173,8 +173,8 @@ describe("DelegatableNotes - Audit Regression Tests", function () {
 
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
         [
-          { noteId: 1, chain: [alice.address], shares: 1 },
-          { noteId: 2, chain: [alice.address], shares: 1 }
+          { noteId: 1, shares: 1 },
+          { noteId: 2, shares: 1 }
         ],
         await primaryMarket.getAddress(),
         await erc1155Token.getAddress(),
@@ -196,8 +196,8 @@ describe("DelegatableNotes - Audit Regression Tests", function () {
 
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
         [
-          { noteId: 1, chain: [alice.address], shares: 2 },
-          { noteId: 2, chain: [alice.address], shares: 1 }
+          { noteId: 1, shares: 2 },
+          { noteId: 2, shares: 1 }
         ],
         await primaryMarket.getAddress(),
         await erc1155Token.getAddress(),

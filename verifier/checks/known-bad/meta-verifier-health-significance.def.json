@@ -1,5 +1,6 @@
 {
   "id": "known-bad.meta-verifier-health-significance",
+  "name": "Would we notice a serious verifier gap?",
   "description": "Proves high/medium meta LLM recommendations and significant automation candidates make meta.verifier-health non-green while low/nice-to-have-only output stays non-gating.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,9 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

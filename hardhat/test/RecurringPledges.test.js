@@ -105,9 +105,7 @@ describe("RecurringPledges", function () {
       .to.emit(recurringPledges, "StandingPledgeCreated")
       .withArgs(1, alice.address, bob.address, await token.getAddress(), amount, period, "bafy-cause", 0, 0, false)
       .and.to.emit(notes, "NoteCreated")
-      .withArgs(1, alice.address, amount, await token.getAddress(), 0, 0)
-      .and.to.emit(notes, "NoteDelegated")
-      .withArgs(1, 1, bob.address, amount)
+      .withArgs(1, alice.address, bob.address, amount, await token.getAddress(), 0, 0)
       .and.to.emit(recurringPledges, "StandingPledgeExecuted")
       .withArgs(1, 1, anyValue);
 
@@ -150,9 +148,7 @@ describe("RecurringPledges", function () {
 
     await expect(recurringPledges.connect(carol).executeDue(1))
       .to.emit(notes, "NoteCreated")
-      .withArgs(2, alice.address, amount, await token.getAddress(), 0, 0)
-      .and.to.emit(notes, "NoteDelegated")
-      .withArgs(2, 2, bob.address, amount)
+      .withArgs(2, alice.address, bob.address, amount, await token.getAddress(), 0, 0)
       .and.to.emit(recurringPledges, "StandingPledgeExecuted");
 
     expect(await token.balanceOf(await notes.getAddress())).to.equal(amount * 2n);

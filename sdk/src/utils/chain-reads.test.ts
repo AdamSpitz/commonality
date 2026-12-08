@@ -132,11 +132,12 @@ describe('readProjectETHBalance', () => {
 
 describe('readNoteOnChainInfo', () => {
   it('reads note info from contract', async () => {
-    const chainHash = '0x' + 'ab'.repeat(32) as `0x${string}`;
+    const donor = '0x1111111111111111111111111111111111111111' as `0x${string}`;
+    const delegate = '0x2222222222222222222222222222222222222222' as `0x${string}`;
     const machinery = makeMachineryWithClient({
       readContract: async ({ functionName, args }: ReadContractArgs) => {
         if (functionName === 'notes' && args && args[0] === 5n) {
-          return [chainHash, 1_000_000_000_000_000_000n, '0x5555555555555555555555555555555555555555', 0, 0n] as const;
+          return [donor, delegate, 1_000_000_000_000_000_000n, '0x5555555555555555555555555555555555555555', 0, 0n] as const;
         }
         throw new Error('unexpected');
       },
@@ -144,7 +145,8 @@ describe('readNoteOnChainInfo', () => {
 
     const result = await readNoteOnChainInfo(machinery, NOTE_CONTRACT, 5n);
     assert.deepStrictEqual(result, {
-      chainHash,
+      donor,
+      delegate,
       amount: 1_000_000_000_000_000_000n,
       token: '0x5555555555555555555555555555555555555555',
       tokenType: 0,

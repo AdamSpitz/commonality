@@ -106,8 +106,7 @@ describe('Delegation System', () => {
       delegatableNotesContract,
       machinery,
       {
-        noteId,
-        owners: [user1.account], // Current chain: just user1
+        noteId, // Current chain: just user1
         delegateTo: user2.account,
         amount: depositAmount, // Full amount
       }
@@ -161,7 +160,6 @@ describe('Delegation System', () => {
       machinery,
       {
         noteId,
-        owners: [user1.account],
         delegateTo: user2.account,
         amount: delegateAmount,
       }
@@ -210,7 +208,6 @@ describe('Delegation System', () => {
       machinery,
       {
         noteId: note1,
-        owners: [user1.account],
         delegateTo: user2.account,
         amount: depositAmount,
       }
@@ -222,7 +219,6 @@ describe('Delegation System', () => {
       machinery,
       {
         noteId: note2,
-        owners: [user2.account, user1.account],
         delegateTo: user3.account,
         amount: depositAmount,
       }
@@ -264,7 +260,6 @@ describe('Delegation System', () => {
       machinery,
       {
         noteId: note1,
-        owners: [user1.account],
         delegateTo: user2.account,
         amount: depositAmount,
       }
@@ -277,7 +272,6 @@ describe('Delegation System', () => {
       machinery,
       {
         noteId: note2,
-        owners: [user2.account, user1.account],
       }
     );
 
@@ -365,7 +359,6 @@ describe('Delegation System', () => {
       machinery,
       {
         noteId: noteId1,
-        owners: [user1.account],
         delegateTo: user2.account,
         amount: 1000000000000000000n,
       }

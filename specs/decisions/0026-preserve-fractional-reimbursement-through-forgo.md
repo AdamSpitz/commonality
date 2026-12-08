@@ -1,6 +1,6 @@
 # 0026. Preserve fractional reimbursement through forgo
 
-- **Status:** Accepted; implemented and tested in source, not deployed by this change
+- **Status:** Superseded by [0030](./0030-freeze-reimbursement-shares.md)
 - **Date:** 2026-12-02
 - **Amends:** the rounding/accounting consequences of [0025](./0025-reimbursement-pool-chain.md); its economic pool design stands
 - **Related spec:** [reimbursement pools](../tech/subsystems/lazyGiving/reimbursement-pools.md)

@@ -1,6 +1,7 @@
 {
   "id": "coverage.guarded-check-policy",
-  "description": "Verifies guarded/deep checks have an explicit mandatory-by milestone, freshness budget, opt-in env policy, and manual trigger semantics.",
+  "name": "Does every opt-in check have a deadline?",
+  "description": "Some expensive or disruptive checks only run when you opt in. Each must say which milestone requires it, how fresh its result must be, and how to opt in.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
@@ -26,5 +27,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "meta-verifier",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

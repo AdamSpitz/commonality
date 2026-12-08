@@ -1,5 +1,6 @@
 {
   "id": "known-bad.contract-invariants",
+  "name": "Would we notice a broken contract invariant?",
   "description": "Proves security.contract-invariants goes red when the conservation assertion fails, via the break fixture env on the seeded fuzz test.",
   "expense": {
     "llm": "none",
@@ -43,5 +44,9 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

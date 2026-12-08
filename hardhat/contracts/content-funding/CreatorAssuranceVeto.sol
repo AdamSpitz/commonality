@@ -75,6 +75,8 @@ contract CreatorAssuranceVeto is Ownable {
     function _vetoWindowElapsed(bytes32 channelId, address contractAddress) private view returns (bool) {
         if (!beneficiaryRegistry.isBeneficiaryControlled(channelId)) return false;
         uint256 anchor = beneficiaryRegistry.controlAnchorOnOrAfter(channelId, contractCreatedAt[contractAddress]);
+        // anchor 0 means the registry has no control anchor yet.
+        // slither-disable-next-line incorrect-equality
         if (anchor == 0) return false;
         return block.timestamp > anchor + vetoWindowDuration;
     }
@@ -90,6 +92,7 @@ contract CreatorAssuranceVeto is Ownable {
             revert ContractNotThirdParty(channelId, contractAddress);
         }
         uint256 anchor = beneficiaryRegistry.controlAnchorOnOrAfter(channelId, contractCreatedAt[contractAddress]);
+        // slither-disable-next-line incorrect-equality
         if (anchor == 0 || block.timestamp > anchor + vetoWindowDuration) revert VetoWindowExpired();
 
         address conditionAddress = factory.contractCondition(contractAddress);

@@ -19,13 +19,9 @@ export function registerRawEvents(register: (name: string) => void): void {
     "ERC1155Bought",
     "ERC1155Sold",
     "AssuranceContractWithdrawal",
-    "RetroactiveDonationReceived",
-    "ReimbursementWithdrawn",
-    "ReimbursementForgone",
     "SuccessNoted",
-    "PoolInitialized",
     "PoolScoutPurchased", "PoolNormalDonation", "PoolPurchased", "PoolForgone",
-    "PoolSettled", "PoolWithdrawal", "PoolClaimed", "PoolReleased",
+    "PoolWithdrawal", "PoolClaimed", "PoolReleased",
     "PoolFailureRecorded", "PoolReceiptRefund", "PoolRedeemed",
   ] as const;
 
@@ -47,10 +43,8 @@ export function registerRawEvents(register: (name: string) => void): void {
   // DELEGATION: DelegatableNotes + NoteIntent
   register("DelegatableNotes:NoteCreated");
   register("DelegatableNotes:NoteDelegated");
-  register("DelegatableNotes:ChainSplit");
+  register("DelegatableNotes:NoteSplit");
   register("DelegatableNotes:NoteRevoked");
-  register("DelegatableNotes:NotePartiallyTakenBack");
-  register("DelegatableNotes:NoteDelegateReplaced");
   register("DelegatableNotes:FundsReclaimed");
   register("DelegatableNotes:NoteConsumed");
   register("DelegatableNotes:ERC1155Purchased");
@@ -66,7 +60,6 @@ export function registerRawEvents(register: (name: string) => void): void {
   register("RecurringPledges:PledgeFineListSet");
   register("DelegatableNotes:StrictModeSet");
   register("DelegatableNotes:SpendFlaggerSet");
-  register("DelegatableNotes:NoteSplitSameChain");
   register("DelegatableNotes:SpendScheduled");
   register("DelegatableNotes:SpendFlagged");
   register("DelegatableNotes:SpendCancelled");

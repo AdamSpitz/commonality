@@ -1,5 +1,6 @@
 {
   "id": "automated.test-full",
+  "name": "Full test suite",
   "description": "Full automated test suite rollup: sdk, hardhat contracts, integration, and UI. Fails if any sub-suite fails. Re-run only the failing sub-check to avoid repeating the whole suite.",
   "expense": {
     "llm": "none",
@@ -49,5 +50,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "whole-system",
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

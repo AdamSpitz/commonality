@@ -95,6 +95,8 @@ contract WorkFundingCondition is IAssuranceCondition {
 
     function hasSucceeded() public view returns (bool) {
         if (cancelled) return false;
+        // acceptedAt == 0 means the proposal has not been accepted yet.
+        // slither-disable-next-line incorrect-equality
         if (isThirdParty && (
             acceptedAt == 0 || acceptedAt + VETO_WINDOW >= deadline || block.timestamp <= acceptedAt + VETO_WINDOW
         )) return false;

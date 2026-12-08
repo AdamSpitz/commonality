@@ -1,5 +1,6 @@
 {
   "id": "facet.product",
+  "name": "Does it make sense?",
   "description": "Does it make sense to users? Covers messaging, workflow clarity, usability reviews, demo readiness, and QA synthesis.",
   "trigger": {
     "type": "onInputChange",
@@ -45,5 +46,9 @@
     "estimatedSeconds": 2
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "whole-system",
+  "briefing": "none",
+  "concern": "rollup",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

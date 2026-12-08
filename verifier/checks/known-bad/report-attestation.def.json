@@ -1,5 +1,6 @@
 {
   "id": "known-bad.report-attestation",
+  "name": "Would we notice an incomplete report?",
   "description": "Proves report-attestation rejects a synthetic incomplete manual-validation report.",
   "expense": {
     "llm": "none",
@@ -114,5 +115,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

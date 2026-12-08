@@ -1,6 +1,7 @@
 {
   "id": "review.page-links",
-  "description": "Deterministic per-page health check: derive in-scope UI pages from coverage/domains.json and verify each route resolves to a real, exported component. Out-of-scope domains are not gated.",
+  "name": "Does every UI route have a real page?",
+  "description": "Each route on the sites we cover must lead to a page component that really exists. Reads the source; does not open a browser.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 45
@@ -22,5 +23,9 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

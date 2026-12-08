@@ -555,7 +555,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
 
     function _validateChannel(string calldata canonical) private pure {
         bytes memory value = bytes(canonical);
-        uint256 prefix;
+        uint256 prefix = 0;
         if (value.length > 12 && keccak256(bytes(canonical[:12])) == keccak256("twitter:uid:")) prefix = 12;
         else if (value.length > 16 && keccak256(bytes(canonical[:16])) == keccak256("youtube:channel:")) prefix = 16;
         else if (value.length > 9 && keccak256(bytes(canonical[:9])) == keccak256("substack:")) prefix = 9;

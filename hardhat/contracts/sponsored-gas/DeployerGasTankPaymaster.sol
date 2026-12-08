@@ -5,6 +5,7 @@ import {VaultPaymaster} from "./VaultPaymaster.sol";
 import {PackedUserOperation} from "@account-abstraction/contracts/interfaces/PackedUserOperation.sol";
 import {IEntryPoint} from "@account-abstraction/contracts/interfaces/IEntryPoint.sol";
 import {DeployerGasTank} from "./DeployerGasTank.sol";
+import {UserOperationLib} from "@account-abstraction/contracts/core/UserOperationLib.sol";
 import {SponsoredGasFees} from "./SponsoredGasFees.sol";
 
 /// @title DeployerGasTankPaymaster
@@ -35,10 +36,18 @@ contract DeployerGasTankPaymaster is VaultPaymaster {
     uint256 maxCost
   ) internal override returns (bytes memory context, uint256 validationData) {
     SponsoredGasFees.validate(uint128(uint256(userOp.gasFees)), uint256(userOp.gasFees) >> 128);
-    return (vault.validateDeployerUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost), 0);
+    bytes memory quote = vault.validateDeployerUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost);
+    uint256 extraGas = SponsoredGasFees.extraGasV07(
+      UserOperationLib.unpackCallGasLimit(userOp), UserOperationLib.unpackPostOpGasLimit(userOp)
+    );
+    return (abi.encode(quote, extraGas), 0);
   }
 
-  function _postOp(PostOpMode, bytes calldata, uint256, uint256) internal override {}
+  /// @dev Charges the reported cost plus a ceiling on what the EntryPoint adds after this call.
+  function _postOp(PostOpMode, bytes calldata context, uint256 cost, uint256 fee) internal override {
+    (bytes memory quote, uint256 extraGas) = abi.decode(context, (bytes, uint256));
+    vault.noteSponsoredGas(quote, cost + extraGas * fee);
+  }
 
   function _decodeProject(bytes calldata paymasterAndData) private pure returns (address project) {
     if (paymasterAndData.length != PAYMASTER_HEADER_LENGTH + ADDRESS_BYTES) {

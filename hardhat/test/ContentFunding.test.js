@@ -881,7 +881,7 @@ describe("ContentFunding", function () {
       await notes.connect(alice).deposit(await paymentToken.getAddress(), 0, 0, paymentAmount);
 
       await expect(notes.connect(alice).purchaseFromPrimaryMarket(
-        [{ noteId: 1, chain: [alice.address], shares: 2 }],
+        [{ noteId: 1, shares: 2 }],
         contractAddress,
         erc1155Address,
         contentIds[0],

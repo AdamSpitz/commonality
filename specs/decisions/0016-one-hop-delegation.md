@@ -1,6 +1,6 @@
 # 0016. A delegated note has one delegate, and replacing that delegate mints a new note
 
-- **Status:** Accepted
+- **Status:** Amended by [0031](./0031-notes-store-donor-and-delegate.md). One delegate remains; replacement no longer mints a new id, and chain hashes are gone.
 - **Date:** 2026-09-26
 - **Related specs:** [`specs/tech/subsystems/delegation/one-hop.md`](../tech/subsystems/delegation/one-hop.md)
 

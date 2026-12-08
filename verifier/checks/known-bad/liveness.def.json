@@ -1,5 +1,6 @@
 {
   "id": "known-bad.liveness",
+  "name": "Would we notice a check that never ran?",
   "description": "Proves meta.liveness rejects silent and overdue verifier checks in synthetic fixture workspaces.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

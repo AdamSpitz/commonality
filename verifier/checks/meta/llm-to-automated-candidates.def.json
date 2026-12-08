@@ -1,6 +1,7 @@
 {
   "id": "meta.llm-to-automated-candidates",
-  "description": "Manual/periodic LLM review of which LLM-judgment and manual-attestation checks could be promoted to conventional deterministic tests; returns uncertain for significant promotion candidates needing triage.",
+  "name": "Which LLM checks could be ordinary tests?",
+  "description": "An LLM looks for checks that need an LLM or a human today but could become ordinary automated tests. Significant candidates make it uncertain.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 600
@@ -32,5 +33,9 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "founder"
+  "part": "verifier",
+  "briefing": "founder",
+  "concern": "meta-verifier",
+  "intelligence": "clear-communication",
+  "environment": "none"
 }

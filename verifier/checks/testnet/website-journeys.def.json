@@ -1,5 +1,6 @@
 {
   "id": "testnet.website-journeys",
+  "name": "Do user journeys work on testnet?",
   "description": "Guarded deployed website browser smoke journeys against configured *.testnet.commonality.works app URLs.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,9 @@
   ],
   "timeoutMs": 180000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

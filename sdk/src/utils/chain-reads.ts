@@ -52,7 +52,8 @@ export interface ProjectFundingSnapshot {
 }
 
 export interface NoteOnChainInfo {
-  chainHash: `0x${string}`;
+  donor: Address;
+  delegate: Address;
   amount: bigint;
   token: Address;
   tokenType: number;
@@ -192,8 +193,7 @@ export async function readProjectPaymentTokenInfo(
 }
 
 /**
- * Current DelegatableNotes slot (chainHash, amount, token). For delegation
- * chain and spent status, use foldNote on the event history.
+ * Current DelegatableNotes slot (donor, delegate, amount, token).
  */
 export async function readNoteOnChainInfo(
   machinery: SDKMachinery,
@@ -208,13 +208,14 @@ export async function readNoteOnChainInfo(
       abi: DelegatableNotesAbi,
       functionName: 'notes',
       args: [noteId],
-    });
+    }) as readonly [Address, Address, bigint, Address, number, bigint];
     return {
-      chainHash: result[0],
-      amount: result[1],
-      token: result[2],
-      tokenType: result[3],
-      tokenId: result[4],
+      donor: result[0],
+      delegate: result[1],
+      amount: result[2],
+      token: result[3],
+      tokenType: Number(result[4]),
+      tokenId: result[5],
     };
   } catch {
     return null;

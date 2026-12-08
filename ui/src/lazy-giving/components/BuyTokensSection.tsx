@@ -3,7 +3,7 @@ import type { AlertColor } from '@mui/material'
 import type { Note } from '@commonality/sdk/delegation'
 import type { Project, ProjectToken, AssuranceContract } from '@commonality/sdk/lazy-giving'
 import { AssuranceContractAbi, DelegatableNotesAbi } from '@commonality/sdk/abis'
-import { getNotesByOwner, getDelegationChain, purchaseFromPrimaryMarketWithNotes } from '@commonality/sdk/delegation'
+import { getNotesByOwner, purchaseFromPrimaryMarketWithNotes } from '@commonality/sdk/delegation'
 import { buyProjectTokens, donateNormally } from '@commonality/sdk/lazy-giving'
 import { ETH_CURRENCY, getWriteClientCapabilities } from '@commonality/sdk/utils'
 import { useState, useEffect, useCallback, useMemo } from 'react'
@@ -325,14 +325,8 @@ export function BuyTokensSection({ project, tokens, address, onProjectRefresh, t
       setBuySuccess(null)
       setBuyTxUrl(null)
 
-      // Get delegation chain for the note (leaf-first, root-last for the contract)
-      const chain = await getDelegationChain(machinery, noteScopedKey(selectedNote))
-      const owners = chain
-        .sort((a, b) => b.position - a.position)
-        .map(link => link.address as `0x${string}`)
-
       const txHash = await purchaseFromPrimaryMarketWithNotes(clients, contract, {
-        purchaseShares: [{ noteId: BigInt(selectedNote.id), chain: owners, shares: tokenCounts[0] }],
+        purchaseShares: [{ noteId: BigInt(selectedNote.id), shares: tokenCounts[0] }],
         primaryMarket: project.id as `0x${string}`,
         erc1155Contract: project.erc1155Address as `0x${string}`,
         tokenId: tokenIds[0],

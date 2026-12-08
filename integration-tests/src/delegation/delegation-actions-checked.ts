@@ -183,7 +183,6 @@ export async function delegateNoteChecked(
   machinery: ActionTestingMachinery,
   params: {
     noteId: bigint;
-    owners: Address[];
     delegateTo: Address;
     amount: bigint;
   },
@@ -257,7 +256,6 @@ export async function revokeNoteChecked(
   machinery: ActionTestingMachinery,
   params: {
     noteId: bigint;
-    owners: Address[];
   },
   options?: ActionRunOptions
 ): Promise<Hash> {
@@ -353,7 +351,6 @@ export async function spendDelegatedNoteChecked(
       const hash = await purchaseFromPrimaryMarketWithNotes(clients, delegatableNotesContract, {
         purchaseShares: params.noteIds.map((noteId, index) => ({
           noteId,
-          chain: params.chains[index],
           shares: index === 0 ? params.counts[0] : 0n,
         })).filter(share => share.shares > 0n),
         primaryMarket: params.primaryMarket,

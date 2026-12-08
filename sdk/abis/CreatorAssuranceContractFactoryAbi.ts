@@ -273,6 +273,22 @@ export const CreatorAssuranceContractFactoryAbi = [
     "type": "error"
   },
   {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "deadline",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "earliestSuccess",
+        "type": "uint256"
+      }
+    ],
+    "name": "ThirdPartyDeadlineTooShort",
+    "type": "error"
+  },
+  {
     "inputs": [],
     "name": "ThresholdMustExceedInitialPurchase",
     "type": "error"

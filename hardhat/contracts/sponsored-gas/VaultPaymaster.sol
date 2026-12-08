@@ -32,6 +32,7 @@ abstract contract VaultPaymaster is IPaymaster, PaymasterV06Stake {
   function _validatePaymasterUserOp(PackedUserOperation calldata op, bytes32 hash, uint256 maxCost)
     internal virtual returns (bytes memory, uint256);
 
+  /// @dev `cost` excludes gas the EntryPoint adds after postOp; faces add a ceiling for it.
   function _postOp(PostOpMode, bytes calldata, uint256, uint256) internal virtual {}
 
   function deposit() external payable { entryPoint.depositTo{value: msg.value}(address(this)); }

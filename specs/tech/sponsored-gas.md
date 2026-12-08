@@ -108,7 +108,7 @@ Sponsor only **embedded-wallet (card) contributors**; native crypto users alread
 
 **Statement signatures are a separate tank.** `StatementGasTank` pays gas only for `Beliefs.setBelief` / `setBeliefsInBatch` where every stance is `believes` and every statement id is enrolled to the same sponsor as the anchor statement id carried in `paymasterData`. The SDK attaches the ERC-7677 URL only on that eligible path (`believeStatement` / `setBeliefsBatch`); disbelief, no-opinion, mixed batches, unenrolled statements, and roster publication stay unsponsored. Anyone may fund a sponsor's tank. The sponsor enrolls statement ids with `enroll` or `enrollMany(bytes32[])` (chunk large sets so one transaction stays under the block gas limit). Commonality does not fund these tanks either. Disbelief and no-opinion are not sponsored, so a tank cannot be drained by signing against the statement. The per-wallet wei cap is the spam backstop, because a signature does not move USDC. Contribution tanks and statement tanks do not share a balance.
 
-Statement tanks conservatively charge each operation's **full EntryPoint maximum cost during validation**, even if execution fails. This reserves the sponsor balance and wallet quota before another operation in the same bundle validates. EntryPoint v0.7 computes final post-operation gas and unused-gas penalties after the paymaster callback, so its callback's `actualGasCost` cannot safely reconcile the complete bill. Any unused prefund refunded by EntryPoint remains **unallocated surplus**, not spendable sponsor credit; exact-cost reconciliation is a follow-up in [TODO.md](/TODO.md). A sponsor may release a statement. Anyone may attach an unattached statement. Someone else may replace a sponsor only when that sponsor's tank is empty. Sponsorship accepts only wallet code hashes the tank owner has allowed. Per-wallet caps do not prevent repeated support signatures or Sybil wallets from consuming a tank.
+Statement tanks and deployer tanks charge each operation's **quoted EntryPoint maximum during validation**, even if execution fails or the real fee is lower. That guess reserves the sponsor balance and wallet quota before another operation in the same bundle validates. The wallet cap remains based on the maximum. `postOp` returns the unused amount to the original sponsor, after holding back a small buffer for gas the EntryPoint charges after `postOp`. See [Refund settlement](#refund-settlement). A sponsor may release a statement. Anyone may attach an unattached statement. Someone else may replace a sponsor only when that sponsor's tank is empty. Sponsorship accepts only wallet code hashes the tank owner has allowed. Per-wallet caps do not prevent repeated support signatures or Sybil wallets from consuming a tank.
 
 **Which projects — per-creator gas tanks.** A creator has a persistent ETH tank usable across
 **all** their projects. A project is *enrolled* to a creator's tank; sponsorship for a `buyERC1155`
@@ -239,7 +239,7 @@ Implemented and tested:
 - configurable per-wallet sponsored-wei cap/window;
 - validation against enrolled project + tank balance + wallet cap;
 - configurable minimum contribution floor for sponsored `buyERC1155` calls;
-- `postOp` debiting by actual gas cost;
+- refund settlement using the final EntryPoint charge;
 - SimpleAccount, Coinbase Smart Wallet / Base Account (`executeBatch((address,uint256,bytes)[])`), and Kernel calldata decoding for `execute` and `executeBatch`;
 - sponsorship allowlist for `buyERC1155`, `refundERC1155`, settlement-token `approve(project, amount)`,
   and ERC-1155 `setApprovalForAll(project, true)`;
@@ -310,7 +310,7 @@ Not done yet / not production-ready:
     expected `execute(address,uint256,bytes,uint8)` and `executeBatch((address,uint256,bytes)[])`
     formats, while retaining SimpleAccount support for local/reference tests. The remaining spike
     obligation is to compare this against a real Privy+Pimlico UserOp trace before production use.
-- `postOp`: debit the creator's tank by actual gas used.
+- Settle the quote from the final EntryPoint charge.
 - **Open-with-caps for v1.** Optional future lever: per-tank "gated" mode requiring a Commonality
   session co-signature in `paymasterAndData` (a light anti-abuse gate, no custody). Deferred.
 
@@ -334,6 +334,15 @@ comes only from withdrawn proceeds, earmarked donations, or a dedicated gas-fund
 that's the regulated offramp direction from [bridges.md](/specs/tech/bridges.md) (KYC-gated,
 licensed) and `GasTankFunder` is not a template for it. Same words ("do something with the USDC"),
 very different problem.
+
+## Refund settlement
+
+Decided in [ADR 0032](/specs/decisions/0032-sponsored-gas-postop-buffer.md). Don't add an off-chain settlement service.
+
+- Validation reserves the quoted maximum from the sponsor's balance and opens a quote.
+- `postOp` charges the cost the EntryPoint reports plus a ceiling on what the EntryPoint adds afterwards. That ceiling is `POST_OP_GAS` in `SponsoredGasFees.sol`, plus 10% of the call and postOp gas limits on v0.7. `postOp` refunds `quoted − charge` (at least zero) to the sponsor who funded the quote. Deposit changes are never used.
+- Invariant: each sponsor pays at least the final EntryPoint charge, so the tank's ETH always covers `totalTankBalance`. `hardhat/test/GasTankSettlementInvariant.test.js` checks this against the real v0.7 EntryPoint.
+- `withdrawQuotedGasSurplus` refuses while any quote is open, and only takes ETH beyond `totalTankBalance`.
 
 ## Open / deferred
 

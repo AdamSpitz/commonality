@@ -1,6 +1,7 @@
 {
   "id": "meta.llm-check-review",
-  "description": "Manual/periodic adversarial LLM review of the verifier check system; produces a report artifact and returns uncertain for significant coverage gaps needing triage.",
+  "name": "What are our checks missing?",
+  "description": "An LLM reviews the whole set of checks looking for important things nothing verifies. Writes a report; significant gaps make it uncertain.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 600
@@ -32,5 +33,9 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "founder"
+  "part": "verifier",
+  "briefing": "founder",
+  "concern": "meta-verifier",
+  "intelligence": "big-picture-thinking",
+  "environment": "none"
 }

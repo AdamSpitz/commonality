@@ -138,7 +138,7 @@ describe('End-to-End Workflow Integration Tests', () => {
         userClients,
         delegatableNotesContract,
         {
-          purchaseShares: [{ noteId: depositResult.noteId, chain: [userClients.account], shares: 1n }],
+          purchaseShares: [{ noteId: depositResult.noteId, shares: 1n }],
           primaryMarket: projectResult.projectDetails.assuranceContractAddress,
           erc1155Contract: projectResult.projectDetails.tokenAddress,
           tokenId: 1n,
@@ -208,8 +208,7 @@ describe('End-to-End Workflow Integration Tests', () => {
       const delegateAmount = depositAmount / 2n; // Delegate 0.0015 ETH
       testLog(`  Root user delegating ${delegateAmount} ETH to delegate...`);
       const delegateResult = await delegateNoteChecked(rootUserClients, delegatableNotesContract, machinery, {
-        noteId: depositResult.noteId,
-        owners: [rootUserClients.account], // Current chain: root user owns note
+        noteId: depositResult.noteId, // Current chain: root user owns note
         delegateTo: delegateUserClients.account,
         amount: delegateAmount,
       });
@@ -270,7 +269,6 @@ describe('End-to-End Workflow Integration Tests', () => {
         {
           purchaseShares: [{
             noteId: delegateResult.delegatedNoteId,
-            chain: [delegateUserClients.account, rootUserClients.account],
             shares: 1n,
           }],
           primaryMarket: projectResult.projectDetails.assuranceContractAddress,

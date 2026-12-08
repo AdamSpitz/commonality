@@ -1,6 +1,7 @@
 {
   "id": "review.page-copy-sense",
-  "description": "Manual/cost-guarded LLM pass over a sample of the source-derived UI page inventory: does each page's copy make sense to a first-time user?",
+  "name": "Does the wording on pages make sense?",
+  "description": "An LLM reads a sample of UI pages and judges whether the wording makes sense to a first-time user. Only a sample, not every page.",
   "expense": {
     "llm": "cheap",
     "estimatedSeconds": 600
@@ -29,5 +30,9 @@
   ],
   "timeoutMs": 900000,
   "subsystem": "cross-cutting",
-  "briefing": "narrow"
+  "part": "ui",
+  "briefing": "narrow",
+  "concern": "product",
+  "intelligence": "clear-communication",
+  "environment": "none"
 }

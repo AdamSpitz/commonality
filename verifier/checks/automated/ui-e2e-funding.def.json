@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-e2e-funding",
+  "name": "Do funding pages work in a browser?",
   "description": "Run UI Playwright LazyGiving/content-funding/delegation specs.",
   "expense": {
     "llm": "none",
@@ -38,5 +39,9 @@
   ],
   "timeoutMs": 330000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

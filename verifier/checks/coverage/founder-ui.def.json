@@ -1,6 +1,7 @@
 {
   "id": "coverage.founder-ui",
-  "description": "Every ## and ### heading in the founder-authored Commonality UI brief has a sidecar entry that either names existing conventional tests or is explicitly untested-on-purpose. Does not rewrite the brief and does not judge whether the writeup covers the live UI.",
+  "name": "Does every founder-brief section have tests?",
+  "description": "Each heading in the founder's description of the UI must either name existing tests or be marked untested on purpose. Fails if a heading has neither. Does not judge whether the tests are good.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 2
@@ -31,5 +32,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "coverage",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

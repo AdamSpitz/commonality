@@ -106,7 +106,6 @@ test.describe('Delegation Flow', () => {
       delegatableNotesContract,
       {
         noteId,
-        owners: [account0Clients.account], // ACCOUNT_0 is the only owner (root = leaf)
         delegateTo: account1Clients.account,
         amount: depositAmount, // full delegation
       }
@@ -163,8 +162,7 @@ test.describe('Delegation Flow', () => {
       delegatableNotesContract,
       {
         purchaseShares: [{
-          noteId: delegatedNoteId,
-          chain: [account1Clients.account, account0Clients.account], // leaf first, root last
+          noteId: delegatedNoteId, // leaf first, root last
           shares: 1n,
         }],
         primaryMarket: projectDetails.assuranceContractAddress,

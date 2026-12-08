@@ -1,5 +1,6 @@
 {
   "id": "stack.fresh-seeded",
+  "name": "Does a wiped stack boot and seed?",
   "description": "Release-candidate smoke: explicitly opt-in, wipe local dev data, restart services, seed a tiny dataset, verify core local endpoints, and assert tiny-seed Commonality roster/bookmark refs exist on chain.",
   "expense": {
     "llm": "none",
@@ -41,5 +42,9 @@
   ],
   "timeoutMs": 1230000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "whole-system",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "local"
 }

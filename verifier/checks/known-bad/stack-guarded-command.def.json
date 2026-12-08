@@ -1,5 +1,6 @@
 {
   "id": "known-bad.stack-guarded-command",
+  "name": "Would we notice a false stack success?",
   "description": "Proves guarded stack commands reject unhealthy structured health evidence even when the wrapped command exits zero.",
   "expense": {
     "llm": "none",
@@ -54,5 +55,9 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

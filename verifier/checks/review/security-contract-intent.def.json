@@ -1,5 +1,6 @@
 {
   "id": "review.security.contract-intent",
+  "name": "Contract bugs? (LLM audit, code only)",
   "description": "Code-only LLM audit. Looks for bugs, especially really bad ones, without reading the specs, so a bad spec cannot launder bad code. A high or medium finding fails the check. A low finding stays uncertain.",
   "expense": {
     "llm": "expensive",
@@ -31,5 +32,9 @@
     "preferredArtifact": "report.md"
   },
   "subsystem": "cross-cutting",
-  "briefing": "founder"
+  "part": "contracts",
+  "briefing": "founder",
+  "concern": "security",
+  "intelligence": "big-picture-thinking",
+  "environment": "none"
 }

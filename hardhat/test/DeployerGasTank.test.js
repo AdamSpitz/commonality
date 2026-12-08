@@ -166,7 +166,8 @@ describe("DeployerGasTank", function () {
 
     const result = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, ethers.parseEther("0.001"));
     expect(result.validationData).to.equal(0);
-    expect(result.context).to.equal("0x");
+    const [quote] = ethers.AbiCoder.defaultAbiCoder().decode(["bytes", "uint256"], result.context);
+    expect(quote).to.equal(ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [1]));
   });
 
   it("rejects sponsored calls that target an unenrolled project", async function () {
@@ -340,15 +341,68 @@ describe("DeployerGasTank", function () {
     const op = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
     const maxCost = ethers.parseEther("0.001");
 
+    const { context } = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, maxCost);
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, maxCost))
       .to.emit(gasTank, "TankDebited")
       .withArgs(creator.address, sponsoredAccount, maxCost);
     expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.019"));
 
-    await entryPoint.postOp(paymaster, 0, "0x", ethers.parseEther("0.0015"));
+    await entryPoint.postOp(paymaster, 0, context, ethers.parseEther("0.0015"));
     expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.019"));
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, maxCost))
       .to.be.revertedWithCustomError(gasTank, "WalletCapExceeded");
+  });
+
+  it("returns the unused quote from the EntryPoint cost, not from a later deposit", async function () {
+    await fundAndEnroll();
+    const op = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(await paymaster.getAddress(), project.address));
+    const maxCost = ethers.parseEther("0.001");
+    const face = await paymaster.getAddress();
+    const refund = ethers.parseEther("0.0004");
+    const context = (await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, maxCost)).context;
+    await entryPoint.validatePaymasterUserOp(paymaster, op, maxCost);
+    await gasTank.replenishFaceDeposits();
+
+    await entryPoint.depositTo(face, { value: ethers.parseEther("1") });
+    await expect(entryPoint.postOp(paymaster, 0, context, maxCost - refund))
+      .to.emit(gasTank, "TankRefunded")
+      .withArgs(creator.address, refund);
+    expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.02") - maxCost + refund);
+    await gasTank.withdrawQuotedGasSurplus(deployer.address);
+    expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.02") - maxCost + refund);
+  });
+
+  it("credits each funder their own unused quote across bundles", async function () {
+    const otherProject = attacker.address;
+    await gasTank.connect(creator).enroll(project.address);
+    await gasTank.connect(wallet).enroll(otherProject);
+    await gasTank.fundTank(creator.address, { value: ethers.parseEther("0.02") });
+    await gasTank.fundTank(wallet.address, { value: ethers.parseEther("0.03") });
+    const face = await paymaster.getAddress();
+    const secondBuy = accountInterface.encodeFunctionData("execute", [otherProject, 0, marketInterface.encodeFunctionData("buyERC1155", [wallet.address, attacker.address, [1], [2], "0x"])]);
+    const firstOp = userOp(sponsoredAccount, buyExecuteCall(), paymasterData(face, project.address));
+    const secondOp = userOp(sponsoredAccount, secondBuy, paymasterData(face, otherProject));
+    const firstQuote = ethers.parseEther("0.001");
+    const secondQuote = ethers.parseEther("0.002");
+    const firstRefund = ethers.parseEther("0.0003");
+    const secondRefund = ethers.parseEther("0.0005");
+
+    const first = (await entryPoint.validatePaymasterUserOp.staticCall(paymaster, firstOp, firstQuote)).context;
+    await entryPoint.validatePaymasterUserOp(paymaster, firstOp, firstQuote);
+    await entryPoint.depositTo(face, { value: ethers.parseEther("0.5") });
+    await expect(entryPoint.postOp(paymaster, 0, first, firstQuote - firstRefund))
+      .to.emit(gasTank, "TankRefunded")
+      .withArgs(creator.address, firstRefund);
+
+    const second = (await entryPoint.validatePaymasterUserOp.staticCall(paymaster, secondOp, secondQuote)).context;
+    await entryPoint.validatePaymasterUserOp(paymaster, secondOp, secondQuote);
+    await entryPoint.depositTo(face, { value: ethers.parseEther("0.25") });
+    await expect(entryPoint.postOp(paymaster, 0, second, secondQuote - secondRefund))
+      .to.emit(gasTank, "TankRefunded")
+      .withArgs(wallet.address, secondRefund);
+
+    expect(await gasTank.tankBalance(creator.address)).to.equal(ethers.parseEther("0.02") - firstQuote + firstRefund);
+    expect(await gasTank.tankBalance(wallet.address)).to.equal(ethers.parseEther("0.03") - secondQuote + secondRefund);
   });
 
   it("splits the deposit floor across v0.6 and v0.7 faces on fund, without moving ETH in validation", async function () {

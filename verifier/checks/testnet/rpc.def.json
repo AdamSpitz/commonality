@@ -1,5 +1,6 @@
 {
   "id": "testnet.rpc",
+  "name": "Is the testnet RPC working?",
   "description": "Guarded deployed testnet RPC check: verifies expected chain id and a usable block number.",
   "expense": {
     "llm": "none",
@@ -31,5 +32,9 @@
   ],
   "timeoutMs": 60000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "infrastructure",
+  "briefing": "none",
+  "concern": "operations",
+  "intelligence": "no-judgment",
+  "environment": "testnet"
 }

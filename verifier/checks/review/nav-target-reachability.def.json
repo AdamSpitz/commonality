@@ -1,6 +1,7 @@
 {
   "id": "review.nav-target-reachability",
-  "description": "Deterministic lint: every static internal nav target in in-scope UI source (coverage/domains.json) matches a declared route. Out-of-scope domain files are not gated.",
+  "name": "Do the nav links lead to real pages?",
+  "description": "Each fixed internal link in the UI must match a route that exists. Reads the source for the sites we cover; does not open a browser.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -19,5 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

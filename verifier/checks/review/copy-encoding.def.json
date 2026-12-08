@@ -1,6 +1,7 @@
 {
   "id": "review.copy-encoding",
-  "description": "Deterministic lint: no mojibake / encoding glitches in production UI source backing the source-derived page inventory. Scans page wrappers and their shared components for UTF-8-as-Latin-1 signatures and replacement characters. No model calls; always pass or fail.",
+  "name": "Is any UI text garbled?",
+  "description": "Searches the UI source for garbled characters, such as text saved in the wrong encoding. No LLM.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -19,5 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "product",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

@@ -68,6 +68,8 @@ function makeNote(overrides: Record<string, any> = {}) {
     token: ETH_ADDRESS,
     tokenType: 0,
     tokenId: '0',
+    donor: USER_ADDR,
+    delegate: '0x0000000000000000000000000000000000000000',
     owner: USER_ADDR,
     rootOwner: USER_ADDR,
     active: true,
@@ -617,7 +619,6 @@ describe('NoteDetailPage', () => {
           expect.anything(),
           {
             noteId: 42n,
-            chain: [USER_ADDR],
             primaryMarket: PROJECT_ADDR,
           }
         )

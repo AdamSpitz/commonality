@@ -1,5 +1,6 @@
 {
   "id": "known-bad.dependency-audit",
+  "name": "Would we notice a vulnerable dependency?",
   "description": "Verifier-of-verifier fixture proving automated.dependency-audit fails high/critical direct or production vulnerabilities, ignores dev-only highs, and honors explicit allowlist entries.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

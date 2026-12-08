@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-vitest-conceptspace",
+  "name": "Do the statement UI tests pass?",
   "description": "Run UI Vitest ConceptSpace tests.",
   "expense": {
     "llm": "none",
@@ -36,5 +37,9 @@
   ],
   "timeoutMs": 210000,
   "subsystem": "statements",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

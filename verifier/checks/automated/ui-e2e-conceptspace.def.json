@@ -1,5 +1,6 @@
 {
   "id": "automated.ui-e2e-conceptspace",
+  "name": "Do statement pages work in a browser?",
   "description": "Run UI Playwright ConceptSpace/Subjectiv specs.",
   "expense": {
     "llm": "none",
@@ -40,5 +41,9 @@
   ],
   "timeoutMs": 330000,
   "subsystem": "statements",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "functionality",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

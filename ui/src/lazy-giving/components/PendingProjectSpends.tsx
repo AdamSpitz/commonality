@@ -65,7 +65,7 @@ export function PendingProjectSpends({ primaryMarket, currency }: { primaryMarke
           functionName: 'notes',
           args: [noteId],
         })
-        next.push({ noteId: key, amount: note[1], deadline })
+        next.push({ noteId: key, amount: note[2], deadline })
       }
       if (!cancelled) setLines(next)
     })().catch(() => {

@@ -231,7 +231,8 @@ describe("StatementGasTank", function () {
     await gasTank.connect(deployer).setSponsorshipConfig(ethers.parseEther("0.002"), 3600);
     const op = await signedOp(kernelV3Single(beliefs.address, 0, setBeliefCall(STATEMENT_A)));
     const { context } = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, ethers.parseEther("0.0015"));
-    expect(context).to.equal("0x");
+    const [quote] = ethers.AbiCoder.defaultAbiCoder().decode(["bytes", "uint256"], context);
+    expect(quote).to.equal(ethers.AbiCoder.defaultAbiCoder().encode(["uint256"], [1]));
 
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.0015")))
       .to.emit(gasTank, "TankDebited")

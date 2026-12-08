@@ -58,14 +58,13 @@ describe("DelegatableNotes partial takeback", function () {
     await erc1155Token.connect(seller).setReceiptTransferBridge(await assuranceContract.getAddress(), true);
   });
 
-  const chain = () => [bob.address, alice.address];
   const beneficiaryId = ethers.id("beneficiary");
 
   async function delegatedPayment(amount, delay = 3600) {
     await paymentToken.connect(alice).approve(await notes.getAddress(), amount);
     const noteId = await notes.connect(alice).deposit.staticCall(await paymentToken.getAddress(), 0, 0, amount);
     await notes.connect(alice).deposit(await paymentToken.getAddress(), 0, 0, amount);
-    await notes.connect(alice).delegateWithDelay(noteId, [alice.address], bob.address, amount, delay);
+    await notes.connect(alice).delegateWithDelay(noteId, bob.address, amount, delay);
     return noteId;
   }
 
@@ -73,32 +72,31 @@ describe("DelegatableNotes partial takeback", function () {
     const amount = ethers.parseEther("1");
     const slice = ethers.parseEther("0.4");
     const noteId = await delegatedPayment(amount);
-    await notes.connect(alice).setUnsuspiciousDelay(noteId, chain(), 1200);
-    await notes.connect(alice).setStrictMode(noteId, chain(), true);
-    await notes.connect(alice).setSpendFlagger(noteId, chain(), carol.address, true);
-    await notes.connect(alice).setFineListed(noteId, chain(), beneficiaryId, true);
-    const parentHash = (await notes.notes(noteId)).chainHash;
+    await notes.connect(alice).setUnsuspiciousDelay(noteId, 1200);
+    await notes.connect(alice).setStrictMode(noteId, true);
+    await notes.connect(alice).setSpendFlagger(noteId, carol.address, true);
+    await notes.connect(alice).setFineListed(noteId, beneficiaryId, true);
 
-    const tx = notes.connect(alice).partialTakeback(noteId, chain(), slice);
+    const tx = notes.connect(alice).partialTakeback(noteId, slice);
     const sliceId = noteId + 1n;
     await expect(tx).to.emit(notes, "NoteCreated").withArgs(
       sliceId,
       alice.address,
+      ethers.ZeroAddress,
       slice,
       await paymentToken.getAddress(),
       0,
       0
     );
-    await expect(tx).to.emit(notes, "NotePartiallyTakenBack").withArgs(noteId, sliceId, slice);
+    await expect(tx).to.emit(notes, "NoteSplit").withArgs(noteId, sliceId, slice);
     await expect(tx).to.not.emit(notes, "NoteRevoked");
-    await expect(tx).to.not.emit(notes, "ChainSplit");
 
     const parent = await notes.notes(noteId);
     const child = await notes.notes(sliceId);
     expect(parent.amount).to.equal(amount - slice);
-    expect(parent.chainHash).to.equal(parentHash);
-    const rootOnly = ethers.keccak256(ethers.solidityPacked(["address", "bytes32"], [alice.address, ethers.ZeroHash]));
-    expect(child.chainHash).to.equal(rootOnly);
+    expect(parent.delegate).to.equal(bob.address);
+    expect(child.donor).to.equal(alice.address);
+    expect(child.delegate).to.equal(ethers.ZeroAddress);
     expect(child.amount).to.equal(slice);
 
     const parentPolicy = await notes.spendPolicies(noteId);
@@ -115,25 +113,22 @@ describe("DelegatableNotes partial takeback", function () {
   it("reverts for the whole balance, for zero, and while a spend is pending", async function () {
     const amount = ethers.parseEther("0.1");
     const noteId = await delegatedPayment(amount);
-    await expect(notes.connect(alice).partialTakeback(noteId, chain(), amount))
+    await expect(notes.connect(alice).partialTakeback(noteId, amount))
       .to.be.revertedWithCustomError(notes, "SplitAmountMustBePartial");
-    await expect(notes.connect(alice).partialTakeback(noteId, chain(), 0))
+    await expect(notes.connect(alice).partialTakeback(noteId, 0))
       .to.be.revertedWithCustomError(notes, "SplitAmountMustBePartial");
-    await expect(notes.connect(bob).partialTakeback(noteId, chain(), 1))
-      .to.be.revertedWithCustomError(notes, "NotNoteRoot");
-    await expect(notes.connect(alice).partialTakeback(noteId, [alice.address], 1))
-      .to.be.revertedWithCustomError(notes, "InvalidChain");
+    await expect(notes.connect(bob).partialTakeback(noteId, 1))
+      .to.be.revertedWithCustomError(notes, "NotDonor");
 
     await notes.connect(bob).scheduleSpend(
       noteId,
-      chain(),
       assuranceContract.target,
       erc1155Token.target,
       1,
       1
     );
     const nonce = (await notes.pendingSpends(noteId)).nonce;
-    await expect(notes.connect(alice).partialTakeback(noteId, chain(), 1))
+    await expect(notes.connect(alice).partialTakeback(noteId, 1))
       .to.be.revertedWithCustomError(notes, "SpendAlreadyScheduled");
     const pending = await notes.pendingSpends(noteId);
     expect(pending.exists).to.equal(true);
@@ -143,12 +138,12 @@ describe("DelegatableNotes partial takeback", function () {
 
   it("lets her purchase the slice immediately even though the parent delay was copied", async function () {
     const noteId = await delegatedPayment(ethers.parseEther("0.2"), 3600);
-    await notes.connect(alice).partialTakeback(noteId, chain(), ethers.parseEther("0.1"));
+    await notes.connect(alice).partialTakeback(noteId, ethers.parseEther("0.1"));
     const sliceId = noteId + 1n;
     expect((await notes.spendPolicies(sliceId)).delay).to.equal(3600);
 
     await expect(notes.connect(bob).purchaseFromPrimaryMarket(
-      [{ noteId, chain: chain(), shares: 1 }],
+      [{ noteId, shares: 1 }],
       assuranceContract.target,
       erc1155Token.target,
       1,
@@ -156,34 +151,38 @@ describe("DelegatableNotes partial takeback", function () {
     )).to.be.revertedWithCustomError(notes, "SpendMustBeScheduled");
 
     await notes.connect(alice).purchaseFromPrimaryMarket(
-      [{ noteId: sliceId, chain: [alice.address], shares: 1 }],
+      [{ noteId: sliceId, shares: 1 }],
       assuranceContract.target,
       erc1155Token.target,
       1,
       1
     );
-    expect((await notes.notes(sliceId)).chainHash).to.equal(ethers.ZeroHash);
+    expect((await notes.notes(sliceId)).donor).to.equal(ethers.ZeroAddress);
   });
 
-  it("moves a proportional reimbursement claim on a receipt note", async function () {
+  it("refuses to take back part of a receipt note (receipts stay whole)", async function () {
     const contribution = ethers.parseEther("0.3");
     await paymentToken.connect(alice).approve(await notes.getAddress(), contribution);
     await notes.connect(alice).deposit(await paymentToken.getAddress(), 0, 0, contribution);
     await notes.connect(alice).purchaseFromPrimaryMarket(
-      [{ noteId: 1, chain: [alice.address], shares: 3 }],
+      [{ noteId: 1, shares: 3 }],
       assuranceContract.target,
       erc1155Token.target,
       1,
       3
     );
     const receiptId = 2n;
-    await notes.connect(alice).delegate(receiptId, [alice.address], bob.address, 3);
-    await notes.connect(alice).partialTakeback(receiptId, chain(), 1);
+    await expect(notes.connect(alice).delegate(receiptId, bob.address, 1))
+      .to.be.revertedWithCustomError(notes, "ReceiptsStayWhole");
+    await notes.connect(alice).delegate(receiptId, bob.address, 3);
+    await expect(notes.connect(alice).partialTakeback(receiptId, 1))
+      .to.be.revertedWithCustomError(notes, "ReceiptsStayWhole");
+    await expect(notes.connect(bob).splitNote(receiptId, 1))
+      .to.be.revertedWithCustomError(notes, "ReceiptsStayWhole");
 
-    expect((await notes.reimbursementClaims(receiptId)).contribution).to.equal(ethers.parseEther("0.2"));
-    expect((await notes.reimbursementClaims(3)).contribution).to.equal(ethers.parseEther("0.1"));
-    expect((await notes.notes(receiptId)).amount).to.equal(2);
-    expect((await notes.notes(3)).amount).to.equal(1);
-    expect((await notes.notes(3)).tokenType).to.equal(1);
+    // The whole receipt can still change hands.
+    await notes.connect(alice).replaceDelegate(receiptId, carol.address, 0);
+    expect((await notes.notes(receiptId)).delegate).to.equal(carol.address);
+    expect((await notes.reimbursementClaims(receiptId)).contribution).to.equal(contribution);
   });
 });

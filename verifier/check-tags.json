@@ -1,6 +1,30 @@
 {
   "schemaVersion": 1,
+  "omitIdPrefixKind": true,
   "dimensions": {
+    "concern": [
+      "functionality",
+      "product",
+      "docs",
+      "operations",
+      "security",
+      "coverage",
+      "code-quality",
+      "meta-verifier",
+      "self-test",
+      "rollup"
+    ],
+    "part": [
+      "contracts",
+      "indexer",
+      "sdk",
+      "ui",
+      "ai-services",
+      "docs",
+      "infrastructure",
+      "whole-system",
+      "verifier"
+    ],
     "subsystem": [
       "statements",
       "fundable-projects",
@@ -9,7 +33,68 @@
       "bridges",
       "cross-cutting"
     ],
-    "briefing": ["none", "narrow", "founder"]
+    "environment": [
+      "none",
+      "local",
+      "testnet",
+      "mainnet"
+    ],
+    "intelligence": [
+      "no-judgment",
+      "clear-communication",
+      "big-picture-thinking",
+      "easy"
+    ],
+    "briefing": [
+      "none",
+      "narrow",
+      "founder"
+    ]
   },
-  "notes": "Required on every check definition. subsystem is the product area the check is about. briefing is how much project understanding a run needs: none = conventional script or mechanical rollup, narrow = bounded prompt, founder = read the project and judge. Id prefixes already say code-kind and check-kind; do not duplicate those here."
+  "notes": "Required on every check definition. concern is the question the check helps answer. part is what kind of code or thing it looks at. subsystem is the product area. environment is what the check talks to. intelligence is no-judgment, or the task kind passed to the model router. briefing is how much of the project a run must read. valueDescriptions is shown in the tree's filter panel. Name each check as a short question that fits under its concern's question. rollup is a supervisor fold, not a leaf. Id-prefix kind is omitted from the tree filter (omitIdPrefixKind).",
+  "valueDescriptions": {
+    "concern": {
+      "functionality": "Does it work? Builds, tests, and user journeys.",
+      "product": "Does it make sense to people, and would they want to use it?",
+      "docs": "Are the docs clear, correct, and free of broken links?",
+      "operations": "Is it up and fast enough? Running services, deployed sites, performance.",
+      "security": "Could someone steal, break, or tamper with something?",
+      "coverage": "Have we got tests or checks for everything we should? A pass means nothing unexpected is missing, not that the product works.",
+      "code-quality": "Is the code tidy? Lint, complexity, circular imports.",
+      "meta-verifier": "Is the verifier itself in good shape? Stale, flaky, or badly set-up checks.",
+      "self-test": "Would our checks notice a problem? Each feeds a check something broken and expects it to object.",
+      "rollup": "Summaries of other checks."
+    },
+    "part": {
+      "contracts": "Smart contracts, in source or deployed.",
+      "indexer": "The indexer, and whether on-chain data reaches it.",
+      "sdk": "The SDK.",
+      "ui": "The websites: code, wording, design, and speed.",
+      "ai-services": "The AI helper services.",
+      "docs": "Written documentation.",
+      "infrastructure": "Servers, endpoints, DNS, RPC, and wallets.",
+      "whole-system": "Several parts at once.",
+      "verifier": "The verifier itself."
+    },
+    "subsystem": {
+      "cross-cutting": "Not specific to one product area. Most checks are here, so include it unless you want only the specialised ones."
+    },
+    "environment": {
+      "none": "Needs no running stack.",
+      "local": "Needs the local stack.",
+      "testnet": "Talks to testnet.",
+      "mainnet": "Talks to mainnet."
+    },
+    "intelligence": {
+      "no-judgment": "An ordinary script. No LLM.",
+      "easy": "A cheap LLM is enough.",
+      "clear-communication": "Needs an LLM that is good with words.",
+      "big-picture-thinking": "Needs a top-tier LLM."
+    },
+    "briefing": {
+      "none": "Needs no knowledge of the project.",
+      "narrow": "The LLM gets narrow instructions only.",
+      "founder": "The LLM must first understand the whole project."
+    }
+  }
 }

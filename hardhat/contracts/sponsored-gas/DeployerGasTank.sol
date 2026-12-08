@@ -6,6 +6,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import {AccountCallDecoder} from "./AccountCallDecoder.sol";
+import {GasQuoteSettlement} from "./GasQuoteSettlement.sol";
 import {GasTankEntryPointDeposits} from "./GasTankEntryPointDeposits.sol";
 import {SponsoredAccounts} from "./SponsoredAccounts.sol";
 import {IGasTankPaymasterFace} from "./IGasTankPaymasterFace.sol";
@@ -63,6 +64,7 @@ contract DeployerGasTank is Ownable {
   address public immutable settlementToken;
   uint256 public minSponsoredContributionAmount;
   uint256 public faceDepositFloor;
+  GasQuoteSettlement.Ledger private gasQuotes;
 
   event TankFunded(address indexed funder, address indexed deployer, uint256 amount);
   event ProjectEnrolled(address indexed deployer, address indexed project);
@@ -70,6 +72,7 @@ contract DeployerGasTank is Ownable {
   event SponsorshipConfigUpdated(uint192 maxSponsoredWeiPerWalletPerWindow, uint32 walletWindowSeconds);
   event MinSponsoredContributionAmountUpdated(uint256 minSponsoredContributionAmount);
   event TankDebited(address indexed deployer, address indexed wallet, uint256 amount);
+  event TankRefunded(address indexed deployer, uint256 amount);
   event PaymasterFaceAdded(address indexed face, address indexed entryPoint);
   event FaceDepositFloorUpdated(uint256 floor);
   event AllowedAccountCodehashSet(bytes32 indexed codehash, bool allowed);
@@ -197,8 +200,8 @@ contract DeployerGasTank is Ownable {
     emit AllowedAccountCodehashSet(codehash, allowed);
   }
 
-  /// @notice Withdraw EntryPoint leftover that is not part of any sponsor balance.
-  function withdrawSurplus(address payable to) external onlyOwner {
+  /// @notice Pay the tank owner ETH that is not part of any funder's balance and not an unsettled fee return.
+  function withdrawQuotedGasSurplus(address payable to) external onlyOwner {
     if (to == address(0)) revert InvalidProject();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
     uint256 custody = address(this).balance;
@@ -224,12 +227,28 @@ contract DeployerGasTank is Ownable {
 
     _validateWalletCap(deployer, sender, maxCost);
     _validateAccountCall(project, callData);
+    // Hold the guess until postOp reports the charge (EntryPoint cost plus buffer). The wallet cap keeps the guess.
     tankBalance[deployer] -= maxCost;
     totalTankBalance -= maxCost;
     _recordWalletUsage(deployer, sender, maxCost);
     emit TankDebited(deployer, sender, maxCost);
-    return "";
+    return GasQuoteSettlement.open(gasQuotes, deployer, msg.sender, maxCost);
   }
+
+  /// @notice Called by a paymaster face after the sponsored action. Credits this quote only.
+  function noteSponsoredGas(bytes calldata context, uint256 chargedCost) external {
+    if (!isPaymaster[msg.sender]) revert NotPaymasterFace();
+    (address sponsor, uint256 refund, bool settled) = GasQuoteSettlement.notePostOp(gasQuotes, msg.sender, context, chargedCost);
+    if (settled) _refundSponsor(sponsor, refund);
+  }
+
+  function _refundSponsor(address sponsor, uint256 refund) private {
+    if (refund == 0) return;
+    tankBalance[sponsor] += refund;
+    totalTankBalance += refund;
+    emit TankRefunded(sponsor, refund);
+  }
+
 
   function _setSponsorshipConfig(
     uint192 maxSponsoredWeiPerWalletPerWindow,

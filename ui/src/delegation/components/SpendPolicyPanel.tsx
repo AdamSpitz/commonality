@@ -11,13 +11,11 @@ import { hoursInputToSeconds, secondsToHourInput } from '../spendClass'
 export function SpendPolicyPanel({
   noteId,
   contractAddress,
-  owners,
   onChanged,
   receipt = false,
 }: {
   noteId: bigint
   contractAddress: Address
-  owners: Address[]
   onChanged?: () => Promise<void>
   /** Edits here follow a refund of this receipt. They do not change the unspent remainder. */
   receipt?: boolean
@@ -84,8 +82,8 @@ export function SpendPolicyPanel({
     setError(null)
     try {
       const contract = { address: contractAddress, abi: DelegatableNotesAbi }
-      await waitForUpdate(await setSpendDelay(clients, contract, { noteId, owners, delay }))
-      await waitForUpdate(await setUnsuspiciousDelay(clients, contract, { noteId, owners, delay: listedWait }))
+      await waitForUpdate(await setSpendDelay(clients, contract, { noteId, delay }))
+      await waitForUpdate(await setUnsuspiciousDelay(clients, contract, { noteId, delay: listedWait }))
       await onChanged?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the delay')
@@ -99,7 +97,7 @@ export function SpendPolicyPanel({
     setBusy(true)
     setError(null)
     try {
-      await waitForUpdate(await setStrictMode(clients, { address: contractAddress, abi: DelegatableNotesAbi }, { noteId, owners, enabled }))
+      await waitForUpdate(await setStrictMode(clients, { address: contractAddress, abi: DelegatableNotesAbi }, { noteId, enabled }))
       setStrict(enabled)
       await onChanged?.()
     } catch (err) {
@@ -115,7 +113,7 @@ export function SpendPolicyPanel({
     setError(null)
     try {
       await waitForUpdate(await setSpendFlagger(clients, { address: contractAddress, abi: DelegatableNotesAbi }, {
-        noteId, owners, flagger, allowed,
+        noteId, flagger, allowed,
       }))
       setFlaggerInput('')
       await onChanged?.()

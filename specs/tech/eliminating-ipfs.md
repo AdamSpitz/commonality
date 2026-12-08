@@ -72,7 +72,7 @@ Publishing UI builds to IPFS has none of the hosted-speech downside (it's our ow
 
 **Hard constraint from that analysis: the display denylist must be runtime-fetched, never baked into the immutable build.** Otherwise an old re-pinned build carries an old, shorter denylist and displays content we're now required to suppress. The live UI fetches the current denylist at load time from an endpoint we control.
 
-**Current serving-path decision (Jul 2026):** keep the current IPFS/Pinata-backed serving path, including the Cloudflare UI gateway/IPNS plumbing, for now. Conventional static hosting can be reconsidered later as an ops simplification, but it is not part of the PublishedData/eliminate-IPFS migration. The legal reasoning above makes this low-stakes either way — it's an ops/credential-surface call, not a posture call — and keeping IPFS/Pinata is consistent with the CID-native, immutable-everything preference on images.
+**Current serving-path decision (Jul 2026):** keep the current IPFS/Pinata-backed serving path, including the Cloudflare UI gateway/IPNS plumbing, for testnet. Mainnet `commonality.works` is DNSLink TXT to the release CID, not that Worker ([ADR 0029](../decisions/0029-mainnet-works-dnslink.md)). Conventional static hosting can be reconsidered later as an ops simplification, but it is not part of the PublishedData/eliminate-IPFS migration. The legal reasoning above makes this low-stakes either way — it's an ops/credential-surface call, not a posture call — and keeping IPFS/Pinata is consistent with the CID-native, immutable-everything preference on images.
 
 ## The generalized posture
 

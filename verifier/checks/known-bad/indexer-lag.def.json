@@ -1,5 +1,6 @@
 {
   "id": "known-bad.indexer-lag",
+  "name": "Would we notice a stuck indexer?",
   "description": "Verifier-of-verifier fixture proving operations.indexer-lag passes a caught-up indexer, fails a stuck indexer after a mined block burst, gates on the optional data canary, and fails when an optional event-burst command fails.",
   "expense": {
     "llm": "none",
@@ -19,5 +20,9 @@
   ],
   "timeoutMs": 30000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "verifier",
+  "briefing": "none",
+  "concern": "self-test",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

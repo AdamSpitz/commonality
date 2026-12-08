@@ -168,7 +168,6 @@ describe('Delegation Spending', () => {
       machinery,
       {
         noteId: note1,
-        owners: [user1.account],
         delegateTo: user2.account,
         amount: depositAmount,
       }
@@ -262,7 +261,6 @@ describe('Delegation Spending', () => {
       machinery,
       {
         noteId: note1,
-        owners: [user1.account],
         delegateTo: user2.account,
         amount: depositAmount,
       }
@@ -274,7 +272,6 @@ describe('Delegation Spending', () => {
       machinery,
       {
         noteId: note2,
-        owners: [user2.account, user1.account],
         delegateTo: user3.account,
         amount: depositAmount,
       }

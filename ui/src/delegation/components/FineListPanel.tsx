@@ -11,12 +11,10 @@ import { spendClassLabel } from '../spendClass'
 export function FineListPanel({
   noteId,
   contractAddress,
-  owners,
   onChanged,
 }: {
   noteId: bigint
   contractAddress: Address
-  owners: Address[]
   onChanged?: () => Promise<void>
 }) {
   const publicClient = usePublicClient()
@@ -72,7 +70,6 @@ export function FineListPanel({
       const canonical = normalizeDnsBeneficiary(domain)
       const hash = await setFineListed(clients, { address: contractAddress, abi: DelegatableNotesAbi }, {
         noteId,
-        owners,
         beneficiaryId: hashBeneficiaryId('dns', canonical),
         allowed: true,
       })
@@ -93,7 +90,7 @@ export function FineListPanel({
     setError(null)
     try {
       const hash = await setFineListed(clients, { address: contractAddress, abi: DelegatableNotesAbi }, {
-        noteId, owners, beneficiaryId, allowed: false,
+        noteId, beneficiaryId, allowed: false,
       })
       const receipt = await clients.publicClient.waitForTransactionReceipt({ hash })
       if (receipt.status !== 'success') throw new Error('The fine list update reverted')

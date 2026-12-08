@@ -1,5 +1,6 @@
 {
   "id": "operations.degradation-canary",
+  "name": "Does the UI cope when services fail?",
   "description": "Runs a cheap representative UI degradation canary set for unavailable/malformed IPFS metadata, platform API, personalization services, indexer empty/lagging/failing states, slow/failing chain RPC, and wrong-chain wallet state.",
   "expense": {
     "llm": "none",
@@ -68,5 +69,9 @@
   ],
   "timeoutMs": 150000,
   "subsystem": "cross-cutting",
-  "briefing": "none"
+  "part": "ui",
+  "briefing": "none",
+  "concern": "operations",
+  "intelligence": "no-judgment",
+  "environment": "none"
 }

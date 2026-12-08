@@ -28,9 +28,10 @@ The policy, human labels, costs, path ownership, and milestone campaigns live in
 A known failure that is expensive to fix can be parked in [`parked-failures.json`](./parked-failures.json). A park names the check, owner, reason, review date, and a snippet that must still appear in the latest failure. While it matches, stand, the leaf view, and supervisor rollups keep it out of the current-work problem list. It is not a pass. `staleness.parked-failures` fails when the review date passes, the failure changes, or the check starts passing.
 
 To browse the dashboard interactively: `npm run verifier:tree`. It opens on the
-flat **Leaf checks** tab; **All checks** shows the complete DAG from its unparented checks. There is no apex `root` check. `j`/`k` move, `r` reruns the selected
+flat **Leaf checks** tab; **All checks** shows the complete DAG from its unparented checks. There is no apex `root` check. Rows show each check's short `name` (the id if it has none). `j`/`k` move, `n` renames the selected check, `r` reruns the selected
 check, `d` toggles the details pane between a check's report artifact and its
-findings JSON, and `Tab` focuses the details pane so `j`/`k` scroll it. Press `c`
+findings JSON, and `Tab` focuses the details pane so `j`/`k` scroll it. Press `f`
+to open filters as a panel above the check list (the list stays visible and updates as you toggle): space toggles concern, part, subsystem, environment, intelligence, briefing, and cost (empty group means all; within a group any checked value matches); `f` or Esc closes the panel. The choice is saved in `verifier/state/tree-focus.json` and restored next launch. Press `c`
 for the legacy commands/debug menu.
 
 Tree rows distinguish verdict from refresh cost. The glyph is the verdict:
