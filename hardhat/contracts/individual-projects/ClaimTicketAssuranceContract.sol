@@ -74,8 +74,12 @@ contract ClaimTicketAssuranceContract is IdentityHeldProceeds, EIP712 {
             revert InvalidDestination();
         }
         if (block.timestamp > deadline) revert RedemptionExpired();
-        if (acceptanceClosed || redemptionCondition.hasFailed()) revert RedemptionClosed();
-        if (succeededAt != 0 && block.timestamp >= succeededAt + unclaimedProceedsWindow()) revert RedemptionClosed();
+        // Binding a destination reads the shared lifecycle but does not record success
+        // or start the claim window. Money actions do that. Trust effectiveStage only:
+        // stored success stays open even if a non-lockable condition later reports failure.
+        // Failed, Claimed, and Released (including an elapsed window nobody has written yet) are closed.
+        Stage current = effectiveStage();
+        if (current != Stage.Funding && current != Stage.Succeeded) revert RedemptionClosed();
 
         bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(
             REDEEM_TYPEHASH, destination_, deadline, REDEEM_NONCE

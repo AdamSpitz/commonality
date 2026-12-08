@@ -14,4 +14,4 @@ A recurring pledge still mints a note with that period's donor and delegate. Rep
 
 Purchases, refunds, and reimbursements copy the receipt's donor and delegate onto the cash note they mint. They do not copy a longer chain, because there is none.
 
-Not in this rule: an off-chain UI where the current delegate names a proposed successor for the donor to sign. The waiting period, spend classification, and partial takeback stay in their own items. Revocation of receipts and refunds is [revocation.md](./revocation.md).
+Not in this rule: an off-chain UI where the current delegate names a proposed successor for the donor to sign. The waiting period and partial takeback stay in their own items. Revocation of receipts and refunds is [revocation.md](./revocation.md).

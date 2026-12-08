@@ -52,16 +52,7 @@ export function registerRawEvents(register: (name: string) => void): void {
   register("DelegatableNotes:ReimbursementClaimedIntoNote");
   register("DelegatableNotes:PoolPrincipalRedeemedIntoNote");
   register("DelegatableNotes:SpendDelaySet");
-  register("DelegatableNotes:UnsuspiciousDelaySet");
-  register("DelegatableNotes:FineListSet");
-  register("DelegatableNotes:SpendClassResolved");
-  register("DelegatableNotes:SpendDeadlineRevised");
-  register("RecurringPledges:PledgeUnsuspiciousDelaySet");
-  register("RecurringPledges:PledgeFineListSet");
-  register("DelegatableNotes:StrictModeSet");
-  register("DelegatableNotes:SpendFlaggerSet");
   register("DelegatableNotes:SpendScheduled");
-  register("DelegatableNotes:SpendFlagged");
   register("DelegatableNotes:SpendCancelled");
   register("DelegatableNotes:SpendScheduleCleared");
   register("DelegatableNotes:SpendExecuted");

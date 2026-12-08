@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Chip, Paper, Stack, Typography } from '@mui/material'
+import { Paper, Stack, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import { usePublicClient } from 'wagmi'
 import type { Address } from 'viem'
 import { DelegatableNotesAbi } from '@commonality/sdk/abis'
 import type { Note } from '@commonality/sdk/delegation'
-import { formatPendingSpendDeadline, isSuspiciousClass, spendClassLabel } from '../spendClass'
+import { formatPendingSpendDeadline } from '../spendClass'
 import { formatNoteAmount, noteDetailPathFor } from '../utils'
 
 type Row = {
   note: Note
   deadline: bigint
-  paused: boolean
-  spendClass: number
 }
 
 export function DonorPendingSpends({ notes }: { notes: Note[] }) {
@@ -33,24 +31,14 @@ export function DonorPendingSpends({ notes }: { notes: Note[] }) {
           ...contract,
           functionName: 'pendingSpends',
           args: [BigInt(note.id)],
-        }) as readonly [Address, Address, bigint, bigint, bigint, bigint, bigint, boolean, boolean]
-        if (!pending[8]) continue
-        const classified = await publicClient.readContract({
-          ...contract,
-          functionName: 'effectiveSpendDelay',
-          args: [BigInt(note.id), pending[0]],
-        }) as readonly [bigint, number]
+        }) as readonly [Address, Address, bigint, bigint, bigint, bigint, bigint, boolean]
+        if (!pending[7]) continue
         const deadline = await publicClient.readContract({
           ...contract,
           functionName: 'effectivePendingSpendDeadline',
           args: [BigInt(note.id)],
         })
-        found.push({
-          note,
-          deadline,
-          paused: pending[7],
-          spendClass: Number(classified[1]),
-        })
+        found.push({ note, deadline })
       }
       if (!cancelled) setRows(found)
     })().catch(() => {
@@ -67,32 +55,24 @@ export function DonorPendingSpends({ notes }: { notes: Note[] }) {
       <Typography variant="body2" color="text.secondary">
         These amounts can still be cancelled. They are not counted as raised.
       </Typography>
-      {rows.map((row) => {
-        const label = spendClassLabel(row.spendClass)
-        const suspicious = isSuspiciousClass(row.spendClass)
-        return (
+      {rows.map((row) => (
           <Paper
             key={`${row.note.contractAddress}:${row.note.id}`}
             variant="outlined"
-            sx={{ p: 2, borderColor: suspicious ? 'warning.main' : 'divider' }}
+            sx={{ p: 2 }}
           >
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Typography
-                component={RouterLink}
-                to={noteDetailPathFor(row.note.contractAddress, row.note.id)}
-                sx={{ fontWeight: 700 }}
-              >
-                {formatNoteAmount(row.note)}
-              </Typography>
-              <Chip label={label} size="small" color={suspicious ? 'warning' : label === 'On your list' ? 'success' : 'default'} />
-              {row.paused && <Chip label="Paused" size="small" color="warning" />}
-            </Stack>
+            <Typography
+              component={RouterLink}
+              to={noteDetailPathFor(row.note.contractAddress, row.note.id)}
+              sx={{ fontWeight: 700 }}
+            >
+              {formatNoteAmount(row.note)}
+            </Typography>
             <Typography variant="body2" color="text.secondary">
               {formatPendingSpendDeadline(row.deadline)}
             </Typography>
           </Paper>
-        )
-      })}
+      ))}
     </Stack>
   )
 }

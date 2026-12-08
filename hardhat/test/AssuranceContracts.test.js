@@ -571,8 +571,8 @@ describe("MultiERC1155AssuranceContract", function () {
       expect(await assuranceContract.totalScoutShares()).to.equal(ethers.parseEther("10.0"));
       expect(await assuranceContract.totalReimbursed()).to.equal(ethers.parseEther("5.0"));
       expect(await assuranceContract.outstandingReimbursementTotal()).to.equal(ethers.parseEther("5.0"));
-      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("2.0"));
-      expect(await assuranceContract.reimbursableAmount(bob.address)).to.equal(ethers.parseEther("3.0"));
+      expect(await assuranceContract.withdrawableReimbursements(alice.address)).to.equal(ethers.parseEther("2.0"));
+      expect(await assuranceContract.withdrawableReimbursements(bob.address)).to.equal(ethers.parseEther("3.0"));
 
       await expect(assuranceContract.connect(alice).withdrawReimbursement())
         .to.emit(assuranceContract, "PoolWithdrawal")
@@ -588,7 +588,7 @@ describe("MultiERC1155AssuranceContract", function () {
       await paymentToken.connect(charlie).approve(assuranceContract.target, ethers.parseEther("10"));
       await assuranceContract.connect(charlie).reimburse(charlie.address, ethers.parseEther("10"), true);
       expect(await assuranceContract.totalReimbursed()).to.equal(ethers.parseEther("10"));
-      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("10"));
+      expect(await assuranceContract.withdrawableReimbursements(alice.address)).to.equal(ethers.parseEther("10"));
       await expect(approveAndBuy(assuranceContract, bob, erc1155Token.target, [1], [1], ethers.parseEther("1"))).to.be.reverted;
     });
 
@@ -602,8 +602,8 @@ describe("MultiERC1155AssuranceContract", function () {
 
       expect(await assuranceContract.futureReimbursementClaims(alice.address)).to.equal(ethers.parseEther("0.4"));
       expect(await assuranceContract.futureReimbursementClaims(bob.address)).to.equal(ethers.parseEther("0.6"));
-      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("3.6"));
-      expect(await assuranceContract.reimbursableAmount(bob.address)).to.equal(ethers.parseEther("5.4"));
+      expect(await assuranceContract.withdrawableReimbursements(alice.address)).to.equal(ethers.parseEther("3.6"));
+      expect(await assuranceContract.withdrawableReimbursements(bob.address)).to.equal(ethers.parseEther("5.4"));
       expect(await assuranceContract.totalScoutShares()).to.equal(ethers.parseEther("10.0"));
     });
 
@@ -691,8 +691,8 @@ describe("MultiERC1155AssuranceContract", function () {
       // A retroactive donor can now only be asked for what Bob is still owed.
       expect(await assuranceContract.outstandingReimbursementTotal()).to.equal(ethers.parseEther("6.0"));
       await donateRetro(charlie, ethers.parseEther("6.0"));
-      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(0);
-      expect(await assuranceContract.reimbursableAmount(bob.address)).to.equal(ethers.parseEther("6.0"));
+      expect(await assuranceContract.withdrawableReimbursements(alice.address)).to.equal(0);
+      expect(await assuranceContract.withdrawableReimbursements(bob.address)).to.equal(ethers.parseEther("6.0"));
     });
 
     it("refuses to change shares after the first reimbursement", async function () {
@@ -705,7 +705,7 @@ describe("MultiERC1155AssuranceContract", function () {
       await expect(assuranceContract.connect(alice).forgoAllReimbursement())
         .to.be.revertedWithCustomError(assuranceContract, "ReimbursementAlreadyStarted");
       expect(await assuranceContract.scoutShares(alice.address)).to.equal(ethers.parseEther("4.0"));
-      expect(await assuranceContract.reimbursableAmount(alice.address)).to.equal(ethers.parseEther("2.0"));
+      expect(await assuranceContract.withdrawableReimbursements(alice.address)).to.equal(ethers.parseEther("2.0"));
       expect(await assuranceContract.futureReimbursementClaims(alice.address)).to.equal(ethers.parseEther("2.0"));
     });
 

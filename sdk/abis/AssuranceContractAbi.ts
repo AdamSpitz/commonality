@@ -613,7 +613,7 @@ export const MultiERC1155AssuranceContractAbi = [
       },
       {
         "internalType": "address",
-        "name": "erc1155Addr",
+        "name": "token",
         "type": "address"
       },
       {
@@ -730,10 +730,10 @@ export const MultiERC1155AssuranceContractAbi = [
   },
   {
     "inputs": [],
-    "name": "effectivePotState",
+    "name": "effectiveStage",
     "outputs": [
       {
-        "internalType": "enum MultiERC1155AssuranceContract.PotState",
+        "internalType": "enum MultiERC1155AssuranceContract.Stage",
         "name": "",
         "type": "uint8"
       }
@@ -758,7 +758,7 @@ export const MultiERC1155AssuranceContractAbi = [
     "inputs": [
       {
         "internalType": "address",
-        "name": "erc1155Addr",
+        "name": "token",
         "type": "address"
       },
       {
@@ -778,19 +778,6 @@ export const MultiERC1155AssuranceContractAbi = [
         "internalType": "uint256",
         "name": "",
         "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "failureRecorded",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
       }
     ],
     "stateMutability": "view",
@@ -1020,19 +1007,6 @@ export const MultiERC1155AssuranceContractAbi = [
   },
   {
     "inputs": [],
-    "name": "potState",
-    "outputs": [
-      {
-        "internalType": "enum MultiERC1155AssuranceContract.PotState",
-        "name": "",
-        "type": "uint8"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
     "name": "reclaimUnclaimedShare",
     "outputs": [],
     "stateMutability": "nonpayable",
@@ -1059,13 +1033,6 @@ export const MultiERC1155AssuranceContractAbi = [
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "redeemPools",
-    "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
   },
@@ -1097,7 +1064,7 @@ export const MultiERC1155AssuranceContractAbi = [
       },
       {
         "internalType": "address",
-        "name": "erc1155Addr",
+        "name": "token",
         "type": "address"
       },
       {
@@ -1126,25 +1093,6 @@ export const MultiERC1155AssuranceContractAbi = [
     "name": "refuse",
     "outputs": [],
     "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "holder",
-        "type": "address"
-      }
-    ],
-    "name": "reimbursableAmount",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -1295,6 +1243,19 @@ export const MultiERC1155AssuranceContractAbi = [
     "name": "setPricesERC1155",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "stage",
+    "outputs": [
+      {
+        "internalType": "enum MultiERC1155AssuranceContract.Stage",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {

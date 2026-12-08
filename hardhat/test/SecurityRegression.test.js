@@ -607,7 +607,7 @@ describe("Security Regression - Reentrancy Protection", function () {
     });
 
     it("rejects a reentrant withdrawReimbursement from the mint callback", async function () {
-      const honestClaim = await assuranceContract.reimbursableAmount(receiverAddress);
+      const honestClaim = await assuranceContract.withdrawableReimbursements(receiverAddress);
       expect(honestClaim).to.equal(ethers.parseEther("0.1")); // floor(0.3 * 0.3 / 0.9)
 
       const balanceBefore = await paymentToken.balanceOf(receiverAddress);
@@ -631,7 +631,7 @@ describe("Security Regression - Reentrancy Protection", function () {
       // untouched -- no pro-rata skim off the other contributors.
       expect(await assuranceContract.reimbursementsWithdrawn(receiverAddress)).to.equal(0);
       expect(await paymentToken.balanceOf(receiverAddress)).to.equal(balanceBefore);
-      expect(await assuranceContract.reimbursableAmount(receiverAddress)).to.equal(honestClaim);
+      expect(await assuranceContract.withdrawableReimbursements(receiverAddress)).to.equal(honestClaim);
 
       // The donate-normally itself still worked: receipt minted, basis restored
       // to the pre-purchase 0.3 by the trailing forgo.

@@ -31,7 +31,6 @@ import { AccountAddress, StatementPicker, useMachinery } from '../../shared'
 import { useWriteClients } from '../../shared'
 import { formatNoteAmount, isDelegate, isEthNote, parseNoteRouteId, parsePartialTakebackAmount } from '../utils'
 import { getCurrencyForNote } from '../../shared/funding'
-import { FineListPanel } from '../components/FineListPanel'
 import { PendingSpendCard } from '../components/PendingSpendCard'
 import { SpendPolicyPanel } from '../components/SpendPolicyPanel'
 import { RevokeClosureDialog } from '../components/RevokeClosureDialog'
@@ -438,8 +437,8 @@ export function NoteDetailPage() {
         abi: DelegatableNotesAbi,
         functionName: 'pendingSpends',
         args: [BigInt(note.id)],
-      }) as readonly [unknown, unknown, bigint, bigint, bigint, bigint, bigint, boolean, boolean]
-      if (!cancelled) setSpendPending(pending[8])
+      }) as readonly [unknown, unknown, bigint, bigint, bigint, bigint, bigint, boolean]
+      if (!cancelled) setSpendPending(pending[7])
     })().catch(() => {
       if (!cancelled) setSpendPending(false)
     })
@@ -711,11 +710,6 @@ export function NoteDetailPage() {
           <SpendPolicyPanel
             onChanged={loadNoteData}
             receipt={note.tokenType === 1}
-            noteId={BigInt(note.id)}
-            contractAddress={note.contractAddress as `0x${string}`}
-          />
-          <FineListPanel
-            onChanged={loadNoteData}
             noteId={BigInt(note.id)}
             contractAddress={note.contractAddress as `0x${string}`}
           />

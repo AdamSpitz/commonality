@@ -30,7 +30,7 @@ Scouting closes at success. A scout purchase reverts if success is recorded or t
 
 The recipient claims once. Claiming pays them `pot` and ends normal donations. After the claim, only reimbursement remains. More funding for the recipient is a new project.
 
-Success, once noted, stays noted. Failure before recorded success is terminal: later condition changes cannot revive the project. An expired claim window (`succeededAt + unclaimedProceedsWindow`, default 365 days) makes the pot effectively released even before someone records it. Expiry does not release a pot already claimed.
+Success, once noted, stays noted. A purchase that satisfies the condition records success and starts the claim window in the same transaction. For conditions that turn successful outside the purchase flow, `noteSuccess` or another successful lifecycle action can record it. Failure before recorded success is terminal: later condition changes cannot revive the project. An expired claim window (`succeededAt + unclaimedProceedsWindow`, default 365 days) makes the pot effectively released even before someone records it. Expiry does not release a pot already claimed.
 
 `refuse` before recorded success records failure and enables receipt refunds. If the condition has already succeeded, refusal records success and releases the pot.
 

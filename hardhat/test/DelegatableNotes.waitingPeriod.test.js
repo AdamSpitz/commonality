@@ -129,31 +129,6 @@ describe("DelegatableNotes waiting period", function () {
     expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
   });
 
-  it("pauses only in strict mode and only the donor can move a paused spend", async function () {
-    const noteId = await delegateAmount(ethers.parseEther("0.1"), 3600);
-    await notes.connect(alice).setSpendFlagger(noteId, carol.address, true);
-    await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
-
-    await notes.connect(carol).flagScheduledSpend(noteId);
-    expect((await notes.pendingSpends(noteId)).paused).to.equal(false);
-
-    await notes.connect(alice).setStrictMode(noteId, true);
-    expect((await notes.pendingSpends(noteId)).paused).to.equal(false);
-    await notes.connect(carol).flagScheduledSpend(noteId);
-    expect((await notes.pendingSpends(noteId)).paused).to.equal(true);
-
-    await time.increase(3600);
-    await expect(notes.connect(carol).executeScheduledSpend(noteId))
-      .to.be.revertedWithCustomError(notes, "SpendPaused");
-    await expect(notes.connect(bob).cancelScheduledSpend(noteId))
-      .to.be.revertedWithCustomError(notes, "SpendPaused");
-
-    await notes.connect(alice).setStrictMode(noteId, false);
-    expect((await notes.pendingSpends(noteId)).paused).to.equal(true);
-    await notes.connect(alice).cancelScheduledSpend(noteId);
-    expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
-  });
-
   it("clears a pending spend when the donor revokes", async function () {
     const noteId = await delegateAmount(ethers.parseEther("0.1"), 60);
     await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
@@ -184,12 +159,11 @@ describe("DelegatableNotes waiting period", function () {
     const deadline = (await notes.pendingSpends(noteId)).deadline;
     await notes.connect(alice).setSpendDelay(noteId, 10);
     expect((await notes.pendingSpends(noteId)).deadline).to.equal(deadline);
-    expect((await notes.spendPolicies(noteId)).delay).to.equal(10);
+    expect(await notes.spendPolicies(noteId)).to.equal(10);
+    expect(await notes.effectivePendingSpendDeadline(noteId)).to.equal(deadline);
     await time.increase(20);
     await expect(notes.connect(bob).executeScheduledSpend(noteId))
       .to.be.revertedWithCustomError(notes, "SpendNotDue");
-    await notes.connect(alice).setUnsuspiciousDelay(noteId, 5);
-    expect((await notes.pendingSpends(noteId)).deadline).to.equal(deadline);
     await time.increaseTo(deadline);
     await notes.connect(bob).executeScheduledSpend(noteId);
     expect((await notes.pendingSpends(noteId)).exists).to.equal(false);

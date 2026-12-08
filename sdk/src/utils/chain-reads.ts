@@ -379,7 +379,7 @@ export async function readReimbursableAmount(
   return readView(client, {
     address: projectAddress,
     abi: AssuranceContractAbi,
-    functionName: 'reimbursableAmount',
+    functionName: 'withdrawableReimbursements',
     args: [contributor],
   });
 }

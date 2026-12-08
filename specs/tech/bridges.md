@@ -310,7 +310,7 @@ onramp product. It matches our design point-for-point:
 ### Two things to understand (neither a blocker)
 
 1. **Assurance-contract *failure* refunds are handled by the operator off-contract — and custom code
-   wouldn't help anyway.** [`refundERC1155`](/hardhat/contracts/individual-projects/ERC1155PrimaryMarket.sol)
+   wouldn't help anyway.** [`refundERC1155`](/hardhat/contracts/individual-projects/AssuranceContracts.sol)
    pulls the ERC-1155 tokens *from* the current holder and sends the USDC refund *to* that same
    holder; the refund always lands wherever the tokens are and can't be redirected. So on a failed
    contract:

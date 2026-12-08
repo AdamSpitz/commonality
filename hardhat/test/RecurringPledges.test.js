@@ -28,56 +28,37 @@ async function deployFixture() {
 }
 
 describe("RecurringPledges", function () {
-  it("copies the list and shorter delay onto the first note", async function () {
+  it("copies the pledge delay onto the first note", async function () {
     const { alice, bob, notes, recurringPledges, token } = await deployFixture();
-    const id = ethers.id("dns:example.org");
     await token.connect(alice).approve(notes.target, 10_000n);
     await recurringPledges.connect(alice).createStandingPledge(
-      bob.address, token.target, 10_000n, 60, "bafy-cause", 100, 20, false, [], [id]
+      bob.address, token.target, 10_000n, 60, "bafy-cause", 100
     );
-    expect(await recurringPledges.pledgeFineList(1)).to.deep.equal([id]);
-    expect(await notes.fineList(1)).to.deep.equal([id]);
-    expect((await notes.spendPolicies(1)).unsuspiciousDelay).to.equal(20);
-    expect((await notes.spendPolicies(1)).delay).to.equal(100);
-    await expect(recurringPledges.connect(alice).createStandingPledge(
-      bob.address, token.target, 10_000n, 60, "bafy-cause", 10, 11, false, [], []
-    )).to.be.revertedWithCustomError(recurringPledges, "UnsuspiciousDelayExceedsStanding");
+    expect(await notes.spendPolicies(1)).to.equal(100);
+    expect((await recurringPledges.pledges(1)).spendDelay).to.equal(100);
   });
 
-  it("copies policy edits only to later notes and enforces owner and delay bounds", async function () {
-    const { alice, bob, carol, notes, recurringPledges, token } = await deployFixture();
-    const id = ethers.id("dns:example.org");
+  it("copies policy edits only to later notes and enforces the owner", async function () {
+    const { alice, bob, notes, recurringPledges, token } = await deployFixture();
     await token.connect(alice).approve(notes.target, 30_000n);
     await recurringPledges.connect(alice).createStandingPledge(
-      bob.address, token.target, 10_000n, 60, "bafy-cause", 100, 0, true, [carol.address], []
+      bob.address, token.target, 10_000n, 60, "bafy-cause", 100
     );
-    await expect(recurringPledges.connect(bob).setPledgeFineListed(1, id, true))
+    await expect(recurringPledges.connect(bob).updateSpendPolicy(1, 40))
       .to.be.revertedWithCustomError(recurringPledges, "NotPledgeOwner");
-    await expect(recurringPledges.connect(bob).setPledgeUnsuspiciousDelay(1, 20))
-      .to.be.revertedWithCustomError(recurringPledges, "NotPledgeOwner");
-    await expect(recurringPledges.setPledgeUnsuspiciousDelay(1, 101))
-      .to.be.revertedWithCustomError(recurringPledges, "UnsuspiciousDelayExceedsStanding");
-    await recurringPledges.setPledgeFineListed(1, id, true);
-    await recurringPledges.setPledgeUnsuspiciousDelay(1, 40);
+    await recurringPledges.updateSpendPolicy(1, 40);
     await time.increase(60);
     await recurringPledges.executeDue(1);
-    expect(await notes.fineList(1)).to.deep.equal([]);
-    expect((await notes.spendPolicies(1)).unsuspiciousDelay).to.equal(0);
-    expect(await notes.fineList(2)).to.deep.equal([id]);
-    expect((await notes.spendPolicies(2)).unsuspiciousDelay).to.equal(40);
-    expect((await notes.spendPolicies(2)).strictMode).to.equal(true);
-    expect(await notes.isSpendFlagger(2, carol.address)).to.equal(true);
-    await recurringPledges.setPledgeFineListed(1, id, false);
-    await recurringPledges.updateSpendPolicy(1, 10, false, []);
-    expect((await recurringPledges.pledges(1)).unsuspiciousDelay).to.equal(10);
+    expect(await notes.spendPolicies(1)).to.equal(100);
+    expect(await notes.spendPolicies(2)).to.equal(40);
+    await recurringPledges.updateSpendPolicy(1, 10);
+    expect((await recurringPledges.pledges(1)).spendDelay).to.equal(10);
     await time.increase(60);
     await recurringPledges.executeDue(1);
-    expect(await notes.fineList(3)).to.deep.equal([]);
-    expect((await notes.spendPolicies(3)).unsuspiciousDelay).to.equal(10);
-    expect(await notes.fineList(2)).to.deep.equal([id]);
-    expect((await notes.spendPolicies(2)).unsuspiciousDelay).to.equal(40);
+    expect(await notes.spendPolicies(3)).to.equal(10);
+    expect(await notes.spendPolicies(2)).to.equal(40);
     await recurringPledges.cancelStandingPledge(1);
-    await expect(recurringPledges.setPledgeFineListed(1, id, true))
+    await expect(recurringPledges.updateSpendPolicy(1, 5))
       .to.be.revertedWithCustomError(recurringPledges, "PledgeInactive");
   });
 
@@ -94,16 +75,12 @@ describe("RecurringPledges", function () {
       amount,
       period,
       "bafy-cause",
-      0,
-      0,
-      false,
-      [],
-      []
+      0
     );
 
     await expect(tx)
       .to.emit(recurringPledges, "StandingPledgeCreated")
-      .withArgs(1, alice.address, bob.address, await token.getAddress(), amount, period, "bafy-cause", 0, 0, false)
+      .withArgs(1, alice.address, bob.address, await token.getAddress(), amount, period, "bafy-cause", 0, 0)
       .and.to.emit(notes, "NoteCreated")
       .withArgs(1, alice.address, bob.address, amount, await token.getAddress(), 0, 0)
       .and.to.emit(recurringPledges, "StandingPledgeExecuted")
@@ -134,11 +111,7 @@ describe("RecurringPledges", function () {
       amount,
       period,
       "bafy-cause",
-      0,
-      0,
-      false,
-      [],
-      []
+      0
     );
 
     await expect(recurringPledges.connect(carol).executeDue(1))
@@ -165,11 +138,7 @@ describe("RecurringPledges", function () {
       amount,
       60,
       "bafy-cause",
-      0,
-      0,
-      false,
-      [],
-      []
+      0
     );
 
     await expect(recurringPledges.connect(carol).cancelStandingPledge(1))
@@ -192,11 +161,7 @@ describe("RecurringPledges", function () {
       await token.getAddress(),
       10_000n,
       bob.address,
-      0,
-      0,
-      false,
-      [],
-      []
+      0
     )).to.be.revertedWithCustomError(notes, "UnauthorizedRecurringPledgeRegistry");
   });
 

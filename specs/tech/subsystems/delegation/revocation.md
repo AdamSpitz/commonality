@@ -22,6 +22,6 @@ Partial takeback is not this walk. It is still one cash note, and it still does 
 
 `refundIntoNote` still requires the controller (the delegate if set, otherwise the donor). After the receipt has been revoked, only she can refund it, and the new cash note copies her as donor with no delegate. If she has not revoked it, the delegate refunds into a cash note that still names him.
 
-A purchase copies that payment note's delay, unsuspicious delay, strict mode, flaggers, and fine list onto the receipt. She can edit that copy while the receipt exists. Editing the unspent remainder does not change a receipt already issued. A refund copies the receipt's rules onto the new settlement-token note.
+A purchase copies that payment note's delay onto the receipt. She can edit that copy while the receipt exists. Editing the unspent remainder does not change a receipt already issued. A refund copies the receipt's current delay onto the new settlement-token note.
 
-`claimReimbursementIntoNote` copies the receipt's donor and delegate onto the new cash note and does not copy the rules. A reimbursement note that is already inside the closure can still be revoked by the walk above.
+`claimReimbursementIntoNote` copies the receipt's donor, delegate, and delay onto the new cash note. A reimbursement note that is already inside the closure can still be revoked by the walk above.

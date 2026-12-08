@@ -483,36 +483,6 @@ export async function redeemPoolIntoNote(clients: WriteClients, contract: Delega
   return extractCreatedNoteId(clients, hash);
 }
 
-export async function setUnsuspiciousDelay(
-  clients: WriteClients,
-  delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; delay: bigint },
-): Promise<Hash> {
-  return clients.walletClient.writeContract({
-    address: delegatableNotesContract.address,
-    abi: delegatableNotesContract.abi,
-    functionName: 'setUnsuspiciousDelay',
-    args: [params.noteId, params.delay],
-    chain: clients.walletClient.chain,
-    account: clients.walletClient.account!,
-  });
-}
-
-export async function setFineListed(
-  clients: WriteClients,
-  delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; beneficiaryId: `0x${string}`; allowed: boolean },
-): Promise<Hash> {
-  return clients.walletClient.writeContract({
-    address: delegatableNotesContract.address,
-    abi: delegatableNotesContract.abi,
-    functionName: 'setFineListed',
-    args: [params.noteId, params.beneficiaryId, params.allowed],
-    chain: clients.walletClient.chain,
-    account: clients.walletClient.account!,
-  });
-}
-
 export async function setSpendDelay(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
@@ -523,36 +493,6 @@ export async function setSpendDelay(
     abi: delegatableNotesContract.abi,
     functionName: 'setSpendDelay',
     args: [params.noteId, params.delay],
-    chain: clients.walletClient.chain,
-    account: clients.walletClient.account!,
-  });
-}
-
-export async function setStrictMode(
-  clients: WriteClients,
-  delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; enabled: boolean },
-): Promise<Hash> {
-  return clients.walletClient.writeContract({
-    address: delegatableNotesContract.address,
-    abi: delegatableNotesContract.abi,
-    functionName: 'setStrictMode',
-    args: [params.noteId, params.enabled],
-    chain: clients.walletClient.chain,
-    account: clients.walletClient.account!,
-  });
-}
-
-export async function setSpendFlagger(
-  clients: WriteClients,
-  delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint; flagger: Address; allowed: boolean },
-): Promise<Hash> {
-  return clients.walletClient.writeContract({
-    address: delegatableNotesContract.address,
-    abi: delegatableNotesContract.abi,
-    functionName: 'setSpendFlagger',
-    args: [params.noteId, params.flagger, params.allowed],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });

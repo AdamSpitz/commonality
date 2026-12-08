@@ -381,7 +381,7 @@ export const ProjectFactoryAbi = [
         "type": "address"
       },
       {
-        "internalType": "contract AssuranceContract",
+        "internalType": "contract MultiERC1155AssuranceContract",
         "name": "",
         "type": "address"
       }
@@ -455,7 +455,7 @@ export const ProjectFactoryAbi = [
         "type": "address"
       },
       {
-        "internalType": "contract AssuranceContract",
+        "internalType": "contract MultiERC1155AssuranceContract",
         "name": "",
         "type": "address"
       }
@@ -529,7 +529,7 @@ export const ProjectFactoryAbi = [
         "type": "address"
       },
       {
-        "internalType": "contract AssuranceContract",
+        "internalType": "contract MultiERC1155AssuranceContract",
         "name": "",
         "type": "address"
       }
@@ -608,7 +608,7 @@ export const ProjectFactoryAbi = [
         "type": "address"
       },
       {
-        "internalType": "contract AssuranceContract",
+        "internalType": "contract MultiERC1155AssuranceContract",
         "name": "",
         "type": "address"
       }
@@ -677,7 +677,7 @@ export const ProjectFactoryAbi = [
         "type": "address"
       },
       {
-        "internalType": "contract AssuranceContract",
+        "internalType": "contract MultiERC1155AssuranceContract",
         "name": "",
         "type": "address"
       }
@@ -756,7 +756,7 @@ export const ProjectFactoryAbi = [
         "type": "address"
       },
       {
-        "internalType": "contract AssuranceContract",
+        "internalType": "contract MultiERC1155AssuranceContract",
         "name": "",
         "type": "address"
       }

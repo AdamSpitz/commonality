@@ -56,7 +56,7 @@ describe('Reimbursement pools: Solidity', function () {
       const before = await token.balanceOf(a);
       const redeem = () => custodyExit
         ? pool.connect(a).redeemPoolSharesTo(a.address, 100)
-        : pool.connect(a).redeemPools();
+        : pool.connect(a).reclaimUnclaimedShare();
       await expect(redeem()).to.be.revertedWithCustomError(pool, 'InsufficientRedemptionPot')
         .withArgs(required - 1n, required);
       expect(await token.balanceOf(a)).to.equal(before);
@@ -113,8 +113,9 @@ describe('Reimbursement pools: Solidity', function () {
     await time.increaseTo(await pool.succeededAt() + await pool.unclaimedProceedsWindow());
     snapshot = await getFold();
     expect(snapshot.project.potState).to.equal('released');
-    expect(await pool.potState()).to.equal(0);
-    for (const h of [c, a, b]) await pool.connect(h).redeemPools();
+    expect(await pool.stage()).to.equal(1); // Succeeded stored; expiry is visible, not written yet
+    expect(await pool.effectiveStage()).to.equal(3);
+    for (const h of [c, a, b]) await pool.connect(h).reclaimUnclaimedShare();
     if (await pool.withdrawableReimbursements(b) > 0n) await pool.connect(b).withdrawReimbursement();
     snapshot = await getFold();
     expect(BigInt(snapshot.project.pot)).to.equal(await pool.pot());
@@ -129,7 +130,7 @@ describe('Reimbursement pools: Solidity', function () {
     expect(await pool.reimburserBalance(c)).to.equal(60);
     expect(await pool.withdrawableReimbursements(a)).to.equal(60);
     await pool.connect(recipient).refuse();
-    for (const h of [c, a, b]) await pool.connect(h).redeemPools();
+    for (const h of [c, a, b]) await pool.connect(h).reclaimUnclaimedShare();
     expect(await pool.pot()).to.equal(0);
     expect(await pool.reimburserBalance(c)).to.equal(0);
     await pool.connect(a).withdrawReimbursement();
@@ -161,7 +162,7 @@ describe('Reimbursement pools: Solidity', function () {
     await expect(pool.noteFailure()).to.be.reverted;
     await expect(pool.connect(a).refundERC1155(a.address, receipts.target, [1], [10], '0x'))
       .to.be.revertedWithCustomError(pool, 'ConditionNotFailed');
-    expect(await pool.failureRecorded()).to.equal(false);
+    expect(await pool.stage()).to.equal(1);
     expect(await pool.pot()).to.equal(10);
   });
 
@@ -173,7 +174,7 @@ describe('Reimbursement pools: Solidity', function () {
     await condition.setOutcome(false, true);
     expect(await pool.outstandingReimbursementTotal()).to.equal(0);
     await pool.connect(b).refundERC1155(b.address, receipts.target, [1, 2], [3, 1], '0x');
-    expect(await pool.failureRecorded()).to.equal(true);
+    expect(await pool.stage()).to.equal(4);
     await condition.setOutcome(true, false);
     await expect(scout(a, 1)).to.be.reverted;
     await expect(pool.noteSuccess()).to.be.reverted;
@@ -195,8 +196,8 @@ describe('Reimbursement pools: Solidity', function () {
     await scout(a, 10); await succeed(); await pool.noteSuccess();
     const at = await pool.succeededAt() + await pool.unclaimedProceedsWindow();
     await time.increaseTo(at);
-    expect(await pool.potState()).to.equal(0);
-    expect(await pool.effectivePotState()).to.equal(2);
+    expect(await pool.stage()).to.equal(1);
+    expect(await pool.effectiveStage()).to.equal(3);
     await expect(pool.connect(recipient).claim.staticCall()).to.be.reverted;
     await expect(scout(b, 1)).to.be.reverted;
     await expect(donate(b, 1)).to.be.reverted;
@@ -204,7 +205,7 @@ describe('Reimbursement pools: Solidity', function () {
     await expect(reimburse(b, 1, false)).to.be.reverted;
     await expect(pool.connect(a).forgoReimbursement(1)).to.be.reverted;
     await expect(pool.connect(a).forgoAllReimbursement()).to.be.reverted;
-    await expect(pool.connect(a).redeemPools()).to.emit(pool, 'PoolReleased');
+    await expect(pool.connect(a).reclaimUnclaimedShare()).to.emit(pool, 'PoolReleased');
     await expect(pool.releaseExpired()).not.to.emit(pool, 'PoolReleased');
     expect(await pool.pot()).to.equal(0);
   });
@@ -215,7 +216,7 @@ describe('Reimbursement pools: Solidity', function () {
     await time.increaseTo(await pool.succeededAt() + await pool.unclaimedProceedsWindow());
     await reimburse(b, 1, false);
     await expect(pool.connect(a).forgoAllReimbursement()).to.be.revertedWithCustomError(pool, 'ReimbursementAlreadyStarted');
-    expect(await pool.effectivePotState()).to.equal(1);
+    expect(await pool.effectiveStage()).to.equal(2);
     await expect(pool.releaseExpired()).to.be.reverted;
   });
 
@@ -267,11 +268,135 @@ describe('Reimbursement pools: Solidity', function () {
     }
     await pool.connect(recipient).refuse(); exact.release();
     for (const i of [3, 0, 2, 1]) {
-      await pool.connect(holders[i]).redeemPools(); exact.redeem(i);
+      await pool.connect(holders[i]).reclaimUnclaimedShare(); exact.redeem(i);
       if (exact.withdrawable(i) > 0n) await pool.connect(holders[i]).withdrawReimbursement();
       exact.withdraw(i);
     }
-    await pool.connect(holders[5]).redeemPools(); exact.redeem('payer');
+    await pool.connect(holders[5]).reclaimUnclaimedShare(); exact.redeem('payer');
+    await assertSolvency(pool, token, [recipient, ...holders]);
     expect(await token.balanceOf(pool.target)).to.equal(exact.cash);
   });
+
+  it('records live success on forgo and donate, and a reverted scout buy does not start the clock', async () => {
+    const { holders: [a, b], pool, receipts, scout, succeed } = await loadFixture(fixture);
+    await scout(a, 10);
+    await succeed();
+    expect(await pool.stage()).to.equal(0);
+    expect(await pool.effectiveStage()).to.equal(1);
+    expect(await pool.succeededAt()).to.equal(0);
+    await expect(scout(b, 1)).to.be.revertedWithCustomError(pool, 'PoolClosed');
+    expect(await pool.stage()).to.equal(0);
+    expect(await pool.succeededAt()).to.equal(0);
+
+    await expect(pool.connect(a).forgoReimbursement(1)).to.emit(pool, 'SuccessNoted');
+    const started = await pool.succeededAt();
+    expect(await pool.stage()).to.equal(1);
+    expect(started).to.not.equal(0);
+    await pool.connect(b).donateNormallyERC1155(b.address, receipts.target, [1], [1], '0x');
+    expect(await pool.succeededAt()).to.equal(started);
+    expect(await pool.stage()).to.equal(1);
+  });
+
+  it('locks a cancellable condition in the purchase that reaches the threshold', async () => {
+    const { holders: [a, b], pool, receipts } = await fixture('MultiERC1155AssuranceContract', false);
+    const latest = await ethers.provider.getBlock('latest');
+    const base = await (await ethers.getContractFactory('ValueThresholdCondition')).deploy(
+      pool.target, 1, latest.timestamp + 86400
+    );
+    const gate = await (await ethers.getContractFactory('MockThirdPartySuccessGate')).deploy();
+    await gate.setCanSucceed(true);
+    const wrapped = await (await ethers.getContractFactory('CancellableCondition')).deploy(
+      base.target, b.address, gate.target, ethers.id('lock-on-donate')
+    );
+    await pool.setCondition(wrapped.target);
+    await expect(pool.connect(a).buyERC1155(a.address, receipts.target, [1], [1], '0x'))
+      .to.emit(pool, 'SuccessNoted');
+    expect(await pool.stage()).to.equal(1);
+    expect(await pool.succeededAt()).to.not.equal(0);
+    expect(await wrapped.successLocked()).to.equal(true);
+    await expect(wrapped.connect(b).cancel()).to.be.revertedWithCustomError(wrapped, 'ConditionAlreadySucceeded');
+  });
+
+  it('lets a scout forgo after claim until reimbursement starts', async () => {
+    const { recipient, holders: [a], pool, scout, succeed } = await loadFixture(fixture);
+    await scout(a, 10);
+    await succeed();
+    await pool.connect(recipient).claim();
+    await pool.connect(a).forgoReimbursement(4);
+    expect(await pool.scoutShares(a)).to.equal(6);
+    expect(await pool.donatedBalance(a)).to.equal(4);
+    expect(await pool.stage()).to.equal(2);
+  });
+
+  it('keeps pot and reimbursement-cash obligations, including 1-wei rounding dust', async () => {
+    const { recipient, holders: [a, b, c], pool, token, scout, donate, reimburse, succeed } =
+      await loadFixture(fixture);
+    const parties = [recipient, a, b, c];
+    await scout(a, 1); await assertSolvency(pool, token, parties);
+    await scout(b, 2); await assertSolvency(pool, token, parties);
+    await donate(c, 1); await assertSolvency(pool, token, parties);
+    await succeed();
+    expect(await pool.stage()).to.equal(0);
+    expect(await pool.effectiveStage()).to.equal(1);
+    await assertSolvency(pool, token, parties);
+    await donate(c, 1);
+    expect(await pool.stage()).to.equal(1);
+    await assertSolvency(pool, token, parties);
+    await reimburse(c, 1);
+    await assertSolvency(pool, token, parties);
+    const earned = await pool.earnedReimbursement(a.address)
+      + await pool.earnedReimbursement(b.address)
+      + await pool.earnedReimbursement(c.address);
+    expect(earned).to.be.lt(await pool.totalReimbursed());
+    const residual = await pool.unreimbursedValue(1) + await pool.unreimbursedValue(2);
+    expect(residual).to.be.lt(await pool.totalScoutShares() - await pool.totalReimbursed());
+    await pool.connect(recipient).refuse();
+    expect(await pool.stage()).to.equal(3);
+    await assertSolvency(pool, token, parties);
+    await pool.connect(a).reclaimUnclaimedShare();
+    await pool.connect(b).reclaimUnclaimedShare();
+    await pool.connect(c).reclaimUnclaimedShare();
+    await assertSolvency(pool, token, parties);
+    expect(await pool.pot()).to.be.gt(0);
+  });
+
+  it('covers reimbursement cash after claim, when the pot has already been paid out', async () => {
+    const { recipient, holders: [a, b, c], pool, token, scout, reimburse, succeed } = await loadFixture(fixture);
+    const parties = [recipient, a, b, c];
+    await scout(a, 1);
+    await scout(b, 2);
+    await succeed();
+    await pool.connect(recipient).claim();
+    expect(await pool.stage()).to.equal(2);
+    await assertSolvency(pool, token, parties, false);
+    const stillOwed = await pool.unreimbursedValue(1) + await pool.unreimbursedValue(2);
+    expect(stillOwed).to.be.gt(await pool.pot());
+    await reimburse(c, 1, false);
+    await assertSolvency(pool, token, parties, false);
+    const earned = await pool.earnedReimbursement(a.address) + await pool.earnedReimbursement(b.address);
+    expect(earned).to.be.lt(await pool.totalReimbursed());
+  });
 });
+
+async function assertSolvency(pool, token, parties, potObligation = true) {
+  let unreimbursed = 0n;
+  let reimburser = 0n;
+  let donated = 0n;
+  let earnedUnwithdrawn = 0n;
+  let withdrawn = 0n;
+  for (const party of parties) {
+    const holder = party.address;
+    const shares = await pool.scoutShares(holder);
+    const redeemed = await pool.redeemedScoutShares(holder);
+    unreimbursed += await pool.unreimbursedValue(shares - redeemed);
+    reimburser += await pool.reimburserBalance(holder);
+    donated += await pool.donatedBalance(holder);
+    earnedUnwithdrawn += await pool.withdrawableReimbursements(holder);
+    withdrawn += await pool.reimbursementsWithdrawn(holder);
+  }
+  const pot = await pool.pot();
+  const totalReimbursed = await pool.totalReimbursed();
+  if (potObligation) expect(unreimbursed + reimburser + donated).to.be.lte(pot);
+  expect(earnedUnwithdrawn).to.be.lte(totalReimbursed - withdrawn);
+  expect(await token.balanceOf(pool.target)).to.be.gte(pot + totalReimbursed - withdrawn);
+}

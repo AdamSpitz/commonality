@@ -5,7 +5,6 @@ pragma solidity 0.8.33;
 import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 import {PremintingERC1155, PremintingERC1155Clone} from "../utils/PremintingERC1155.sol";
-import {AssuranceContract} from "./AssuranceContract.sol";
 import {MultiERC1155AssuranceContract} from "./AssuranceContracts.sol";
 import {BeneficiaryAssuranceContract} from "./BeneficiaryAssuranceContract.sol";
 import {IAssuranceCondition} from "./IAssuranceCondition.sol";
@@ -325,7 +324,7 @@ contract ProjectFactory {
     uint256[] memory ids,
     uint256[] memory counts,
     uint256[] memory prices
-  ) public returns (IERC1155, AssuranceContract) {
+  ) public returns (IERC1155, MultiERC1155AssuranceContract) {
     if (threshold == 0) revert InvalidThreshold();
     // slither-disable-next-line timestamp
     if (deadline <= block.timestamp) revert InvalidDeadline();
@@ -377,7 +376,7 @@ contract ProjectFactory {
     uint256[] memory ids,
     uint256[] memory counts,
     uint256[] memory prices
-  ) public returns (IERC1155, AssuranceContract) {
+  ) public returns (IERC1155, MultiERC1155AssuranceContract) {
     if (beneficiaryId == bytes32(0)) revert InvalidRecipientAddress();
     if (threshold == 0) revert InvalidThreshold();
     if (deadline <= block.timestamp) revert InvalidDeadline();
@@ -434,7 +433,7 @@ contract ProjectFactory {
     uint256[] memory counts,
     uint256[] memory prices,
     string[] memory workIds
-  ) public returns (IERC1155, AssuranceContract) {
+  ) public returns (IERC1155, MultiERC1155AssuranceContract) {
     if (beneficiaryId == bytes32(0)) revert InvalidRecipientAddress();
     if (threshold == 0) revert InvalidThreshold();
     if (deadline <= block.timestamp) revert InvalidDeadline();
@@ -490,7 +489,7 @@ contract ProjectFactory {
     uint256[] memory ids,
     uint256[] memory counts,
     uint256[] memory prices
-  ) public returns (IERC1155, AssuranceContract) {
+  ) public returns (IERC1155, MultiERC1155AssuranceContract) {
     CreateProjectParams memory params = CreateProjectParams({
       metadataURI: metadataURI,
       contractURI: contractURI,
@@ -530,7 +529,7 @@ contract ProjectFactory {
     uint256[] memory counts,
     uint256[] memory prices,
     string[] memory workIds
-  ) public returns (IERC1155, AssuranceContract) {
+  ) public returns (IERC1155, MultiERC1155AssuranceContract) {
     if (threshold == 0) revert InvalidThreshold();
     if (deadline <= block.timestamp) revert InvalidDeadline();
     CreateProjectParams memory params = CreateProjectParams({
@@ -569,7 +568,7 @@ contract ProjectFactory {
     uint256[] memory counts,
     uint256[] memory prices,
     string[] memory workIds
-  ) public returns (IERC1155, AssuranceContract) {
+  ) public returns (IERC1155, MultiERC1155AssuranceContract) {
     if (transitAddress == address(0)) revert InvalidTransitAddress();
     if (ticketProjectOf[transitAddress] != address(0)) revert DuplicateTransitAddress();
     if (threshold == 0) revert InvalidThreshold();

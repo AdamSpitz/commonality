@@ -597,7 +597,7 @@ describe('reimbursement reads', () => {
     const contributor = '0x5555555555555555555555555555555555555555' as const;
     const machinery = makeMachineryWithClient({
       readContract: async ({ functionName, args }) => {
-        assert.strictEqual(functionName, 'reimbursableAmount');
+        assert.strictEqual(functionName, 'withdrawableReimbursements');
         assert.deepStrictEqual(args, [contributor]);
         return 125n;
       },
