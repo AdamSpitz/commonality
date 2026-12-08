@@ -34,6 +34,7 @@ The invariant is checked by `hardhat/test/GasTankSettlementInvariant.test.js` ag
 ## Consequences
 
 - Sponsors are overcharged by up to the buffer on each operation. At Base fee levels this is well under a cent. The extra stays in the deposit as surplus, which only the owner can withdraw through `withdrawQuotedGasSurplus`, and only beyond `totalTankBalance`. It is never taken from a sponsor's balance.
+- If EntryPoint v0.7 finishes an operation without a successful `postOp` callback, the full quote remains charged. When EntryPoint reserves a quote, it removes the prefund from the available deposit and the tank debits the same amount from the sponsor. A later refund increases available custody by at least as much as it increases sponsor balances, so maintenance and surplus withdrawal can use the available custody while quotes are outstanding.
 - There is no trusted reporter and no off-chain service, and no refund is ever left pending.
 - **Accepted, not a finding:** refunds are not exact to the wei. A review that flags "postOp's `actualGasCost` excludes post-op gas and penalty" should point here. The issue it describes is covered by the buffer and tested by the invariant.
 - **Re-check when** `postOp` or the vault's settlement code gets more expensive, the EntryPoint version changes, or a hard fork reprices storage. The test will fail if the buffer becomes too small.

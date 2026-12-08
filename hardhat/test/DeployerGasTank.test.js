@@ -361,8 +361,7 @@ describe("DeployerGasTank", function () {
     const refund = ethers.parseEther("0.0004");
     const context = (await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, maxCost)).context;
     await entryPoint.validatePaymasterUserOp(paymaster, op, maxCost);
-    await expect(gasTank.withdrawQuotedGasSurplus(deployer.address))
-      .to.be.revertedWithCustomError(gasTank, "QuoteStillOpen");
+    await gasTank.replenishFaceDeposits();
 
     await entryPoint.depositTo(face, { value: ethers.parseEther("1") });
     await expect(entryPoint.postOp(paymaster, 0, context, maxCost - refund))

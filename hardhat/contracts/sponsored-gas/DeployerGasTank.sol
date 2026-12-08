@@ -95,7 +95,6 @@ contract DeployerGasTank is Ownable {
   error PaymasterFaceAlreadyAdded();
   error InvalidPaymasterFace();
   error NoSurplus();
-  error QuoteStillOpen();
 
   constructor(
     address settlementToken_,
@@ -118,7 +117,6 @@ contract DeployerGasTank is Ownable {
     tankBalance[deployer] += msg.value;
     totalTankBalance += msg.value;
     emit TankFunded(msg.sender, deployer, msg.value);
-    _settleSponsoredGas();
     GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
   }
 
@@ -179,24 +177,20 @@ contract DeployerGasTank is Ownable {
 
   function setFaceDepositFloor(uint256 floor) external onlyOwner {
     _setFaceDepositFloor(floor);
-    _settleSponsoredGas();
     GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, floor);
   }
 
   function replenishFaceDeposits() external {
-    _settleSponsoredGas();
     GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
   }
 
   function rebalanceFaceDeposits() external onlyOwner {
-    _settleSponsoredGas();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
     GasTankEntryPointDeposits.topUpToFloor(paymasterFaces, faceDepositFloor);
   }
 
   function topUpFace(address face, uint256 target) external onlyOwner {
     if (!isPaymaster[face]) revert NotPaymasterFace();
-    _settleSponsoredGas();
     GasTankEntryPointDeposits.topUp(face, target);
   }
 
@@ -209,7 +203,6 @@ contract DeployerGasTank is Ownable {
   /// @notice Pay the tank owner ETH that is not part of any funder's balance and not an unsettled fee return.
   function withdrawQuotedGasSurplus(address payable to) external onlyOwner {
     if (to == address(0)) revert InvalidProject();
-    _settleSponsoredGas();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
     uint256 custody = address(this).balance;
     if (custody <= totalTankBalance) revert NoSurplus();
@@ -256,11 +249,6 @@ contract DeployerGasTank is Ownable {
     emit TankRefunded(sponsor, refund);
   }
 
-  function _settleSponsoredGas() private view {
-    for (uint256 i = 0; i < paymasterFaces.length; i++) {
-      if (GasQuoteSettlement.hasUnsettled(gasQuotes, paymasterFaces[i])) revert QuoteStillOpen();
-    }
-  }
 
   function _setSponsorshipConfig(
     uint192 maxSponsoredWeiPerWalletPerWindow,

@@ -84,8 +84,8 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
       await runBundle([op(anchorA), op(anchorB), op(anchorA)], [0, 1, 0]);
 
       // A top-up landing between bundles must not be credited to anyone as a refund.
-      await ep.depositTo(face, { value: ethers.parseEther("0.5") });
       const topUpBalances = await balances();
+      await ep.depositTo(face, { value: ethers.parseEther("0.5") });
       await assertPotCoversBalances();
       expect(await balances()).to.deep.equal(topUpBalances);
 
