@@ -6,22 +6,12 @@ export const FixedControllerFactoryAbi = [
     "inputs": [
       {
         "internalType": "address",
-        "name": "registry",
-        "type": "address"
-      },
-      {
-        "internalType": "address",
         "name": "tokenRegistry",
         "type": "address"
       }
     ],
     "stateMutability": "nonpayable",
     "type": "constructor"
-  },
-  {
-    "inputs": [],
-    "name": "InvalidRecipient",
-    "type": "error"
   },
   {
     "inputs": [],
@@ -63,68 +53,6 @@ export const FixedControllerFactoryAbi = [
       }
     ],
     "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "beneficiaryRegistry",
-    "outputs": [
-      {
-        "internalType": "address",
-        "name": "",
-        "type": "address"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "owner",
-        "type": "address"
-      },
-      {
-        "internalType": "address",
-        "name": "recipient",
-        "type": "address"
-      },
-      {
-        "internalType": "address",
-        "name": "paymentToken",
-        "type": "address"
-      },
-      {
-        "internalType": "address",
-        "name": "erc1155Addr",
-        "type": "address"
-      },
-      {
-        "internalType": "string",
-        "name": "projectMetadataCid",
-        "type": "string"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "beneficiaryId",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "address",
-        "name": "registry",
-        "type": "address"
-      }
-    ],
-    "name": "create",
-    "outputs": [
-      {
-        "internalType": "contract FixedControllerAssuranceContract",
-        "name": "ac",
-        "type": "address"
-      }
-    ],
-    "stateMutability": "nonpayable",
     "type": "function"
   },
   {

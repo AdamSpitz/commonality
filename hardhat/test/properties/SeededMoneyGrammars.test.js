@@ -385,18 +385,13 @@ describe("Seeded money grammars", function () {
     });
   }
 
-  it("reverts when the named beneficiary payout is not the recipient, and createDirect still works", async function () {
-    const [owner, recipient, other] = await ethers.getSigners();
-    const registry = await (await ethers.getContractFactory("MockPayoutRegistry")).deploy();
-    await registry.setPayout(other.address);
+  it("createDirect deploys a fixed-wallet project and records it as a primary market", async function () {
+    const [owner, recipient] = await ethers.getSigners();
     const tokens = await ethers.deployContract("PaymentTokenRegistry", [owner.address]);
     const payment = await (await ethers.getContractFactory("PremintingERC20")).deploy(owner.address, "PAY", "PAY", "");
     await tokens.allow(payment.target);
     const receipts = await (await ethers.getContractFactory("PremintingERC1155")).deploy(owner.address, "", "");
-    const factory = await (await ethers.getContractFactory("FixedControllerFactory")).deploy(registry.target, tokens.target);
-    await expect(factory.create(
-      owner.address, recipient.address, payment.target, receipts.target, "cid", ethers.id("ben"), registry.target,
-    )).to.be.revertedWithCustomError(factory, "InvalidRecipient");
+    const factory = await (await ethers.getContractFactory("FixedControllerFactory")).deploy(tokens.target);
     const directAddress = await factory.createDirect.staticCall(
       owner.address, recipient.address, payment.target, receipts.target, "cid",
     );

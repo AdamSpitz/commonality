@@ -86,6 +86,24 @@ describe('beneficiary-scoped work funding', function () {
     await expect(create(bob, bob, bobId)).to.be.revertedWithCustomError(workRegistry, 'WorkPermanentlyFunded');
   });
 
+  it('follows a payout rotation for a project created after the name was verified', async function () {
+    const { factory, beneficiaryRegistry, initiator, bob, other, create, fund, verify } = await setup();
+    const bobId = ethers.keccak256(ethers.toUtf8Bytes('dns:bob-rotated.example'));
+    await verify(bobId, bob);
+    const project = await create(initiator, bob, bobId);
+    await fund(project);
+    await beneficiaryRegistry.connect(bob).rotatePayoutAddress(bobId, other.address);
+    await expect(factory.connect(bob).acceptWorkProject(project.ac.target)).to.be.revertedWithCustomError(project.condition, 'OnlyBeneficiary');
+    await factory.connect(other).acceptWorkProject(project.ac.target);
+    await ethers.provider.send('evm_increaseTime', [7 * DAY + 1]);
+    await ethers.provider.send('evm_mine', []);
+    expect(await project.condition.hasSucceeded()).to.equal(true);
+    await expect(project.ac.connect(bob).claim()).to.be.revertedWithCustomError(project.ac, 'NotPayoutAddress');
+    await expect(project.ac.connect(bob).refuse()).to.be.revertedWithCustomError(project.ac, 'NotPayoutAddress');
+    await project.ac.connect(other).claim();
+    expect(await project.ac.pot()).to.equal(0n);
+  });
+
   it('lets a wallet recipient accept or veto even a fully funded proposal, releasing the entire batch for a retry', async function () {
     const { factory, workRegistry, initiator, bob, other, create, fund } = await setup();
     const first = await create(initiator, bob, undefined, [WORK, 'maintenance:october']);

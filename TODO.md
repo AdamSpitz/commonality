@@ -16,6 +16,8 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 ----
 
+- Consider making a plain wallet just another kind of beneficiary, so every project uses the one claim path (`BeneficiaryAssuranceContract`, which reads the registry's current payout address at claim time) and `FixedControllerFactory`/`FixedControllerAssuranceContract` can go. Two paths is how the frozen-payout audit finding happened. The registry would need to treat a wallet id as verified from the start with itself as payout; decide whether a wallet may rotate (that would also give stolen-key recovery to wallet projects). Work-item scoping already does this via `walletWorkBeneficiary`. This changes how money flows, so it needs its own security review.
+
 - Write `scripts/deploy-mainnet.sh` so a mainnet UI release pins each build, sets the ENS contenthash to that `ipfs://<cid>`, and updates the matching `commonality.works` DNSLink TXT record to the same CID. Decided in [ADR 0029](specs/decisions/0029-mainnet-works-dnslink.md); do not CNAME to `eth.limo` and do not add mainnet IPNS. Model it on `deploy-testnet.sh`, but leave the script unrun against mainnet. Do not deploy contracts, Render, or the live zone as part of writing it.
 
 - Apply geographic board rules to home follow-card summaries in `ui/src/commonality/components/FollowCard.tsx` and `hooks/useCauseProjects.ts`. Scoped personal/cause cards currently aggregate every aligned project, while their expanded `CauseBoard` filters by project metadata. Use the same inclusion rules for counts, funding/reimbursement amounts, new-project headlines, and snapshot cache keys; verify out-of-area projects are excluded and worldwide projects remain included.

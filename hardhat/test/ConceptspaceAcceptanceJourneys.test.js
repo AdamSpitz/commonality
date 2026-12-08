@@ -106,7 +106,7 @@ describe("Conceptspace acceptance journeys", function () {
     const verifier = await ethers.deployContract("MockBeneficiaryVerifier");
     const beneficiaryIdentity = await ethers.deployContract("BeneficiaryIdentity", [verifier.target]);
     const beneficiaryRegistry = await ethers.deployContract("BeneficiaryRegistry", [beneficiaryIdentity.target]);
-    const fixedControllerFactory = await ethers.deployContract("FixedControllerFactory", [beneficiaryRegistry.target, paymentTokenRegistry.target]);
+    const fixedControllerFactory = await ethers.deployContract("FixedControllerFactory", [paymentTokenRegistry.target]);
     const beneficiaryEscrow = await ethers.deployContract("BeneficiaryEscrow", [
       beneficiaryRegistry.target,
     ]);
