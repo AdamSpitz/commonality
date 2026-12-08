@@ -327,6 +327,9 @@ describe("Seeded money grammars", function () {
   }
 
   // 0x6a5: tight call gas (failed op). 0x6a6: large unused gas. 0x6a7: second op in the bundle.
+  // These three can fail with EntryPoint AA33 under `npm run hardhat:coverage` because that
+  // tool rewrites the contracts. They pass under `npm run hardhat:test:raw`. Do not skip them,
+  // mark them expected, or loosen the assertion to make the coverage run green.
   for (const seed of committedSeeds([0x6a5, 0x6a6, 0x6a7])) {
     it(`gas seed ${seed}: reserved maxCost is not reusable and surplus excludes tank balances`, async function () {
       const [owner, sponsorA, sponsorB] = await ethers.getSigners();

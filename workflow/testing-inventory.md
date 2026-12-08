@@ -62,7 +62,7 @@ These match the open backlog in `TODO.md` and `verifier/coverage/validation-rost
 3. **Uniform AI-service fixture harness:** individual services have tests, but there is not yet one consistent cross-service fixture harness that proves schema validity, publication shape, and downstream discoverability without live model calls.
 4. **Rendered-product judgment:** some product LLM checks still judge source/docs rather than rendered pages or screenshots. Founder-authored E2E leaves (`review.founder-e2e.*`) exist so Adam can describe a surface in his own words; they currently explore source, not a live browser session. `review.testnet-two-person-lab` is the live two-client overlay (chat-session dump-prompt). Deterministic `testnet.two-person-browser` drives two Chromium contexts on live Commonality and cause-assist atomize; signed UI connect is still Privy/MetaMask (headless uses lab keys via SDK when mutation is on).
 5. **Performance beyond bundle size:** real latency/throughput/page-interactivity probes against a running stack remain a known gap.
-6. **Adversarial contract paths before mainnet:** the remaining work is an auditor-shaped suite (written conservation equations, seeded multi-step grammars, a finding-to-test index, v0.6 paymaster parity, receipt clones), then a scoped external audit. Plan: [contract-adversarial-plan.md](./contract-adversarial-plan.md). Do not treat the advisory coverage percentage as the gate. Do not start the audit from this item.
+6. **Adversarial contract paths before mainnet:** the internal auditor-shaped suite is done (conservation equations, seeded grammars, finding index, v0.6 paymaster parity, receipt clones). Plan: [contract-adversarial-plan.md](./contract-adversarial-plan.md). Do not add another contract-test campaign to chase the advisory coverage percentage, and do not silence the five known coverage-tool failures. A scoped external audit is still required before mainnet deposits. Do not start that audit from this item.
 7. **Domain UI-state matrices:** LazyGiving, Aligning, Tally, Content Funding, Civility, CSM, and Conceptspace all have partial coverage; the remaining gaps are mostly end-user affordance/state matrices rather than core contract logic.
 
 When adding new coverage, prefer extending the cheapest existing layer that proves the behavior before adding a new slow Playwright/verifier/LLM check.
@@ -76,7 +76,11 @@ testing were rejected) is frozen in
 [ADR 0002](../specs/decisions/0002-code-quality-metrics.md).
 
 - **Contract coverage:** `npm run hardhat:coverage` (solidity-coverage). Run on
-  demand; skips `contracts/test/` mocks.
+  demand; skips `contracts/test/` mocks. Not a threshold, and not a reason to
+  write tests that only move the percentage. Five known failures under that
+  command are the tool rewriting the contracts; they pass in `hardhat:test:raw`.
+  See [contract-coverage-baseline.md](./contract-coverage-baseline.md). Do not
+  mark them expected or loosen them.
 - **Complexity / module size:** ESLint **warnings** repo-wide via the shared
   [`eslint.metrics.mjs`](../eslint.metrics.mjs) fragment. They show up in normal
   `npm run lint` output; no script enforces `--max-warnings`.

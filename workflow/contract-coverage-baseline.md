@@ -14,7 +14,10 @@ that use the same real EntryPoint, and the EIP-170 size check. All five are
 instrumentation: EntryPoint `AA33`, and `DelegatableNotes` runtime size reported
 as 42008 against the 24576 ceiling because coverage bytecode is larger. Those
 cases pass without instrumentation. Do not treat them as product regressions.
-Do not weaken the assertions to get a green coverage run.
+Do not weaken the assertions, skip the tests, or mark them expected so the
+coverage command looks green. A special case in the test file can leak into
+the real suite and hide a real fee bug or a real size overrun. The coverage
+command is a report, not a gate.
 
 ## Compact baseline
 

@@ -9,6 +9,11 @@ const { ethers } = hre;
 //   1. Each sponsor pays at least what the EntryPoint finally charged for their operation.
 //   2. So the ETH the tank controls always covers every sponsor's balance.
 // Run against the real v0.7 EntryPoint, not the mock, because the mock reports no gas price.
+//
+// `npm run hardhat:coverage` rewrites these contracts and the Deployer bundle can then fail
+// with EntryPoint AA33. That failure is the coverage tool, not a product bug. The same test
+// passes under `npm run hardhat:test:raw`. Do not skip it, mark it expected, or loosen the
+// assertion to make the coverage run green. See workflow/contract-coverage-baseline.md.
 describe("Sponsored-gas settlement never spends another sponsor's balance (real EntryPoint v0.7)", function () {
   for (const kind of ["Deployer", "Statement"]) {
     it(`${kind}: two sponsors, shared bundle, failed op, large unused gas, concurrent top-up`, async function () {

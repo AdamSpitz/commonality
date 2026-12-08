@@ -28,7 +28,7 @@ As of the 2026-12-08 baseline, these are done and passing under `npm run hardhat
 - Recurring pledges: creation rejections, exact due boundary, failed execution does not advance `lastExecuted` or pull tokens, seeded conservation of wallet plus notes plus unspent allowance, and `updateSpendPolicy` does not rewrite a note already minted. Notes have no replace function. Do not invent one.
 - December 2026 remediations (separator injection, funded third-party expiry, fee caps, receipt push-back, escrow deposits closed, veto epoch, `maxCost` debit, codehash allowlist, face vault binding) have regression coverage in the content, gas-tank, and verifier suites. The job below is to name them in one index, not to re-derive the fixes.
 
-`npm run hardhat:coverage` can fail `GasTankSettlementInvariant` ("Deployer: two sponsors, shared bundle") with an unrecognized EntryPoint `AA33` that does not reproduce outside instrumentation. Do not treat that as a product regression. Do not "fix" it by weakening the assertion.
+`npm run hardhat:coverage` can fail five cases that pass under `npm run hardhat:test:raw`: `GasTankSettlementInvariant` ("Deployer: two sponsors, shared bundle"), the three seeded gas grammars, and the EIP-170 size check. The fee failures are an unrecognized EntryPoint `AA33` caused by coverage instrumentation. The size failure is the same instrumentation inflating `DelegatableNotes` past 24576 bytes. Do not treat any of the five as a product regression. Do not weaken the assertions, skip the tests, or mark them expected so the coverage command looks green.
 
 ## How an auditor reads a suite
 

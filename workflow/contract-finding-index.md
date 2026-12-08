@@ -48,7 +48,7 @@ An auditor can skip these. Each line is a product choice, not an untested branch
 - `delegateWithDelay` may leave `U > T`. That lengthens the fast path; it must not skip it.
 - A market that underpays principal is not a supported pool. Current pool bytecode pays principal. An arbitrary external market is not in scope unless it is factory-authorized.
 - No ERC-777 / callback token is supported. Payment tokens are the premint token in tests. Fee-on-transfer cannot open a new escrow (`DepositsClosed`).
-- `GasTankSettlementInvariant` can fail under `hardhat coverage` with EntryPoint `AA33` and pass without instrumentation. That is not a product regression. Do not weaken the assertion.
+- `GasTankSettlementInvariant`, the three seeded gas grammars, and the EIP-170 size check can fail under `hardhat coverage` and pass without instrumentation. The fee failures are EntryPoint `AA33`; the size failure is inflated coverage bytecode. That is not a product regression. Do not weaken the assertions, skip the tests, or mark them expected.
 
 ## External audit package
 

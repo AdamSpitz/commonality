@@ -10,6 +10,11 @@ const EIP_170 = 24576;
 // Ceilings are the runtime sizes measured after the 2026-12 simplification.
 // Growing past a ceiling fails this test on purpose. The December review's
 // larger numbers (notes 24155, prospective helper 24463) are historical.
+//
+// `npm run hardhat:coverage` rewrites the bytecode, so DelegatableNotes reports
+// over the 24576-byte ceiling and this test fails. That is the coverage tool, not
+// a real size overrun. It passes under `npm run hardhat:test:raw`. Do not skip it,
+// mark it expected, or loosen the ceiling so the coverage run looks green.
 const CEILINGS = {
   "contracts/delegation/DelegatableNotes.sol:DelegatableNotes": 15982,
   "contracts/content-funding/BeneficiaryVerifier.sol:BeneficiaryVerifier": 3085,
