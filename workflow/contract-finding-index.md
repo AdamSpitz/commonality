@@ -26,6 +26,7 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | P1 — untrusted account codehash | `StatementGasTank` "rejects an account whose codehash is unset or no longer allowlisted"; deployer suite equivalent |
 | Kernel mode checked only on the call-type byte | `DeployerGasTank` "rejects a Kernel mode that is not the canonical single or batch word" |
 | Control-epoch scan on veto and success | `ContentFunding` "pins the control epoch so later retakes do not extend the veto scan or the window" |
+| Veto window length not fixed at registration | `ContentFunding` "does not reopen an expired veto window when the global duration increases" |
 | P1 — second op must not reuse a reserved quote | `GasTankSettlementInvariant` and `GasTankSettlementInvariantV06` "two sponsors, shared bundle…" |
 | P1 — unused gas settlement | Closed by ADR 0032. Same settlement tests. Do not treat "sponsor pays maxCost forever" as the rule. |
 | P1 — `withdrawSurplus` cannot spend `totalTankBalance` | Gas tank surplus tests; settlement tests assert custody ≥ `totalTankBalance` |

@@ -383,7 +383,7 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         }
         // Control cannot start before creation. Success is strictly after the
         // veto window and strictly before the deadline, leaving at least one
-        // valid timestamp. Later control or a longer window can still cause failure.
+        // valid timestamp. Control that starts later still uses this creation-time length.
         uint256 earliestSuccess = block.timestamp + contentVeto.vetoWindowDuration() + 1;
         if (params.deadline <= earliestSuccess) {
             revert ThirdPartyDeadlineTooShort(params.deadline, earliestSuccess);

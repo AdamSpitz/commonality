@@ -1814,8 +1814,19 @@ describe("ContentFunding", function () {
       await contentVeto.setVetoWindowDuration(30n * 86400n);
       expect(await condition.hasSucceeded()).to.be.true;
       await expect(contentVeto.connect(alice).vetoContract(contractAddr))
-        .to.be.revertedWithCustomError(condition, "ConditionAlreadySucceeded");
+        .to.be.revertedWithCustomError(contentVeto, "VetoWindowExpired");
       expect(channelId).to.not.equal(ethers.ZeroHash);
+    });
+
+    it("does not reopen an expired veto window when the global duration increases", async function () {
+      const { contractAddr, condition } = await succeededThirdPartyContract("lengthen-expired");
+      expect(await condition.hasSucceeded()).to.be.true;
+
+      await contentVeto.setVetoWindowDuration(30n * 86400n);
+      expect(await condition.hasSucceeded()).to.be.true;
+      await expect(contentVeto.connect(alice).vetoContract(contractAddr))
+        .to.be.revertedWithCustomError(contentVeto, "VetoWindowExpired");
+      expect(await condition.isCancelled()).to.be.false;
     });
 
     it("preserves refunds when success expires before it is recorded", async function () {
