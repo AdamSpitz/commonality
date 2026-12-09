@@ -788,10 +788,15 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   /// @notice Reimbursement this receipt has earned and not yet collected.
+  /// @dev Earnings are a market view. A later change in that view can fall below what this
+  ///      receipt already collected. Saturate instead of reverting: a revert here would also
+  ///      block redeeming principal.
   function claimableReimbursement(uint256 receiptNoteId) public view returns (uint256) {
     ReimbursementClaim storage claim = reimbursementClaims[receiptNoteId];
     if (claim.primaryMarket == address(0)) return 0;
-    return IReimbursementMarket(claim.primaryMarket).reimbursementEarnedBy(claim.contribution) - claim.withdrawn;
+    uint256 earned = IReimbursementMarket(claim.primaryMarket).reimbursementEarnedBy(claim.contribution);
+    if (earned <= claim.withdrawn) return 0;
+    return earned - claim.withdrawn;
   }
 
   /**
@@ -828,9 +833,16 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 contribution = reimbursementClaims[receiptNoteId].contribution;
     reimbursementClaims[receiptNoteId].withdrawn += earned;
 
-    (address paymentToken, uint256 received) = _redeemPrincipal(primaryMarket, contribution);
+    // Both legs must pay the same token. Adding two balance deltas is only meaningful then.
+    // A zero total is a real settlement when the receipt was already fully reimbursed: the
+    // market redeems the shares and pays nothing more. An authorized market that still owes
+    // principal and pays nothing is not a supported pool; this contract does not invent a quote.
+    address paymentToken = IFundingMarket(primaryMarket).paymentToken();
+    (address redeemedToken, uint256 received) = _redeemPrincipal(primaryMarket, contribution);
+    if (redeemedToken != paymentToken) revert UnexpectedAmount();
     if (earned != 0) {
-      (, uint256 reimbursed) = _withdrawReimbursement(primaryMarket, earned);
+      (address reimbursedToken, uint256 reimbursed) = _withdrawReimbursement(primaryMarket, earned);
+      if (reimbursedToken != paymentToken) revert UnexpectedAmount();
       received += reimbursed;
     }
 
@@ -863,9 +875,14 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256[] memory counts = new uint256[](1);
     ids[0] = id;
     counts[0] = count;
+    uint256 beforeShares = IERC1155(receipt).balanceOf(address(this), id);
     IERC1155(receipt).setApprovalForAll(market, true);
     IRefundableFundingMarket(market).refundERC1155(address(this), receipt, ids, counts, "");
     IERC1155(receipt).setApprovalForAll(market, false);
+    // The cash delta is not enough: a market can pay (or pay nothing) and leave the receipt.
+    // The shares must actually leave custody, or the note would be deleted while the token remains.
+    uint256 afterShares = IERC1155(receipt).balanceOf(address(this), id);
+    if (afterShares > beforeShares || beforeShares - afterShares != count) revert UnexpectedAmount();
     received = IERC20(token).balanceOf(address(this)) - beforeBalance;
   }
 

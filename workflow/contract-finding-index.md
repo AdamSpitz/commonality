@@ -37,6 +37,7 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | Direct spend while a delay is set | `DelegatableNotes waiting period` "spends immediately when the delay is zero and blocks a direct spend when it is not" |
 | Claim ticket replay / wrong domain | `ClaimTicket` "rejects a signature from another chain, contract, or competing stolen-code destination"; "accepts an ERC-1271 destination and blocks a callback from claiming or redeeming twice" |
 | Deleting a note leaves `pendingSpends` | `DelegatableNotes - Refund Into Note` "clears a scheduled spend when a refund deletes the receipt" |
+| Refund/redeem settlement and reimbursement underflow | `DelegatableNotes receipt settlement` "rejects a refund that pays cash without taking the receipt"; "redeems principal after earned reimbursement falls below what was already withdrawn"; "rejects a redeem that adds a second token's balance delta" |
 
 ## Accepted risk register
 
