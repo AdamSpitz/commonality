@@ -379,11 +379,12 @@ contract DeployerGasTank is Ownable {
     address sender,
     AccountCallDecoder.Execution[] memory executions
   ) private view {
-    IERC20 paymentToken;
-    uint256 balance;
-    uint256 allowance;
-    uint256 approvedAmount;
-    bool hasBatchApproval;
+    // Written before they are read. Named so a later buy in the same batch can reuse them.
+    IERC20 paymentToken = IERC20(address(0));
+    uint256 balance = 0;
+    uint256 allowance = 0;
+    uint256 approvedAmount = 0;
+    bool hasBatchApproval = false;
 
     for (uint256 i = 0; i < executions.length; i++) {
       bytes memory callData = executions[i].callData;

@@ -562,6 +562,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     _executePending(noteId, false);
   }
 
+  // Only approveScheduledSpend and executeScheduledSpend call this, and both are nonReentrant.
+  // slither-disable-next-line reentrancy-no-eth
   function _executePending(uint256 noteId, bool early) private {
     PendingSpend memory pending = pendingSpends[noteId];
     if (!pending.exists) revert NoScheduledSpend();
@@ -793,6 +795,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
    * @notice Collect this receipt's earned reimbursement as a new cash note with the receipt's
    *         donor, delegate, and spending rules. The receipt stays, for later reimbursements.
    */
+  // nonReentrant. withdrawn is recorded before the market pays, so a second claim in the same call sees it.
+  // slither-disable-next-line reentrancy-no-eth
   function claimReimbursementIntoNote(uint256 receiptNoteId, address primaryMarket)
     external nonReentrant returns (uint256 reimbursementNoteId)
   {

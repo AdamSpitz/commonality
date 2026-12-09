@@ -328,6 +328,8 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
 
     // ---- Internal: purchases and refunds ---------------------------------------------------
 
+    // Public buyers are nonReentrant. The token callback cannot re-enter a purchase.
+    // slither-disable-next-line reentrancy-no-eth
     function _buyERC1155(
         address buyer,
         address token,
@@ -451,6 +453,8 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
         if (msg.sender != _recipient) revert OnlyRecipientCanWithdraw();
     }
 
+    // claim and withdraw are nonReentrant. pot is zeroed before the token moves.
+    // slither-disable-next-line reentrancy-no-eth
     function _claim(address to) internal {
         _recordLiveSuccess();
         _revertUnlessStoredSuccess();
