@@ -698,16 +698,17 @@ contract ProjectFactory {
     t.setReceiptTransferBridge(address(ac), true);
     PremintingERC1155Clone(address(t)).setReceiptOutcome(address(ac));
     t.renounceOwnership();
-    _registerProjectWork(address(ac), address(condition), params.workIds);
+    _registerProjectWork(address(ac), params.workIds);
   }
 
-  function _registerProjectWork(address project, address condition, string[] memory workIds) private {
+  function _registerProjectWork(address project, string[] memory workIds) private {
     string[] memory ids = workIds;
     if (ids.length == 0) {
       ids = new string[](1);
       ids[0] = string.concat("project:", Strings.toHexString(uint160(project), 20));
     }
-    workRegistry.registerBeneficiaryWorks(ids, project, condition, msg.sender, workBeneficiaryOf[project]);
+    // The assurance contract preserves recorded success if the underlying condition lapses.
+    workRegistry.registerBeneficiaryWorks(ids, project, project, msg.sender, workBeneficiaryOf[project]);
     _projectWorkIds[project] = ids;
   }
 

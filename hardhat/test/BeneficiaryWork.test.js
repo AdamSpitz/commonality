@@ -14,6 +14,14 @@ async function setup() {
   const [initiator, bob, carol, other] = await ethers.getSigners();
   const deadline = BigInt((await ethers.provider.getBlock('latest')).timestamp + 30 * DAY);
   const { projectFactory: factory, beneficiaryPaymentToken: paymentToken } = fixture;
+  const readProject = async (tx, beneficiaryId) => {
+    const receipt = await tx.wait();
+    const event = receipt.logs.map(log => { try { return factory.interface.parseLog(log); } catch { return null; } })
+      .find(log => log?.name === 'ProjectCreated');
+    const ac = await ethers.getContractAt(beneficiaryId ? 'BeneficiaryAssuranceContract' : 'FixedControllerAssuranceContract', event.args.assuranceContract);
+    const condition = await ethers.getContractAt('WorkFundingCondition', event.args.condition);
+    return { ac, condition, token: event.args.token };
+  };
   const create = async (caller, recipient, beneficiaryId, workIds = [WORK]) => {
     const args = defaultProjectParams(caller.address, recipient.address, paymentToken.target, deadline);
     args[5] = 5n;
@@ -21,12 +29,7 @@ async function setup() {
     const tx = await factory.connect(caller)[beneficiaryId
       ? 'createERC1155AndAssuranceContractForBeneficiaryWithWorkItems'
       : 'createERC1155AndAssuranceContractWithWorkItems'](...args, workIds);
-    const receipt = await tx.wait();
-    const event = receipt.logs.map(log => { try { return factory.interface.parseLog(log); } catch { return null; } })
-      .find(log => log?.name === 'ProjectCreated');
-    const ac = await ethers.getContractAt(beneficiaryId ? 'BeneficiaryAssuranceContract' : 'FixedControllerAssuranceContract', event.args.assuranceContract);
-    const condition = await ethers.getContractAt('WorkFundingCondition', event.args.condition);
-    return { ac, condition, token: event.args.token };
+    return readProject(tx, beneficiaryId);
   };
   const fund = async ({ ac, token }) => {
     await paymentToken.connect(initiator).mint(5n);
@@ -37,10 +40,41 @@ async function setup() {
     await fixture.verifier.setValid(true);
     await fixture.beneficiaryRegistry.verifyBeneficiary(id, claimant.address, ethers.randomBytes(32), deadline, ethers.randomBytes(32), '0x');
   };
-  return { ...fixture, factory, paymentToken, initiator, bob, carol, other, deadline, create, fund, verify };
+  return { ...fixture, factory, paymentToken, initiator, bob, carol, other, deadline, create, fund, verify, readProject };
 }
 
 describe('beneficiary-scoped work funding', function () {
+  it('keeps recorded success reserved when a custom condition lapses and releases provisional success', async function () {
+    const { factory, workRegistry, paymentToken, bob, deadline, create, fund, readProject } = await setup();
+    const base = await ethers.deployContract('MockWorkCondition');
+    const createWithCondition = async () => {
+      const args = defaultProjectParams(bob.address, bob.address, paymentToken.target, deadline);
+      args.splice(5, 2, base.target);
+      return readProject(await factory.connect(bob).createERC1155AndAssuranceContractWithCondition(...args));
+    };
+    const recorded = await createWithCondition();
+    const provisional = await createWithCondition();
+    await fund(recorded);
+    await fund(provisional);
+    await base.setOutcome(true, false);
+    await recorded.ac.connect(bob).claim();
+    expect(await provisional.ac.hasSucceeded()).to.equal(true);
+
+    await base.setOutcome(false, true);
+    expect(await recorded.condition.hasFailed()).to.equal(true);
+    await expect(factory.releaseWorkOnFailure(recorded.ac.target))
+      .to.be.revertedWithCustomError(workRegistry, 'WorkPermanentlyFunded');
+    await factory.releaseWorkOnFailure(provisional.ac.target);
+
+    const scope = await factory.walletWorkBeneficiary(bob.address);
+    const [recordedId] = await factory.workIdsOf(recorded.ac.target);
+    const [provisionalId] = await factory.workIdsOf(provisional.ac.target);
+    await expect(create(bob, bob, undefined, [recordedId]))
+      .to.be.revertedWithCustomError(workRegistry, 'WorkPermanentlyFunded');
+    expect(await workRegistry.projectFor(hashWork(scope, recordedId))).to.equal(recorded.ac.target);
+    expect(await workRegistry.projectFor(hashWork(scope, provisionalId))).to.equal(ethers.ZeroAddress);
+  });
+
   it('lets different wallet beneficiaries fund the same local id, while preventing a second success for either beneficiary', async function () {
     const { factory, workRegistry, bob, carol, other, create, fund } = await setup();
     const first = await create(bob, bob);
