@@ -117,7 +117,7 @@ export class ExactPoolModel {
 
   forgo(id, amount) {
     positive(amount);
-    assert(["open", "claimed"].includes(this.state), "forgo closed");
+    assert(this.state === "open", "forgo closed");
     assert(this.totalReimbursed === 0n, "reimbursement already started");
     const h = this.holder(id);
     assert(amount <= h.shares, "forgo exceeds shares");

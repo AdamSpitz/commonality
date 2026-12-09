@@ -73,6 +73,12 @@ describe('beneficiary-scoped work funding', function () {
       .to.be.revertedWithCustomError(workRegistry, 'WorkPermanentlyFunded');
     expect(await workRegistry.projectFor(hashWork(scope, recordedId))).to.equal(recorded.ac.target);
     expect(await workRegistry.projectFor(hashWork(scope, provisionalId))).to.equal(ethers.ZeroAddress);
+    const replacement = await create(bob, bob, undefined, [provisionalId]);
+    await base.setOutcome(true, false);
+    expect(await provisional.condition.hasSucceeded()).to.equal(true);
+    expect(await provisional.ac.hasFailed()).to.equal(true);
+    expect(await provisional.ac.hasSucceeded()).to.equal(false);
+    expect(await workRegistry.projectFor(hashWork(scope, provisionalId))).to.equal(replacement.ac.target);
   });
 
   it('lets different wallet beneficiaries fund the same local id, while preventing a second success for either beneficiary', async function () {

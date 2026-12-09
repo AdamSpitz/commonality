@@ -427,7 +427,7 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
 
     function _forgo(address holder, uint256 amount) internal {
         _recordLiveSuccess();
-        if (stage == Stage.Failed || stage == Stage.Released || _claimWindowElapsed()) revert PoolClosed();
+        if (stage > Stage.Succeeded || _claimWindowElapsed()) revert PoolClosed();
         if (stage == Stage.Funding) requireAssuranceContractHasNotFailed();
         if (totalReimbursed != 0) revert ReimbursementAlreadyStarted();
         if (amount == 0 || amount > scoutShares[holder]) revert ForgoAmountExceedsAllowed();

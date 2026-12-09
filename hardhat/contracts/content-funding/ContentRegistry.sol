@@ -3,6 +3,7 @@ pragma solidity 0.8.33;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IAssuranceCondition} from "../individual-projects/IAssuranceCondition.sol";
+import {MultiERC1155AssuranceContract} from "../individual-projects/AssuranceContracts.sol";
 
 error ContentAlreadyRegistered(uint256 contentId, address existingContract);
 error ContentNotRegistered(uint256 contentId);
@@ -255,6 +256,9 @@ contract ContentRegistry is IContentRegistry, Ownable {
             revert WorkNotFailed(contentId);
         }
         address project = _contentContracts[contentId];
+        if (condition != address(0) && condition == project) {
+            MultiERC1155AssuranceContract(project).noteFailure();
+        }
         delete _contentContracts[contentId];
         delete _conditions[contentId];
         emit ContentItemReleased(contentId);

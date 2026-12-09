@@ -90,14 +90,15 @@ export function ReimbursementSection({ project, projectState, contributorState, 
           <Typography variant="body2">Available now: {formatCurrencyAmount(reimbursable, currency)} · Future claim: {formatCurrencyAmount(remainingClaim, currency)}</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <Button variant="outlined" onClick={() => writeClients && run('withdraw', () => withdrawReimbursement(writeClients, contract), 'Reimbursement withdrawn.')} disabled={!writeClients || reimbursable === 0n || pending !== null}>Withdraw reimbursement</Button>
-            {reimbursementStarted ? <Alert severity="info">Reimbursement has started, so scout shares are fixed. You can still withdraw what you have earned.</Alert> : <>
+            {reimbursementStarted && <Alert severity="info">Reimbursement has started, so scout shares are fixed. You can still withdraw what you have earned.</Alert>}
+            {!claimed && !reimbursementStarted && <>
             <TextField label={`Amount to forgo (${currency.symbol})`} value={forgoAmount} onChange={(event) => setForgoAmount(event.target.value)} size="small" disabled={maxForgo === 0n} />
             <Button color="inherit" onClick={handleForgo} disabled={!writeClients || pending !== null || !forgoAmount || maxForgo === 0n || closed}>Forgo reimbursement</Button>
             <Button color="inherit" disabled={!writeClients || pending !== null || !exposure || closed}
               onClick={() => writeClients && run('forgo', () => forgoAllReimbursement(writeClients, contract), 'All future reimbursement forgone.')}>Stop paying me back</Button>
             </>}
           </Stack>
-          <Typography variant="caption" color="text.secondary">Forgoing burns only your future claim. Reimbursement already earned and your recognition receipt are unchanged.</Typography>
+          {!claimed && <Typography variant="caption" color="text.secondary">Forgoing burns only your future claim. Reimbursement already earned and your recognition receipt are unchanged.</Typography>}
         </Stack>
       )}
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}

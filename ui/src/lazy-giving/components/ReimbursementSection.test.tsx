@@ -47,6 +47,12 @@ describe('pool reimbursement controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Stop paying me back' }))
     await waitFor(() => expect(forgoAllReimbursement).toHaveBeenCalledOnce())
   })
+  it('hides both forgo controls after claim and keeps withdrawals available', () => {
+    render(<ReimbursementSection project={project} projectState={{ ...state, potState: 'claimed' }} contributorState={contributor} address={project.id} onRefresh={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Forgo reimbursement' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Stop paying me back' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Withdraw reimbursement' })).toBeEnabled()
+  })
   it('keeps earned withdrawals available after all shares are sold', async () => {
     render(<ReimbursementSection project={project} projectState={state} contributorState={{ ...contributor, scoutShares: '0' }} address={project.id} onRefresh={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Withdraw reimbursement' }))

@@ -147,7 +147,7 @@ describe('Reimbursement pools: Solidity', function () {
     await expect(reimburse(b, 30)).to.be.reverted;
     await reimburse(b, 30, false);
     expect(await pool.pot()).to.equal(0);
-    await expect(pool.connect(a).forgoAllReimbursement()).to.be.revertedWithCustomError(pool, 'ReimbursementAlreadyStarted');
+    await expect(pool.connect(a).forgoAllReimbursement()).to.be.revertedWithCustomError(pool, 'PoolClosed');
     expect(await pool.totalScoutShares()).to.equal(100);
     expect(await pool.withdrawableReimbursements(a)).to.equal(30);
   });
@@ -215,7 +215,7 @@ describe('Reimbursement pools: Solidity', function () {
     await scout(a, 10); await succeed(); await pool.connect(recipient).claim();
     await time.increaseTo(await pool.succeededAt() + await pool.unclaimedProceedsWindow());
     await reimburse(b, 1, false);
-    await expect(pool.connect(a).forgoAllReimbursement()).to.be.revertedWithCustomError(pool, 'ReimbursementAlreadyStarted');
+    await expect(pool.connect(a).forgoAllReimbursement()).to.be.revertedWithCustomError(pool, 'PoolClosed');
     expect(await pool.effectiveStage()).to.equal(2);
     await expect(pool.releaseExpired()).to.be.reverted;
   });
@@ -317,15 +317,16 @@ describe('Reimbursement pools: Solidity', function () {
     await expect(wrapped.connect(b).cancel()).to.be.revertedWithCustomError(wrapped, 'ConditionAlreadySucceeded');
   });
 
-  it('lets a scout forgo after claim until reimbursement starts', async () => {
-    const { recipient, holders: [a], pool, scout, succeed } = await loadFixture(fixture);
+  it('closes both forgo paths at claim and keeps reimbursement open', async () => {
+    const { recipient, holders: [a, b], pool, scout, succeed, reimburse } = await loadFixture(fixture);
     await scout(a, 10);
     await succeed();
     await pool.connect(recipient).claim();
-    await pool.connect(a).forgoReimbursement(4);
-    expect(await pool.scoutShares(a)).to.equal(6);
-    expect(await pool.donatedBalance(a)).to.equal(4);
-    expect(await pool.stage()).to.equal(2);
+    await expect(pool.connect(a).forgoReimbursement(4)).to.be.revertedWithCustomError(pool, 'PoolClosed');
+    await expect(pool.connect(a).forgoAllReimbursement()).to.be.revertedWithCustomError(pool, 'PoolClosed');
+    expect(await pool.scoutShares(a)).to.equal(10);
+    await reimburse(b, 4, false);
+    expect(await pool.withdrawableReimbursements(a)).to.equal(4);
   });
 
   it('keeps pot and reimbursement-cash obligations, including 1-wei rounding dust', async () => {
