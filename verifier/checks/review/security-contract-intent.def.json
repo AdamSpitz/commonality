@@ -66,6 +66,7 @@
   "intelligence": "big-picture-thinking",
   "environment": "none",
   "composite": {
+    "concurrency": 3,
     "discover": [
       "node",
       "checks/review/security-contract-intent.mjs",
