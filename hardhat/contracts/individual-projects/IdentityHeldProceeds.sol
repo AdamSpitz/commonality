@@ -42,18 +42,24 @@ abstract contract IdentityHeldProceeds is MultiERC1155AssuranceContract {
     ///      that deadline. Late proof does not postpone contributor refunds.
     function claim() external override nonReentrant {
         address payout = _payout();
-        if (fixedPayout == address(0) && proceedsRegistry != address(0)) {
-            uint256 at = IProceedsBeneficiaryRegistry(proceedsRegistry).claimWithdrawableAt(beneficiaryId);
-            if (block.timestamp < at) revert ClaimWaitingPeriodNotElapsed(at);
-        }
+        _requireRegistryWaitElapsed();
         uint256 amount = pot;
         _claim(payout);
         emit ProceedsClaimed(beneficiaryId, payout, amount);
     }
+    /// @dev Registry-resolved payouts cannot refuse during the claim wait. A rotation
+    ///      must not turn an irreversible release into an immediate action.
     function refuse() external override nonReentrant {
         address payout = _payout();
+        _requireRegistryWaitElapsed();
         _refuse();
         emit ProceedsRefused(beneficiaryId, payout);
+    }
+    function _requireRegistryWaitElapsed() internal view {
+        if (fixedPayout == address(0) && proceedsRegistry != address(0)) {
+            uint256 at = IProceedsBeneficiaryRegistry(proceedsRegistry).claimWithdrawableAt(beneficiaryId);
+            if (block.timestamp < at) revert ClaimWaitingPeriodNotElapsed(at);
+        }
     }
     function _authorizedPayout() internal view virtual returns (address payout) {
         if (fixedPayout != address(0)) return fixedPayout;

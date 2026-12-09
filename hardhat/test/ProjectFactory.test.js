@@ -281,6 +281,50 @@ describe('ProjectFactory', function () {
     expect(await beneficiaryEscrow.balance(beneficiaryId, paymentToken.target)).to.equal(0n);
   });
 
+  it('blocks a rotated registry payout from refusing during the claim waiting period', async function () {
+    const [creator, owner, rotated] = await ethers.getSigners();
+    const { projectFactory, beneficiaryRegistry, verifier, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
+    const waitingPeriod = 7 * 24 * 60 * 60;
+    await beneficiaryRegistry.setNamespaceClaimWaitingPeriod(ethers.keccak256(ethers.toUtf8Bytes('dns')), waitingPeriod);
+    const deadline = BigInt((await ethers.provider.getBlock('latest')).timestamp + 30 * 24 * 60 * 60);
+    const beneficiaryId = ethers.keccak256(ethers.toUtf8Bytes('dns:example.org'));
+    const args = defaultProjectParams(owner.address, ethers.ZeroAddress, paymentToken.target, deadline);
+    const tx = await projectFactory.connect(creator).createERC1155AndAssuranceContractForBeneficiary(
+      args[0], args[1], args[2], beneficiaryId, ...args.slice(4),
+    );
+    const receipt = await tx.wait();
+    const event = receipt.logs.map(log => { try { return projectFactory.interface.parseLog(log); } catch { return null; } })
+      .find(log => log?.name === 'ProjectCreated');
+    const assurance = await ethers.getContractAt('BeneficiaryAssuranceContract', event.args.assuranceContract);
+    const token = await ethers.getContractAt('PremintingERC1155', event.args.token);
+    await paymentToken.connect(creator).mint(105n);
+    await paymentToken.connect(creator).approve(assurance.target, 105n);
+    await assurance.connect(creator).buyERC1155(creator.address, token.target, [2n], [15n], '0x');
+
+    await verifier.setValid(true);
+    await beneficiaryRegistry.verifyNamespacedBeneficiary(
+      'dns', 'example.org', owner.address,
+      ethers.keccak256(ethers.toUtf8Bytes('refuse-wait')),
+      deadline,
+      ethers.keccak256(ethers.toUtf8Bytes('https://example.org/.well-known/commonality-claim.json')),
+      '0x',
+    );
+    await beneficiaryRegistry.connect(owner).rotatePayoutAddress(beneficiaryId, rotated.address);
+    await projectFactory.connect(rotated).acceptWorkProject(assurance.target);
+    const withdrawableAt = await beneficiaryRegistry.claimWithdrawableAt(beneficiaryId);
+    await expect(assurance.connect(rotated).refuse())
+      .to.be.revertedWithCustomError(assurance, 'ClaimWaitingPeriodNotElapsed')
+      .withArgs(withdrawableAt);
+    await expect(assurance.connect(rotated).claim())
+      .to.be.revertedWithCustomError(assurance, 'ClaimWaitingPeriodNotElapsed')
+      .withArgs(withdrawableAt);
+
+    await ethers.provider.send('evm_increaseTime', [waitingPeriod + 1]);
+    await ethers.provider.send('evm_mine', []);
+    await expect(assurance.connect(rotated).refuse()).to.emit(assurance, 'ProceedsRefused');
+    expect(await assurance.stage()).to.equal(3n);
+  });
+
   it('accepts a beneficiary project in a token other than the legacy escrow token', async function () {
     const [, owner] = await ethers.getSigners();
     const otherToken = await ethers.deployContract('FreeERC20', ['Other', 'OTHER', 6]);
