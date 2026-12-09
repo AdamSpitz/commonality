@@ -28,6 +28,8 @@ abstract contract IdentityHeldProceeds is MultiERC1155AssuranceContract {
 
     constructor(address owner, address token, address receipts, string memory metadata, address registry,
         bytes32 id, address payout, uint256 window, bool unboundPayout)
+        // No fixed wallet: this contract holds the money until claim. `recipient()` then names
+        // the locker, not the payee. Claim pays the registry's current payout address instead.
         MultiERC1155AssuranceContract(owner, payout == address(0) ? address(this) : payout, token, receipts, metadata)
     {
         if (window == 0 || (!unboundPayout && payout == address(0) && registry == address(0))) revert InvalidProceedsRegistry();

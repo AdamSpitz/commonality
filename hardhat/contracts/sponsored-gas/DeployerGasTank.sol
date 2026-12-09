@@ -121,6 +121,10 @@ contract DeployerGasTank is Ownable {
 
   receive() external payable {}
 
+  /// @notice Gift ETH to a deployer's sponsorship budget. Not a deposit and not withdrawable.
+  ///         Unused balance stays available for that deployer's later projects. There is no
+  ///         sponsor withdrawal on purpose: a withdrawal path would let sponsorship be used as
+  ///         a pass-through. `withdrawQuotedGasSurplus` is unrelated; it returns only fee dust.
   function fundTank(address deployer) external payable {
     if (deployer == address(0)) revert InvalidProject();
     if (msg.value == 0) revert EmptyTankFunding();
@@ -210,7 +214,8 @@ contract DeployerGasTank is Ownable {
     emit AllowedAccountCodehashSet(codehash, allowed);
   }
 
-  /// @notice Pay the tank owner ETH that is not part of any funder's balance and not an unsettled fee return.
+  /// @notice Pay the tank owner fee dust only: ETH above every sponsor balance plus open quotes.
+  ///         Sponsor balances (`tankBalance` / `totalTankBalance`) are gifts and must not be paid out here.
   function withdrawQuotedGasSurplus(address payable to) external onlyOwner {
     if (to == address(0)) revert InvalidProject();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
