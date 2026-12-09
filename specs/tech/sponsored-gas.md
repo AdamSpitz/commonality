@@ -102,7 +102,8 @@ the UserOp's call target + selector:
 - the ERC-1155 `setApprovalForAll(market, true)` call needed before refunding, unless the refund
   contract flow changes. Current `refundERC1155(holder, ...)` pulls receipts from `holder` with
   `safeBatchTransferFrom(holder, address(this), ...)`, so the assurance contract must be approved as
-  an ERC-1155 operator before the refund transaction can succeed.
+  an ERC-1155 operator before the refund transaction can succeed. Sponsorship requires the wallet
+  to hold the receipts and either have that approval already or grant it earlier in the same batch.
 
 Sponsor only **embedded-wallet (card) contributors**; native crypto users already hold ETH.
 

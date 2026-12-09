@@ -10,7 +10,6 @@ contract SponsoredAccountStub {
   function onERC1155BatchReceived(
     address,
     address,
-    uint256,
     uint256[] calldata,
     uint256[] calldata,
     bytes calldata
