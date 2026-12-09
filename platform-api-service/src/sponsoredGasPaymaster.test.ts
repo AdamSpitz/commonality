@@ -199,7 +199,7 @@ describe('sponsored gas paymaster RPC', () => {
       result: {
         paymaster: gasTank,
         paymasterData: project,
-        paymasterVerificationGasLimit: '0x55730',
+        paymasterVerificationGasLimit: '0x7a120',
         paymasterPostOpGasLimit: '0x13880',
       },
     });

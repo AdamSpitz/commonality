@@ -155,8 +155,9 @@ but **deferred** — it requires a backend co-signature in `paymasterAndData`, w
 mode below. v1 is **open-with-caps**: the two onchain caps above plus tank balance, no off-chain
 session dependency.)
 
-`buyERC1155` is partly self-protecting: to get sponsored gas you must actually transfer USDC into
-the contract, so spam is bounded by the attacker's own USDC outlay.
+Before reserving gas for `buyERC1155`, the tank checks the wallet's balance and allowance for the
+project's payment token. It accounts for earlier settlement-token approvals and buys in the same
+batch. A buy can still fail after validation, and the tank covers the gas spent on that attempt.
 
 **Values: configurable params with conservative placeholder defaults for v1.** The two caps are
 owner-settable storage params, seeded with conservative testnet placeholders, so the *mechanism*

@@ -2,6 +2,7 @@ import { expect } from "chai";
 import hre from "hardhat";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { createRequire } from "node:module";
+import { deploySponsoredBuyMarket } from "../helpers/sponsoredBuy.js";
 
 const require = createRequire(import.meta.url);
 const entryPointArtifact = require("@account-abstraction/contracts/artifacts/EntryPoint.json");
@@ -336,14 +337,16 @@ describe("Seeded money grammars", function () {
       const random = mulberry32(seed);
       const ep = await new ethers.ContractFactory(entryPointArtifact.abi, entryPointArtifact.bytecode, owner).deploy();
       const account = await (await ethers.getContractFactory("GasTankTestAccount")).deploy();
+      const token = await ethers.deployContract("MockWETH");
+      await token.mint(account.target, 100);
       const tank = await (await ethers.getContractFactory("DeployerGasTank")).deploy(
-        ethers.Wallet.createRandom().address, ethers.parseEther("1"), 3600, 0,
+        token.target, ethers.parseEther("1"), 3600, 0,
       );
       await tank.setAllowedAccountCodehash(ethers.keccak256(await ethers.provider.getCode(account)), true);
       const face = await (await ethers.getContractFactory("DeployerGasTankPaymaster")).deploy(ep, tank);
       await tank.addPaymasterFace(face);
-      const anchorA = ethers.Wallet.createRandom().address;
-      const anchorB = ethers.Wallet.createRandom().address;
+      const anchorA = await deploySponsoredBuyMarket(ethers, token, account);
+      const anchorB = await deploySponsoredBuyMarket(ethers, token, account);
       await tank.connect(sponsorA).enroll(anchorA);
       await tank.connect(sponsorB).enroll(anchorB);
       await tank.fundTank(sponsorA.address, { value: ethers.parseEther("0.01") });
@@ -363,7 +366,7 @@ describe("Seeded money grammars", function () {
         gasFees: ethers.solidityPacked(["uint128", "uint128"], [ethers.parseUnits("1", "gwei"), ethers.parseUnits("2", "gwei")]),
         paymasterAndData: ethers.solidityPacked(
           ["address", "uint128", "uint128", "address"],
-          [face.target, 300000, 150000, anchor],
+          [face.target, 500000, 150000, anchor],
         ),
         signature: "0x",
       });

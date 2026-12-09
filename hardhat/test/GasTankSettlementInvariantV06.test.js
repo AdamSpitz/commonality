@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import hre from "hardhat";
+import { deploySponsoredBuyMarket } from "./helpers/sponsoredBuy.js";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -15,7 +16,9 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
       const [owner, sponsorA, sponsorB] = await ethers.getSigners();
       const ep = await new ethers.ContractFactory(entryPointArtifact.abi, entryPointArtifact.bytecode, owner).deploy();
       const account = await (await ethers.getContractFactory("GasTankTestAccountV06")).deploy();
-      const target = ethers.Wallet.createRandom().address;
+      const token = kind === "Deployer" ? await ethers.deployContract("MockWETH") : null;
+      const target = token?.target ?? ethers.Wallet.createRandom().address;
+      if (token) await token.mint(account.target, 100);
       const tank = await (await ethers.getContractFactory(`${kind}GasTank`)).deploy(
         target, ethers.parseEther("1"), 3600, ...(kind === "Deployer" ? [0] : []),
       );
@@ -23,8 +26,8 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
       const face = await (await ethers.getContractFactory(`${kind}GasTankPaymasterV06`)).deploy(ep, tank);
       await tank.addPaymasterFace(face);
 
-      const anchorA = kind === "Deployer" ? ethers.Wallet.createRandom().address : ethers.id("statement-a");
-      const anchorB = kind === "Deployer" ? ethers.Wallet.createRandom().address : ethers.id("statement-b");
+      const anchorA = token ? await deploySponsoredBuyMarket(ethers, token, account) : ethers.id("statement-a");
+      const anchorB = token ? await deploySponsoredBuyMarket(ethers, token, account) : ethers.id("statement-b");
       await tank.connect(sponsorA).enroll(anchorA);
       await tank.connect(sponsorB).enroll(anchorB);
       await tank.fundTank(sponsorA.address, { value: ethers.parseEther("0.05") });

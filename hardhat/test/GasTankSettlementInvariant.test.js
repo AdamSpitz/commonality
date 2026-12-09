@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import hre from "hardhat";
+import { deploySponsoredBuyMarket } from "./helpers/sponsoredBuy.js";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const entryPointArtifact = require("@account-abstraction/contracts/artifacts/EntryPoint.json");
@@ -20,7 +21,9 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
       const [owner, sponsorA, sponsorB, beneficiary] = await ethers.getSigners();
       const ep = await new ethers.ContractFactory(entryPointArtifact.abi, entryPointArtifact.bytecode, owner).deploy();
       const account = await (await ethers.getContractFactory("GasTankTestAccount")).deploy();
-      const target = ethers.Wallet.createRandom().address;
+      const token = kind === "Deployer" ? await ethers.deployContract("MockWETH") : null;
+      const target = token?.target ?? ethers.Wallet.createRandom().address;
+      if (token) await token.mint(account.target, 100);
       const tank = await (await ethers.getContractFactory(`${kind}GasTank`)).deploy(
         target, ethers.parseEther("1"), 3600, ...(kind === "Deployer" ? [0] : []),
       );
@@ -29,8 +32,8 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
       await tank.addPaymasterFace(face);
 
       // Each sponsor owns one anchor (a project or a statement).
-      const anchorA = kind === "Deployer" ? ethers.Wallet.createRandom().address : ethers.id("statement-a");
-      const anchorB = kind === "Deployer" ? ethers.Wallet.createRandom().address : ethers.id("statement-b");
+      const anchorA = token ? await deploySponsoredBuyMarket(ethers, token, account) : ethers.id("statement-a");
+      const anchorB = token ? await deploySponsoredBuyMarket(ethers, token, account) : ethers.id("statement-b");
       await tank.connect(sponsorA).enroll(anchorA);
       await tank.connect(sponsorB).enroll(anchorB);
       await tank.fundTank(sponsorA.address, { value: ethers.parseEther("0.01") });
@@ -49,7 +52,7 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
           accountGasLimits: ethers.solidityPacked(["uint128", "uint128"], [100000, callGas]),
           preVerificationGas: 50000,
           gasFees: ethers.solidityPacked(["uint128", "uint128"], [ethers.parseUnits("1", "gwei"), ethers.parseUnits("2", "gwei")]),
-          paymasterAndData: ethers.solidityPacked(["address", "uint128", "uint128", anchorType], [face.target, 300000, postOpGas, anchor]),
+          paymasterAndData: ethers.solidityPacked(["address", "uint128", "uint128", anchorType], [face.target, token ? 500000 : 350000, postOpGas, anchor]),
           signature: "0x",
         };
       };
