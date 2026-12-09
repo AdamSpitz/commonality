@@ -10,6 +10,7 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | --- | --- |
 | Retracted P0 — scout checkpoint. Treating every zero checkpoint as `SCALE` breaks a full buyout. | `ReimbursementPoolsModel` "pays unreimbursed principal, the reimburser, and donations from a released pot"; `DelegatableNotes.purchase` "redeems each receipt separately, paying unreimbursed principal plus uncollected reimbursement" |
 | P0 — content-id separator injection | `ContentFunding` "rejects content separator injection and truncated or nested channel ids" |
+| Prospective content-id collision across channels | `Prospective content funding` "rejects a channel or suffix that would collide with another channel's content id" |
 | P0 — funded third-party campaign never fails | `ContentFunding` "rejects deadlines with no success timestamp, including after veto configuration changes" |
 | P0 — sponsored fees unbounded | `Audit: paymaster fee and deposit boundaries` "rejects inflated fees before spending sponsor funds" (v0.7 and V06, both tanks) |
 | P0 — reverting or empty refunds still sponsored | `DeployerGasTank` "rejects a refund whose ids the named holder does not own"; "rejects duplicate refund ids without moving funds" |

@@ -10,6 +10,7 @@ import {ValueThresholdConditionFactory} from "../individual-projects/ProjectFact
 import {ValueThresholdCondition} from "../individual-projects/ValueThresholdCondition.sol";
 import {IAssuranceCondition} from "../individual-projects/IAssuranceCondition.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {CanonicalContentId} from "./CanonicalContentId.sol";
 
 error InvalidChannelId();
 error ChannelCanonicalIdMismatch(bytes32 channelId, bytes32 canonicalHash);
@@ -21,6 +22,7 @@ error NotProspectiveRound(address round);
 error ProspectiveRoundNotSuccessful(address round);
 error MaterializedCollectionAlreadyCreated(address round);
 error UnsupportedChannelCanonicalId(string canonicalId);
+error InvalidContentIdSeparator();
 error PaymentTokenNotAllowed(address token);
 
 interface IPaymentTokenRegistry {
@@ -96,6 +98,9 @@ contract ProspectiveContentRoundFactory is ReentrancyGuard {
         _requireChannelOwner(p.channelId);
         bytes32 canonicalHash = keccak256(bytes(p.channelCanonicalId));
         if (canonicalHash != p.channelId) revert ChannelCanonicalIdMismatch(p.channelId, canonicalHash);
+        (bool unknownPrefix, bool nestedSeparator) = CanonicalContentId.channelIssue(p.channelCanonicalId);
+        if (unknownPrefix) revert UnsupportedChannelCanonicalId(p.channelCanonicalId);
+        if (nestedSeparator) revert InvalidChannelId();
         string memory contentIdSeparator = _contentIdSeparator(p.channelCanonicalId);
         if (p.threshold == 0 || p.deadline <= block.timestamp) revert InvalidFundingTerms();
         if (p.supply == 0 || p.price == 0) revert InvalidReceiptTerms();
@@ -150,18 +155,9 @@ contract ProspectiveContentRoundFactory is ReentrancyGuard {
     }
 
     function _contentIdSeparator(string calldata canonicalId) private pure returns (string memory) {
-        bytes memory value = bytes(canonicalId);
-        if (_startsWith(value, bytes("substack:"))) return "/";
-        if (_startsWith(value, bytes("twitter:uid:")) || _startsWith(value, bytes("youtube:channel:"))) return ":";
-        revert UnsupportedChannelCanonicalId(canonicalId);
-    }
-
-    function _startsWith(bytes memory value, bytes memory prefix) private pure returns (bool) {
-        if (value.length <= prefix.length) return false;
-        for (uint256 i = 0; i < prefix.length; i++) {
-            if (value[i] != prefix[i]) return false;
-        }
-        return true;
+        (bool unknownPrefix,) = CanonicalContentId.channelIssue(canonicalId);
+        if (unknownPrefix) revert UnsupportedChannelCanonicalId(canonicalId);
+        return CanonicalContentId.separator(canonicalId, ":");
     }
 
     function _requireChannelOwner(bytes32 channelId) private view {

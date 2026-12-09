@@ -21,7 +21,7 @@ Triage of the first composite run of the `review.security.contract-intent` verif
 
 ## C. Probably fix (unverified)
 
-- [ ] **content-funding: prospective content IDs can collide with another channel.** `ProspectiveContentRoundFactory` and `MaterializedContentTokens._addContent` do not reject extra `:` and `/` in the channel or suffix, but `CreatorAssuranceContractFactory` does. Example: `twitter:uid:1` + `2:post` == `twitter:uid:1:2` + `post`. Share one validation rule.
+- [x] **content-funding: prospective content IDs can collide with another channel.** Confirmed. `twitter:uid:1` + `2:post` hashed to the same id as `twitter:uid:1:2` + `post`. `CanonicalContentId` is now the shared rule: a supported prefix plus a component with no `:` or `/`, and a suffix that does not contain the inserted separator. Test: `Prospective content funding` "rejects a channel or suffix that would collide with another channel's content id".
 - [ ] **delegation: deleting a note leaves `pendingSpends` behind.** `_deleteNote` does not clear it. Refund and redeem can consume a receipt that has a scheduled spend.
 - [ ] **delegation: refund and redeem don't prove the assets moved.** `refundIntoNote` doesn't check that the ERC-1155 balance fell. `redeemPoolIntoNote` adds deltas across possibly different tokens and deletes the receipt even when the payout is zero. Also, `claimableReimbursement` subtracts without saturating, so a drop in earnings could block redeeming principal. The underflow is the most important part.
 - [ ] **individual-projects: refuse-after-success keeps work IDs reserved forever.** `_refuse` releases the pot but `hasSucceeded()` stays true, so the registry blocks release.
