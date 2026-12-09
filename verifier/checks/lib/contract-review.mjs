@@ -6,12 +6,17 @@ import {
 import { CONTRACT_AUDIT_EVIDENCE_PROMPT } from "./contract-audit-evidence.mjs";
 import { emit, errorResult, pass, readInputs, result, writeTextArtifact } from "./result.mjs";
 
-function buildPrompt(group, contracts, specs) {
+export function buildContractReviewPrompt(group, contracts, specs, { retry = false } = {}) {
   const scope = specs.length
-    ? "Read the supplied specifications first. Review whether the target contracts uphold the relevant requirements and safety invariants."
+    ? "Review whether the target contracts uphold the relevant requirements and safety invariants in the supplied specifications."
     : "Infer intent from the supplied Solidity code alone. Use only the contract snapshots below.";
+  const retryNote = retry
+    ? "\nYour previous reply was not a JSON object. Return only the JSON object this time.\n"
+    : "";
   return `Perform a defensive review of the Commonality Solidity contracts in the ${group} group.
 
+You have no tools. Do not try to read files, run commands, or call functions. Every contract and specification you may use is already included in this prompt. If it is not here, it is out of scope. Reply with only the JSON object, with no preamble.
+${retryNote}
 ${scope} Review every target file, using the imported project contracts as context.
 Consider behavior across the supplied contracts. Identify the invariant at risk, cite the relevant code, and recommend a fix.
 State where deployed configuration, external dependencies, or interactions outside these snapshots require separate review.
@@ -66,14 +71,16 @@ export function runContractReview({ withSpecs, envPrefix }) {
     if (withSpecs && !targetSpecs.length) return errorResult("No specifications are mapped to this contract group.");
     const missingSpecs = specs.filter((file) => file.content === null);
     if (missingSpecs.length) return errorResult(`Missing review inputs: ${missingSpecs.map((file) => file.path).join(", ")}`);
-    const prompt = buildPrompt(process.env.VERIFIER_PART, contracts, specs);
+    const prompt = buildContractReviewPrompt(process.env.VERIFIER_PART, contracts, specs);
     const promptArtifact = await writeTextArtifact("prompt.md", prompt, "text/markdown");
     const artifacts = [promptArtifact];
+    const judgmentOptions = {
+      validStatuses: ["pass", "uncertain", "fail"], arrayFields: ["findings", "filesRead"]
+    };
     try {
-      const { text, usage } = await getLlmResponse(prompt, params, promptArtifact.path, model, { fixtureEnvVar, commandEnvVar });
-      artifacts.push(await writeTextArtifact("raw-response.txt", text, "text/plain"));
-      const review = validateJudgmentResponse(parseJsonObject(text), {
-        validStatuses: ["pass", "uncertain", "fail"], arrayFields: ["findings", "filesRead"]
+      const { usage, review } = await judgmentFromModel({
+        prompt, promptPath: promptArtifact.path, contracts, specs, params, model,
+        fixtureEnvVar, commandEnvVar, artifacts, judgmentOptions
       });
       artifacts.push(await writeFilesReadArtifact(review.filesRead));
       const allowed = new Set([...contracts, ...specs].map((file) => file.path));
@@ -93,4 +100,34 @@ export function runContractReview({ withSpecs, envPrefix }) {
       return errorResult(`Could not complete contract review: ${error.message}`, { artifacts });
     }
   });
+}
+
+function isMissingJson(error) {
+  return /JSON object/.test(error?.message ?? "");
+}
+
+async function judgmentFromModel({
+  prompt, promptPath, contracts, specs, params, model, fixtureEnvVar, commandEnvVar, artifacts, judgmentOptions
+}) {
+  const readJudgment = async (promptText, artifactPath, rawName) => {
+    const response = await getLlmResponse(promptText, params, artifactPath, model, { fixtureEnvVar, commandEnvVar });
+    artifacts.push(await writeTextArtifact(rawName, response.text, "text/plain"));
+    return {
+      ...response,
+      review: validateJudgmentResponse(parseJsonObject(response.text), judgmentOptions)
+    };
+  };
+  try {
+    return await readJudgment(prompt, promptPath, "raw-response.txt");
+  } catch (error) {
+    if (!isMissingJson(error)) throw error;
+    const retryPrompt = buildContractReviewPrompt(process.env.VERIFIER_PART, contracts, specs, { retry: true });
+    return retryJudgment(retryPrompt, artifacts, readJudgment);
+  }
+}
+
+async function retryJudgment(retryPrompt, artifacts, readJudgment) {
+  const retryArtifact = await writeTextArtifact("prompt-retry.md", retryPrompt, "text/markdown");
+  artifacts.push(retryArtifact);
+  return readJudgment(retryPrompt, retryArtifact.path, "raw-response-retry.txt");
 }

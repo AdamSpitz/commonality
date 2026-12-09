@@ -6,9 +6,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { contractReviewParts } from './contract-review-parts.mjs';
+import { buildContractReviewPrompt } from './contract-review.mjs';
 
 const contract = 'hardhat/contracts/individual-projects/AssuranceContracts.sol';
 const spec = '../specs/tech/security.md';
+
+test('contract review prompt says there are no tools and that all source is included', () => {
+  const prompt = buildContractReviewPrompt('utils', [{ path: 'hardhat/contracts/utils/X.sol', content: 'contract X {}', target: true }], []);
+  assert.match(prompt, /You have no tools/);
+  assert.match(prompt, /already included in this prompt/);
+  assert.match(prompt, /hardhat\/contracts\/utils\/X\.sol/);
+  const retry = buildContractReviewPrompt('utils', [], [], { retry: true });
+  assert.match(retry, /previous reply was not a JSON object/);
+});
 
 test('both audit leaves fail on a high finding and preserve the evidence prompt', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'contract-audit-evidence-'));
