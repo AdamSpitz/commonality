@@ -180,7 +180,8 @@ contract ContentRegistry is IContentRegistry, Ownable {
     /**
      * @notice Release reservations after the stored condition has failed.
      * @dev A release for a project that no longer holds the reservation does not
-     *      clear a newer request. A succeeded condition cannot be released.
+     *      clear a newer request. A succeeded condition cannot be released, unless
+     *      the project refused the proceeds after success.
      */
     function releaseWorks(string[] calldata workIds, address project) external onlyRegistrarOrOwner {
         _releaseWorks(workIds, project, bytes32(0));
@@ -248,24 +249,43 @@ contract ContentRegistry is IContentRegistry, Ownable {
     }
 
     function _releaseIfFailed(uint256 contentId) private {
+        address project = _contentContracts[contentId];
+        // Refusal already released the pot. Do not require condition failure, and do not
+        // noteFailure: that would try to reopen receipt refunds on a released pot.
+        if (_proceedsRefused(project)) {
+            _clearReservation(contentId, project);
+            return;
+        }
         if (_succeeded(contentId)) {
-            revert WorkPermanentlyFunded(contentId, _contentContracts[contentId]);
+            revert WorkPermanentlyFunded(contentId, project);
         }
         address condition = _conditions[contentId];
         if (condition != address(0) && !IAssuranceCondition(condition).hasFailed()) {
             revert WorkNotFailed(contentId);
         }
-        address project = _contentContracts[contentId];
-        delete _contentContracts[contentId];
-        delete _conditions[contentId];
         // Record failure on the project even when the stored condition is a separate contract.
         // Clear the reservation first so a callback cannot re-enter this release.
         // A project with no code is not an assurance contract; leave that to the caller.
+        _clearReservation(contentId, project);
         if (condition != address(0) && project.code.length != 0) {
             MultiERC1155AssuranceContract(project).noteFailure();
         }
+    }
+
+    function _clearReservation(uint256 contentId, address project) private {
+        delete _contentContracts[contentId];
+        delete _conditions[contentId];
         emit ContentItemReleased(contentId);
         emit WorkItemReleased(bytes32(contentId), project);
+    }
+
+    function _proceedsRefused(address project) private view returns (bool) {
+        if (project.code.length == 0) return false;
+        try MultiERC1155AssuranceContract(project).proceedsRefused() returns (bool refused) {
+            return refused;
+        } catch {
+            return false;
+        }
     }
 
     /// @dev Live condition check. Success blocks a new reservation even when nobody

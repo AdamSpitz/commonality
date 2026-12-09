@@ -81,6 +81,10 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
 
     /// @notice Stored lifecycle only. Never written from a view.
     Stage public stage;
+    /// @notice Set when the recipient refuses after success. The pot is released to
+    ///         contributors, but the work was not taken, so the registry may free it.
+    ///         An expired claim window does not set this: that funding still counts.
+    bool public proceedsRefused;
     /// @notice Scout and donation money held for the recipient (or, after release, for its payers).
     uint256 public pot;
     uint256 public totalPaid;
@@ -472,8 +476,10 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
         _recordLiveSuccess();
         // Refuse after success releases immediately, including an elapsed-but-unrecorded window.
         // Refuse without success records failure even if the condition has not failed yet.
-        if (stage == Stage.Succeeded) _release();
-        else _recordFailure();
+        if (stage == Stage.Succeeded) {
+            proceedsRefused = true;
+            _release();
+        } else _recordFailure();
     }
 
     function _releaseExpired() internal {
