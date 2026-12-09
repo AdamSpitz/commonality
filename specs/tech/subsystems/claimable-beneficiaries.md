@@ -139,7 +139,8 @@ refuse third-party projects about that identity; the website claim flow offers
 that lock as a separate step after verify/withdraw, worded **Restrict future
 project creation to us**. The current payout wallet can later call
 `releaseBeneficiaryControl` from the project page (Reopen third-party
-proposals) to return the identity to Verified. Neither
+proposals) to return the identity to Verified. That release is required.
+Verification is one-way; control is not. Neither
 transition edits existing projects. The payout wallet can separately
 `disavowProject` / `withdrawProjectDisavowal` for a project whose
 `beneficiaryId()` matches. Disavowal is folded from registry events, hidden

@@ -51,7 +51,7 @@ Every surface must continue to show **community-created; not affiliated with or 
 
 Verification does not automatically stop third-party proposals. A verified beneficiary may explicitly enter `BeneficiaryControlled`, meaning only its current payout wallet may create future projects for that identity. The UI should describe this narrowly as **Restrict future project creation to us**, not as rejection of Commonality or of every historical project.
 
-Beneficiary control must be reversible by the current payout wallet so an organization can later reopen third-party proposals. Both directions are explicit, auditable onchain transitions.
+Beneficiary control must be reversible by the current payout wallet so an organization can later reopen third-party proposals. `releaseBeneficiaryControl` is that required transition. It is not a bug and it does not undo a one-way guarantee. Verification stays one-way; control does not. Both directions are explicit, auditable onchain transitions.
 
 Taking control does not edit, cancel, or disavow existing projects. Historical projects keep their original authorship, attestations, funding conditions, and escrow rights.
 
