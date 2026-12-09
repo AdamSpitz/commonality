@@ -44,7 +44,7 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
         : { to: target, data: new ethers.Interface(["function setBelief(bytes32,uint8)"]).encodeFunctionData("setBelief", [anchor, 1]) };
       const anchorType = kind === "Deployer" ? "address" : "bytes32";
       let nonce = 0;
-      const op = (anchor, { callGas = 200000, postOpGas = 150000 } = {}) => {
+      const op = (anchor, { callGas = 200000, postOpGas = 80000 } = {}) => {
         const inner = innerFor(anchor);
         return {
           sender: account.target, nonce: nonce++, initCode: "0x",
@@ -70,6 +70,9 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
       const runBundle = async (ops, sponsorOf) => {
         const before = await balances();
         const receipt = await (await ep.handleOps(ops, owner.address)).wait();
+        const refunds = receipt.logs
+          .filter((log) => log.address === tank.target && log.topics[0] === tank.interface.getEvent("TankRefunded").topicHash);
+        expect(refunds).to.have.lengthOf(ops.length);
         const events = receipt.logs
           .map((log) => { try { return ep.interface.parseLog(log); } catch { return null; } })
           .filter((ev) => ev && ev.name === "UserOperationEvent");
@@ -87,6 +90,14 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
 
       // Deposit maintenance: the face must prefund several ops at once. Not sponsor money.
       await ep.depositTo(face, { value: ethers.parseEther("0.1") });
+
+      const beforeRejectedOp = await balances();
+      const belowMinimum = op(anchorA, { postOpGas: 79999 });
+      await expect(ep.handleOps([belowMinimum], owner.address))
+        .to.be.revertedWithCustomError(ep, "FailedOpWithRevert")
+        .withArgs(0, "AA33 reverted", face.interface.encodeErrorResult("SponsoredPostOpGasTooLow", [79999, 80000]));
+      expect(await balances()).to.deep.equal(beforeRejectedOp);
+      nonce = 0;
 
       // Bundle 1: both sponsors in one bundle, plus a second op for A.
       await runBundle([op(anchorA), op(anchorB), op(anchorA)], [0, 1, 0]);

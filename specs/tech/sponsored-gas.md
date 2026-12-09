@@ -102,7 +102,8 @@ the UserOp's call target + selector:
 - the ERC-1155 `setApprovalForAll(market, true)` call needed before refunding, unless the refund
   contract flow changes. Current `refundERC1155(holder, ...)` pulls receipts from `holder` with
   `safeBatchTransferFrom(holder, address(this), ...)`, so the assurance contract must be approved as
-  an ERC-1155 operator before the refund transaction can succeed.
+  an ERC-1155 operator before the refund transaction can succeed. Sponsorship requires the wallet
+  to hold the receipts and either have that approval already or grant it earlier in the same batch.
 
 Sponsor only **embedded-wallet (card) contributors**; native crypto users already hold ETH.
 
@@ -343,7 +344,8 @@ Decided in [ADR 0032](/specs/decisions/0032-sponsored-gas-postop-buffer.md). Don
 - Validation reserves the quoted maximum from the sponsor's balance and opens a quote.
 - `postOp` charges the cost the EntryPoint reports plus a ceiling on what the EntryPoint adds afterwards. That ceiling is `POST_OP_GAS` in `SponsoredGasFees.sol`, plus 10% of the call and postOp gas limits on v0.7. `postOp` refunds `quoted − charge` (at least zero) to the sponsor who funded the quote. Deposit changes are never used.
 - Invariant: each sponsor pays at least the final EntryPoint charge, so the tank's ETH always covers `totalTankBalance`. `hardhat/test/GasTankSettlementInvariant.test.js` checks this against the real v0.7 EntryPoint.
-- `withdrawQuotedGasSurplus` refuses while any quote is open, and only takes ETH beyond `totalTankBalance`.
+- Both v0.7 paymasters require at least `POST_OP_GAS` before opening a quote. The sponsorship API supplies that gas limit.
+- `withdrawQuotedGasSurplus` only takes ETH beyond `totalTankBalance` plus the full value of open quotes.
 
 ## Open / deferred
 

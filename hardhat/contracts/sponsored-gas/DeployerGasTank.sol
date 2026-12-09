@@ -215,8 +215,9 @@ contract DeployerGasTank is Ownable {
     if (to == address(0)) revert InvalidProject();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
     uint256 custody = address(this).balance;
-    if (custody <= totalTankBalance) revert NoSurplus();
-    uint256 surplus = custody - totalTankBalance;
+    uint256 reserved = totalTankBalance + gasQuotes.reserved;
+    if (custody <= reserved) revert NoSurplus();
+    uint256 surplus = custody - reserved;
     (bool ok,) = to.call{value: surplus}("");
     if (!ok) revert NoSurplus();
     emit SurplusWithdrawn(to, surplus);
@@ -311,13 +312,19 @@ contract DeployerGasTank is Ownable {
     AccountCallDecoder.Execution[] memory executions = AccountCallDecoder.decodeExecutions(accountCallData);
     bool hasPrimaryAction = false;
     address receiptToken = address(0);
+    address approvedReceiptToken = address(0);
     for (uint256 i = 0; i < executions.length; i++) {
       (bool primary, address token) = _validateSponsoredCall(
         project,
+        sender,
+        approvedReceiptToken,
         executions[i].target,
         executions[i].value,
         executions[i].callData
       );
+      if (bytes4(executions[i].callData) == ERC1155_SET_APPROVAL_FOR_ALL_SELECTOR) {
+        approvedReceiptToken = executions[i].target;
+      }
       hasPrimaryAction = primary || hasPrimaryAction;
       if (token != address(0)) {
         if (receiptToken != address(0) && receiptToken != token) revert UnsupportedSponsoredCall(token, bytes4(0));
@@ -335,6 +342,8 @@ contract DeployerGasTank is Ownable {
 
   function _validateSponsoredCall(
     address project,
+    address sender,
+    address approvedReceiptToken,
     address target,
     uint256 value,
     bytes memory innerCallData
@@ -349,9 +358,7 @@ contract DeployerGasTank is Ownable {
     }
 
     if (target == project && selector == REFUND_ERC1155_SELECTOR) {
-      _validateRefund(project, innerCallData);
-      (, address token,,,) = abi.decode(_stripSelector(innerCallData), (address, address, uint256[], uint256[], bytes));
-      return (true, token);
+      return (true, _validateRefund(project, sender, approvedReceiptToken, innerCallData));
     }
 
     if (selector == ERC20_APPROVE_SELECTOR && target == settlementToken) {
@@ -421,13 +428,21 @@ contract DeployerGasTank is Ownable {
     }
   }
 
-  function _validateRefund(address project, bytes memory callData) private view {
+  function _validateRefund(address project, address sender, address approvedReceiptToken, bytes memory callData)
+    private view returns (address token)
+  {
     if (!IRefundableProject(project).hasFailed()) revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
-    (address holder, address token, uint256[] memory ids, uint256[] memory counts,) = abi.decode(
+    address holder;
+    uint256[] memory ids;
+    uint256[] memory counts;
+    (holder, token, ids, counts,) = abi.decode(
       _stripSelector(callData), (address, address, uint256[], uint256[], bytes)
     );
-    if (ids.length == 0 || ids.length != counts.length
+    if (holder != sender || ids.length == 0 || ids.length != counts.length
       || IERC1155PrimaryMarketPricing(project).erc1155TotalCost(token, ids, counts) == 0) {
+      revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
+    }
+    if (token != approvedReceiptToken && !IERC1155(token).isApprovedForAll(sender, project)) {
       revert UnsupportedSponsoredCall(project, REFUND_ERC1155_SELECTOR);
     }
     for (uint256 i = 0; i < ids.length; i++) {

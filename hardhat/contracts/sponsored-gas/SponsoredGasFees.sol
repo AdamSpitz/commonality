@@ -13,6 +13,7 @@ pragma solidity 0.8.33;
 ///      sponsor's balance. See specs/decisions/0032-sponsored-gas-postop-buffer.md.
 library SponsoredGasFees {
   error SponsoredGasFeeTooHigh();
+  error SponsoredPostOpGasTooLow(uint256 provided, uint256 minimum);
 
   /// @dev Upper bound on gas the EntryPoint spends from just before our postOp
   ///      until it fixes the final charge, excluding the v0.7 penalty. Covers our
@@ -28,7 +29,9 @@ library SponsoredGasFees {
 
   /// @dev v0.7: the penalty is 10% of unused (callGasLimit + paymasterPostOpGasLimit),
   ///      so 10% of the full limits is a safe ceiling for it.
+  ///      Require at least the settlement budget before reserving sponsor funds.
   function extraGasV07(uint256 callGasLimit, uint256 postOpGasLimit) internal pure returns (uint256) {
+    if (postOpGasLimit < POST_OP_GAS) revert SponsoredPostOpGasTooLow(postOpGasLimit, POST_OP_GAS);
     return POST_OP_GAS + ((callGasLimit + postOpGasLimit) * PENALTY_PERCENT + 99) / 100;
   }
 

@@ -8,7 +8,7 @@ const ZERO_BYTES32 = "0x" + "00".repeat(32);
 function paymasterData(paymaster, project) {
   return ethers.solidityPacked(
     ["address", "uint128", "uint128", "address"],
-    [paymaster, 0, 0, project],
+    [paymaster, 0, 80000, project],
   );
 }
 
@@ -359,23 +359,42 @@ describe("DeployerGasTank", function () {
     await gasTank.connect(creator).enroll(mockMarket.target);
     await gasTank.fundTank(creator.address, { value: ethers.parseEther("0.02") });
     const receipts = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://tokens", "ipfs://contract"]);
-    await receipts.mintBatch(attacker.address, [1], [2]);
-    const op = (counts) => userOp(sponsoredAccount,
-      accountInterface.encodeFunctionData("execute", [mockMarket.target, 0,
-        marketInterface.encodeFunctionData("refundERC1155", [attacker.address, receipts.target, [1], counts, "0x"])]),
-      paymasterData(paymaster.target, mockMarket.target));
-    await expect(entryPoint.validatePaymasterUserOp(paymaster, op([1]), 1000))
+    await receipts.mintBatch(sponsoredAccount, [1], [2]);
+    const payer = await ethers.getSigner(sponsoredAccount);
+    const refundCall = (counts, holder = sponsoredAccount) =>
+      marketInterface.encodeFunctionData("refundERC1155", [holder, receipts.target, [1], counts, "0x"]);
+    const op = (callData) => userOp(sponsoredAccount, callData, paymasterData(paymaster.target, mockMarket.target));
+    const single = (counts, holder) =>
+      op(accountInterface.encodeFunctionData("execute", [mockMarket.target, 0, refundCall(counts, holder)]));
+    const approval = erc1155Interface.encodeFunctionData("setApprovalForAll", [mockMarket.target, true]);
+    const approvalThenRefund = op(accountInterface.encodeFunctionData("executeBatch", [
+      [receipts.target, mockMarket.target], [0, 0], [approval, refundCall([1])],
+    ]));
+    const refundThenApproval = op(accountInterface.encodeFunctionData("executeBatch", [
+      [mockMarket.target, receipts.target], [0, 0], [refundCall([1]), approval],
+    ]));
+    await expect(entryPoint.validatePaymasterUserOp(paymaster, approvalThenRefund, 1000))
       .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
     await mockMarket.setFailed(true);
+    for (const unapproved of [single([1]), refundThenApproval]) {
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, unapproved, 1000))
+        .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
+    }
+    expect((await entryPoint.validatePaymasterUserOp.staticCall(paymaster, approvalThenRefund, 1000)).validationData).to.equal(0);
+    await receipts.mintBatch(attacker.address, [1], [2]);
+    await receipts.connect(attacker).setApprovalForAll(mockMarket.target, true);
+    await expect(entryPoint.validatePaymasterUserOp(paymaster, single([1], attacker.address), 1000))
+      .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
+    await receipts.connect(payer).setApprovalForAll(mockMarket.target, true);
     for (const counts of [[0], [3]]) {
-      await expect(entryPoint.validatePaymasterUserOp(paymaster, op(counts), 1000))
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, single(counts), 1000))
         .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
     }
     await mockMarket.setPrice(0);
-    await expect(entryPoint.validatePaymasterUserOp(paymaster, op([1]), 1000))
+    await expect(entryPoint.validatePaymasterUserOp(paymaster, single([1]), 1000))
       .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
     await mockMarket.setPrice(1);
-    expect((await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op([1]), 1000)).validationData).to.equal(0);
+    expect((await entryPoint.validatePaymasterUserOp.staticCall(paymaster, single([1]), 1000)).validationData).to.equal(0);
   });
 
   it("reserves the maximum cost during validation and does not debit again in postOp", async function () {
@@ -407,6 +426,9 @@ describe("DeployerGasTank", function () {
     await gasTank.replenishFaceDeposits();
 
     await entryPoint.depositTo(face, { value: ethers.parseEther("1") });
+    await expect(gasTank.withdrawQuotedGasSurplus(deployer.address))
+      .to.emit(gasTank, "SurplusWithdrawn")
+      .withArgs(deployer.address, ethers.parseEther("1"));
     await expect(entryPoint.postOp(paymaster, 0, context, maxCost - refund))
       .to.emit(gasTank, "TankRefunded")
       .withArgs(creator.address, refund);
@@ -599,7 +621,8 @@ describe("DeployerGasTank", function () {
       await mockMarket.setFailed(true);
       await mockMarket.setPrice(1);
       const receipts = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://tokens", "ipfs://contract"]);
-      await receipts.mintBatch(attacker.address, [1], [2]);
+      await receipts.mintBatch(sponsoredAccount, [1], [2]);
+      await receipts.connect(await ethers.getSigner(sponsoredAccount)).setApprovalForAll(mockMarket.target, true);
       const refund = (holder, ids, counts) => userOp(
         sponsoredAccount,
         accountInterface.encodeFunctionData("execute", [
@@ -612,7 +635,7 @@ describe("DeployerGasTank", function () {
       const before = await unchanged(creator.address, sponsoredAccount);
       await expect(entryPoint.validatePaymasterUserOp(paymaster, refund(wallet.address, [1], [1]), 1000))
         .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
-      await expect(entryPoint.validatePaymasterUserOp(paymaster, refund(attacker.address, [9], [1]), 1000))
+      await expect(entryPoint.validatePaymasterUserOp(paymaster, refund(sponsoredAccount, [9], [1]), 1000))
         .to.be.revertedWithCustomError(gasTank, "UnsupportedSponsoredCall");
       await expectUnchanged(before, creator.address, sponsoredAccount);
     });
@@ -623,13 +646,14 @@ describe("DeployerGasTank", function () {
       await mockMarket.setFailed(true);
       await mockMarket.setPrice(1);
       const receipts = await ethers.deployContract("PremintingERC1155", [deployer.address, "ipfs://dup", "ipfs://contract"]);
-      await receipts.mintBatch(attacker.address, [1], [2]);
+      await receipts.mintBatch(sponsoredAccount, [1], [2]);
+      await receipts.connect(await ethers.getSigner(sponsoredAccount)).setApprovalForAll(mockMarket.target, true);
       const refund = userOp(
         sponsoredAccount,
         accountInterface.encodeFunctionData("execute", [
           mockMarket.target,
           0,
-          marketInterface.encodeFunctionData("refundERC1155", [attacker.address, receipts.target, [1, 1], [1, 1], "0x"]),
+          marketInterface.encodeFunctionData("refundERC1155", [sponsoredAccount, receipts.target, [1, 1], [1, 1], "0x"]),
         ]),
         paymasterData(paymaster.target, mockMarket.target),
       );

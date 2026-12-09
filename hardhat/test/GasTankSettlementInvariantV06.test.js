@@ -46,7 +46,7 @@ describe("Sponsored-gas settlement never spends another sponsor's balance (real 
         };
       let nonce = 0n;
       const fee = ethers.parseUnits("3", "gwei");
-      const op = (anchor, { callGasLimit = 80_000n, verificationGasLimit = 400_000n } = {}) => {
+      const op = (anchor, { callGasLimit = 80_000n, verificationGasLimit = 500_000n } = {}) => {
         const inner = innerFor(anchor);
         return {
           sender: account.target,

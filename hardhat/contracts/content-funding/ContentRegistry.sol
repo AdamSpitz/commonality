@@ -3,6 +3,7 @@ pragma solidity 0.8.33;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IAssuranceCondition} from "../individual-projects/IAssuranceCondition.sol";
+import {MultiERC1155AssuranceContract} from "../individual-projects/AssuranceContracts.sol";
 
 error ContentAlreadyRegistered(uint256 contentId, address existingContract);
 error ContentNotRegistered(uint256 contentId);
@@ -257,6 +258,12 @@ contract ContentRegistry is IContentRegistry, Ownable {
         address project = _contentContracts[contentId];
         delete _contentContracts[contentId];
         delete _conditions[contentId];
+        // Record failure on the project even when the stored condition is a separate contract.
+        // Clear the reservation first so a callback cannot re-enter this release.
+        // A project with no code is not an assurance contract; leave that to the caller.
+        if (condition != address(0) && project.code.length != 0) {
+            MultiERC1155AssuranceContract(project).noteFailure();
+        }
         emit ContentItemReleased(contentId);
         emit WorkItemReleased(bytes32(contentId), project);
     }
