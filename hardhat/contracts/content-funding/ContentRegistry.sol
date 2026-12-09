@@ -256,13 +256,14 @@ contract ContentRegistry is IContentRegistry, Ownable {
             revert WorkNotFailed(contentId);
         }
         address project = _contentContracts[contentId];
+        delete _contentContracts[contentId];
+        delete _conditions[contentId];
         // Record failure on the project even when the stored condition is a separate contract.
+        // Clear the reservation first so a callback cannot re-enter this release.
         // A project with no code is not an assurance contract; leave that to the caller.
         if (condition != address(0) && project.code.length != 0) {
             MultiERC1155AssuranceContract(project).noteFailure();
         }
-        delete _contentContracts[contentId];
-        delete _conditions[contentId];
         emit ContentItemReleased(contentId);
         emit WorkItemReleased(bytes32(contentId), project);
     }
