@@ -35,6 +35,9 @@ contract CreatorAssuranceVeto is Ownable {
     uint256 public vetoWindowDuration = 7 days;
     mapping(address contractAddress => uint256 timestamp) public contractCreatedAt;
     mapping(address condition => address contractAddress) public assuranceContractOfCondition;
+    /// @notice `BeneficiaryRegistry.controlEpochCount` at registration. The veto window
+    /// uses that epoch's start, not a later retake, and does not scan earlier epochs.
+    mapping(address contractAddress => uint256 epoch) public controlEpochAtCreation;
 
     event VetoWindowDurationUpdated(uint256 oldDuration, uint256 newDuration);
     event ThirdPartyContractRegistered(address indexed contractAddress, address indexed condition);
@@ -63,6 +66,9 @@ contract CreatorAssuranceVeto is Ownable {
         if (contractCreatedAt[contractAddress] != 0) revert ContractNotCreatedByFactory(contractAddress);
         contractCreatedAt[contractAddress] = block.timestamp;
         assuranceContractOfCondition[condition] = contractAddress;
+        controlEpochAtCreation[contractAddress] = beneficiaryRegistry.controlEpochCount(
+            factory.channelIdByContract(contractAddress)
+        );
         emit ThirdPartyContractRegistered(contractAddress, condition);
     }
 
@@ -72,10 +78,14 @@ contract CreatorAssuranceVeto is Ownable {
         return _vetoWindowElapsed(channelId, contractAddress);
     }
 
+    function _controlAnchor(bytes32 channelId, address contractAddress) private view returns (uint256) {
+        return beneficiaryRegistry.controlEpochStartedAt(channelId, controlEpochAtCreation[contractAddress]);
+    }
+
     function _vetoWindowElapsed(bytes32 channelId, address contractAddress) private view returns (bool) {
         if (!beneficiaryRegistry.isBeneficiaryControlled(channelId)) return false;
-        uint256 anchor = beneficiaryRegistry.controlAnchorOnOrAfter(channelId, contractCreatedAt[contractAddress]);
-        // anchor 0 means the registry has no control anchor yet.
+        uint256 anchor = _controlAnchor(channelId, contractAddress);
+        // anchor 0 means that control epoch has not started.
         // slither-disable-next-line incorrect-equality
         if (anchor == 0) return false;
         return block.timestamp > anchor + vetoWindowDuration;
@@ -91,7 +101,7 @@ contract CreatorAssuranceVeto is Ownable {
         if (!factory.isThirdPartyCreated(contractAddress)) {
             revert ContractNotThirdParty(channelId, contractAddress);
         }
-        uint256 anchor = beneficiaryRegistry.controlAnchorOnOrAfter(channelId, contractCreatedAt[contractAddress]);
+        uint256 anchor = _controlAnchor(channelId, contractAddress);
         // slither-disable-next-line incorrect-equality
         if (anchor == 0 || block.timestamp > anchor + vetoWindowDuration) revert VetoWindowExpired();
 

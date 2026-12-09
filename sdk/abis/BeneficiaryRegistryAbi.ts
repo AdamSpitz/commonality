@@ -432,30 +432,6 @@ export const BeneficiaryRegistryAbi = [
         "internalType": "bytes32",
         "name": "beneficiaryId",
         "type": "bytes32"
-      },
-      {
-        "internalType": "uint256",
-        "name": "timestamp",
-        "type": "uint256"
-      }
-    ],
-    "name": "controlAnchorOnOrAfter",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "bytes32",
-        "name": "beneficiaryId",
-        "type": "bytes32"
       }
     ],
     "name": "controlEpochCount",

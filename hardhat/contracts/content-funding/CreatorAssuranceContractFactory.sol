@@ -439,6 +439,8 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
                 params.channelId
             );
             conditionAddress = address(cancellableCondition);
+            // Veto pins the next control epoch from this channel id. Set it before registration.
+            channelIdByContract[address(ac)] = params.channelId;
             contentVeto.registerThirdPartyContract(address(ac), conditionAddress);
         } else {
             ValueThresholdCondition condition = conditionFactory.createCondition(

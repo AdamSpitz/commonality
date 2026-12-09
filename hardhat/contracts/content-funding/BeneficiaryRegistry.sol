@@ -89,7 +89,10 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
     mapping(bytes32 beneficiaryId => uint256 period) private _appliedClaimWaitingPeriod;
 
     mapping(bytes32 beneficiaryId => uint256 timestamp) private _controlTakenAt;
+    /// @notice How many times control has been taken. Callers pin this value when an
+    /// object is created, then read `controlEpochStartedAt` for that index. Do not scan it.
     mapping(bytes32 beneficiaryId => uint256 count) public controlEpochCount;
+    /// @notice Start time of control epoch `index`. Zero until that epoch is taken.
     mapping(bytes32 beneficiaryId => mapping(uint256 index => uint256 timestamp)) public controlEpochStartedAt;
     mapping(bytes32 beneficiaryId => mapping(address project => bool disavowed)) private _projectDisavowed;
 
@@ -200,16 +203,6 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
      */
     function controlTakenAt(bytes32 beneficiaryId) external view returns (uint256) {
         return _controlTakenAt[beneficiaryId];
-    }
-
-    /// @notice First control-taking time at or after `timestamp`. Release does not erase it.
-    function controlAnchorOnOrAfter(bytes32 beneficiaryId, uint256 timestamp) external view returns (uint256) {
-        uint256 count = controlEpochCount[beneficiaryId];
-        for (uint256 i = 0; i < count; i++) {
-            uint256 started = controlEpochStartedAt[beneficiaryId][i];
-            if (started >= timestamp) return started;
-        }
-        return 0;
     }
 
     /**

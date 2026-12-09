@@ -1603,6 +1603,91 @@ describe("ContentFunding", function () {
       expect(await erc1155.balanceOf(thirdParty.address, contentIds[0])).to.equal(1);
     });
 
+    it("pins the control epoch so later retakes do not extend the veto scan or the window", async function () {
+      await mockVerifier.setValid(true);
+      const channelCanonicalId = "twitter:uid:veto-epoch-pin";
+      const channelId = channelIdFromCanonical(channelCanonicalId);
+      const latestBlock = await ethers.provider.getBlock("latest");
+      const deadline = latestBlock.timestamp + 10 * 86400;
+
+      await beneficiaryRegistry.verifyBeneficiary(
+        channelId,
+        alice.address,
+        ethers.id("nonce-veto-epoch-pin"),
+        deadline,
+        proofHash,
+        "0x"
+      );
+
+      const firstTx = await createContentFundingContract({
+        factory,
+        signer: thirdParty,
+        channelCanonicalId,
+        contentSuffixes: ["7601"],
+        supplies: [50],
+        prices: [ethers.parseEther("0.1")],
+        threshold: ethers.parseEther("5.0"),
+        deadline,
+        metadataCid: "ipfs://QmEpochPin",
+        erc1155MetadataUri: "https://meta/{id}.json",
+        erc1155ContractUri: "ipfs://QmContract",
+        isThirdParty: true,
+        initialPurchaseContentSuffixes: ["7601"],
+        initialPurchaseCounts: [1],
+        initialPurchaseValue: ethers.parseEther("0.1"),
+      });
+      const firstReceipt = await firstTx.wait();
+      const firstAddr = firstReceipt.logs.find((log) => log.fragment?.name === "CreatorContractCreatedV2").args.contractAddress;
+      expect(await contentVeto.controlEpochAtCreation(firstAddr)).to.equal(0);
+
+      await beneficiaryRegistry.connect(alice).takeBeneficiaryControl(channelId);
+      const firstTake = (await ethers.provider.getBlock("latest")).timestamp;
+      await beneficiaryRegistry.connect(alice).releaseBeneficiaryControl(channelId);
+
+      for (let i = 0; i < 40; i++) {
+        await beneficiaryRegistry.connect(alice).takeBeneficiaryControl(channelId);
+        await beneficiaryRegistry.connect(alice).releaseBeneficiaryControl(channelId);
+      }
+      expect(await beneficiaryRegistry.controlEpochCount(channelId)).to.equal(41);
+
+      const laterTx = await createContentFundingContract({
+        factory,
+        signer: thirdParty,
+        channelCanonicalId,
+        contentSuffixes: ["7602"],
+        supplies: [50],
+        prices: [ethers.parseEther("0.1")],
+        threshold: ethers.parseEther("5.0"),
+        deadline,
+        metadataCid: "ipfs://QmEpochPinLater",
+        erc1155MetadataUri: "https://meta/{id}.json",
+        erc1155ContractUri: "ipfs://QmContract",
+        isThirdParty: true,
+        initialPurchaseContentSuffixes: ["7602"],
+        initialPurchaseCounts: [1],
+        initialPurchaseValue: ethers.parseEther("0.1"),
+      });
+      const laterReceipt = await laterTx.wait();
+      const laterAddr = laterReceipt.logs.find((log) => log.fragment?.name === "CreatorContractCreatedV2").args.contractAddress;
+      expect(await contentVeto.controlEpochAtCreation(laterAddr)).to.equal(41);
+
+      await beneficiaryRegistry.connect(alice).takeBeneficiaryControl(channelId);
+      const laterTake = (await ethers.provider.getBlock("latest")).timestamp;
+      expect(await beneficiaryRegistry.controlEpochStartedAt(channelId, 0)).to.equal(firstTake);
+      expect(await beneficiaryRegistry.controlEpochStartedAt(channelId, 41)).to.equal(laterTake);
+
+      const vetoGas = await contentVeto.connect(alice).vetoContract.estimateGas(firstAddr);
+      // A scan of the 41 control epochs would add roughly one cold SLOAD per epoch.
+      expect(vetoGas).to.be.lessThan(200_000n);
+
+      const window = Number(await contentVeto.vetoWindowDuration());
+      await ethers.provider.send("evm_setNextBlockTimestamp", [firstTake + window + 1]);
+      await ethers.provider.send("evm_mine");
+      await expect(contentVeto.connect(alice).vetoContract(firstAddr))
+        .to.be.revertedWithCustomError(contentVeto, "VetoWindowExpired");
+      await expect(contentVeto.connect(alice).vetoContract(laterAddr)).to.emit(contentVeto, "ContractVetoed");
+    });
+
     it("Should revert veto after the veto window has expired", async function () {
       await mockVerifier.setValid(true);
       const channelCanonicalId = "twitter:uid:veto-expired-channel";

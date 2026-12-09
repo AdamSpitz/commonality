@@ -18,7 +18,7 @@ const EIP_170 = 24576;
 const CEILINGS = {
   "contracts/delegation/DelegatableNotes.sol:DelegatableNotes": 16025,
   "contracts/content-funding/BeneficiaryVerifier.sol:BeneficiaryVerifier": 3085,
-  "contracts/content-funding/CreatorAssuranceContractFactory.sol:CreatorAssuranceContractFactory": 15268,
+  "contracts/content-funding/CreatorAssuranceContractFactory.sol:CreatorAssuranceContractFactory": 15283,
   "contracts/content-funding/ProspectiveContentRoundFactory.sol:ProspectiveRoundDeploymentHelper": 22778,
   "contracts/individual-projects/FixedControllerFactory.sol:FixedControllerFactory": 14481,
 };
