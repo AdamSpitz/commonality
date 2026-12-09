@@ -382,6 +382,8 @@ contract DeployerGasTank is Ownable {
       bytes memory callData = executions[i].callData;
       bytes4 selector = bytes4(callData);
       if (selector == ERC20_APPROVE_SELECTOR) {
+        // Token and spender are not rechecked here on purpose. _validateSponsoredCall has
+        // already rejected any approve that is not settlementToken approving `project`.
         (, approvedAmount) = abi.decode(_stripSelector(callData), (address, uint256));
         hasBatchApproval = true;
         if (address(paymentToken) == settlementToken) allowance = approvedAmount;
