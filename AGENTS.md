@@ -4,6 +4,10 @@
 
 Please read the project's README.md. Follow the role-based guidance links there for your task. Do NOT broadly explore specs/ — most of it won't be relevant to you.
 
+## Avoid jargon
+
+Avoid jargon when talking to the user.
+
 ## Local data
 
 It is fine to wipe local dev data (`./scripts/data.sh --wipe`) unless the user explicitly says otherwise. Local chain state, Ponder DB, and IPFS data are all ephemeral by design.
