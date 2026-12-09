@@ -382,7 +382,7 @@ async function main() {
   await deployOrReuse('NudgePublications', 'NudgePublications');
   await deployOrReuse('StatementImages', 'StatementImages');
   await deployOrReuse('PublishedData', 'PublishedData');
-  await deployOrReuse('FixedControllerFactory', 'FixedControllerFactory', [addresses.BeneficiaryRegistry, addresses.PaymentTokenRegistry]);
+  await deployOrReuse('FixedControllerFactory', 'FixedControllerFactory', [addresses.PaymentTokenRegistry]);
   if (addresses.DelegatableNotes && addresses.FixedControllerFactory && (freshlyDeployed.has('DelegatableNotes') || freshlyDeployed.has('FixedControllerFactory'))) {
     const d = await ownerCapable(await ethers.getContractAt('DelegatableNotes', addresses.DelegatableNotes));
     if (!(await d.authorizedPrimaryMarketFactories(addresses.FixedControllerFactory))) {

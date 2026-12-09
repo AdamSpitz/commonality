@@ -81,7 +81,7 @@ contract PremintingERC1155 is Ownable, ERC1155, ERC1155Burnable, ERC7572 {
 ///      with empty storage. The flag remains set after renounceOwnership, so the
 ///      project's irreversible ownership renunciation cannot reopen initialization.
 interface IReceiptOutcome {
-  function hasSucceeded() external view returns (bool);
+  function succeededAt() external view returns (uint256);
 }
 
 contract PremintingERC1155Clone is PremintingERC1155 {
@@ -115,7 +115,7 @@ contract PremintingERC1155Clone is PremintingERC1155 {
       from != address(0) &&
       receiptOutcome != address(0) &&
       caller != receiptOutcome &&
-      !IReceiptOutcome(receiptOutcome).hasSucceeded()
+      IReceiptOutcome(receiptOutcome).succeededAt() == 0
     ) revert ReceiptBurnNotAllowed();
     ERC1155._update(from, to, ids, values);
   }

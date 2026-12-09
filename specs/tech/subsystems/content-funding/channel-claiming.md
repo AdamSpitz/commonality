@@ -58,7 +58,9 @@ This guarantee is enforced on-chain: content IDs embed the channel ID as a struc
   └─────────────┘                       └──────────┘                    └─────────────────────┘
 ```
 
-Both transitions are one-way. There's no reason to un-verify or relinquish control.
+The diagram's forward arrows are not the whole machine. There is a required reverse edge: `releaseBeneficiaryControl`, called by the current payout address, returns Creator-controlled to Verified and allows third-party creation again.
+
+Verification is one-way. There is no un-verify. Control is intentionally reversible. `releaseBeneficiaryControl` is required behavior, not a broken one-way lock. Existing projects are unchanged. See [third-party project proposals](/specs/product/third-party-project-proposals-and-alignment.md).
 
 ### What happens to pre-existing contracts
 

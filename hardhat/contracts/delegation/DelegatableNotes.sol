@@ -34,6 +34,11 @@ interface IReimbursementMarket {
  * receipt's current donor, delegate, and spending rules.
  *
  * Token assumptions: standard ERC-20 settlement tokens (no fees, callbacks, or rebasing).
+ *
+ * Conservation, per payment token: donor wallets + note balances + amounts pulled by a market
+ * (and unspent allowance, on the pledge walk) account for every unit. A split that does not
+ * divide evenly reverts. Residuals stay on the source note. A scheduled deadline is the
+ * timestamp stored at schedule time, not a later fine-list or payout lookup.
  */
 // solhint-disable-next-line max-states-count
 contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
@@ -70,6 +75,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   error ScheduledSpendMustUseWholeNote(uint256 cost, uint256 noteAmount);
   error SpendAlreadyScheduled();
   error NoScheduledSpend();
+  error StaleScheduledSpend();
   error SpendNotDue();
   error UnexpectedAmount();
   // solhint-disable-next-line max-states-count
@@ -539,8 +545,11 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   /// @notice The donor approves a scheduled spend without waiting.
-  function approveScheduledSpend(uint256 noteId) external nonReentrant {
+  function approveScheduledSpend(uint256 noteId, uint256 expectedNonce) external nonReentrant {
     _requireDonor(noteId);
+    PendingSpend storage pending = pendingSpends[noteId];
+    if (!pending.exists) revert NoScheduledSpend();
+    if (pending.nonce != expectedNonce) revert StaleScheduledSpend();
     _executePending(noteId, true);
   }
 

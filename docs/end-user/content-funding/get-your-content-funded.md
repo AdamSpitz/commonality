@@ -53,7 +53,7 @@ Claiming your channel does two things:
 
 Claiming does **not** force you to actively manage the channel. Fans can keep creating contracts for your content unless you later choose to take full channel control.
 
-Full channel control is optional. If you turn it on, only you can create new contracts for your content. This is useful if you want to manage pricing, goals, and which pieces are grouped together yourself.
+Full channel control is optional. If you turn it on, only you can create new contracts for your content. This is useful if you want to manage pricing, goals, and which pieces are grouped together yourself. You can turn that restriction off later; it does not rewrite contracts that already exist.
 
 There is also a safety valve for contracts created before you took control. If someone set unreasonable terms for your work — for example, pricing it absurdly low — taking control can give you a limited veto window. Vetoing a pre-control contract cancels it, refunds supporters, and frees the content so you can start over on better terms. The point is to let fans bootstrap funding without letting strangers permanently lock you into terms you never accepted.
 

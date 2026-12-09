@@ -1723,13 +1723,31 @@ describe("ContentFunding", function () {
       expect(channelId).to.not.equal(ethers.ZeroHash);
     });
 
+    it("preserves refunds when success expires before it is recorded", async function () {
+      const { ac, condition, contentId, contractAddr } = await succeededThirdPartyContract("burn-refund");
+      const token = await ethers.getContractAt("PremintingERC1155Clone", await factory.contractERC1155(contractAddr));
+      expect(await ac.hasSucceeded()).to.be.true;
+      expect(await ac.succeededAt()).to.equal(0);
+      await expect(token.connect(charlie).burn(charlie.address, contentId, 9))
+        .to.be.revertedWithCustomError(token, "ReceiptBurnNotAllowed");
+
+      await token.connect(charlie).setApprovalForAll(ac.target, true);
+      await ethers.provider.send("evm_setNextBlockTimestamp", [Number(await condition.deadline())]);
+      await expect(ac.connect(charlie).refundERC1155(charlie.address, token.target, [contentId], [9], "0x"))
+        .to.changeTokenBalance(paymentToken, charlie, ethers.parseEther("0.9"));
+      expect(await token.balanceOf(charlie.address, contentId)).to.equal(0);
+    });
+
     it("keeps success locked before expiry claimable after the funding deadline", async function () {
-      const { ac, condition } = await succeededThirdPartyContract("deadline");
+      const { ac, condition, contentId, contractAddr } = await succeededThirdPartyContract("deadline");
+      const token = await ethers.getContractAt("PremintingERC1155Clone", await factory.contractERC1155(contractAddr));
       await ac.noteSuccess();
       await ethers.provider.send("evm_setNextBlockTimestamp", [Number(await condition.deadline())]);
       await ethers.provider.send("evm_mine");
       expect(await condition.hasSucceeded()).to.equal(true);
       expect(await condition.hasFailed()).to.equal(false);
+      await token.connect(charlie).burn(charlie.address, contentId, 1);
+      expect(await token.balanceOf(charlie.address, contentId)).to.equal(8);
       await expect(ac.connect(alice).claim()).to.emit(ac, "PoolClaimed");
     });
 

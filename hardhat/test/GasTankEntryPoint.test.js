@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import hre from "hardhat";
+import { deploySponsoredBuyMarket } from "./helpers/sponsoredBuy.js";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const entryPointArtifact = require("@account-abstraction/contracts/artifacts/EntryPoint.json");
@@ -39,6 +40,12 @@ describe("Gas tank real EntryPoint prefunding", function () {
       await tank.connect(stranger).replenishFaceDeposits();
       expect(await ep.balanceOf(face07)).to.equal(floor);
       expect(await ep.balanceOf(face06)).to.equal(floor);
+
+      const sponsorBal = await tank.tankBalance(owner.address);
+      const tankEth = await ethers.provider.getBalance(await tank.getAddress());
+      await expect(tank.topUpFace(stranger.address, floor)).to.be.revertedWithCustomError(tank, "NotPaymasterFace");
+      expect(await tank.tankBalance(owner.address)).to.equal(sponsorBal);
+      expect(await ethers.provider.getBalance(await tank.getAddress())).to.equal(tankEth);
     });
 
     it(`${kind} v0.6 face can manage its own stake`, async function () {
@@ -65,11 +72,13 @@ describe("Gas tank real EntryPoint prefunding", function () {
       const ep = await new ethers.ContractFactory(entryPointArtifact.abi, entryPointArtifact.bytecode, owner).deploy();
       const account = await (await ethers.getContractFactory("GasTankTestAccount")).deploy();
       const tankFactory = await ethers.getContractFactory(`${kind}GasTank`);
-      const tank = await tankFactory.deploy(target.address, ethers.parseEther("1"), 3600, ...(kind === "Deployer" ? [0] : []));
+      const token = kind === "Deployer" ? await ethers.deployContract("MockWETH") : null;
+      const tank = await tankFactory.deploy(token?.target ?? target.address, ethers.parseEther("1"), 3600, ...(kind === "Deployer" ? [0] : []));
       await tank.setAllowedAccountCodehash(ethers.keccak256(await ethers.provider.getCode(account)), true);
       const face = await (await ethers.getContractFactory(`${kind}GasTankPaymaster`)).deploy(ep, tank);
       await tank.addPaymasterFace(face);
-      const anchor = kind === "Deployer" ? target.address : ethers.id("statement");
+      if (token) await token.mint(account.target, 100);
+      const anchor = token ? await deploySponsoredBuyMarket(ethers, token, account) : ethers.id("statement");
       await tank.enroll(anchor);
       await tank.fundTank(owner.address, { value: ethers.parseEther("0.02") });
       expect(await ep.balanceOf(face)).to.equal(await tank.faceDepositFloor());
@@ -78,7 +87,7 @@ describe("Gas tank real EntryPoint prefunding", function () {
         : new ethers.Interface(["function setBelief(bytes32,uint8)"]).encodeFunctionData("setBelief", [anchor, 1]);
       const op = {
         sender: await account.getAddress(), nonce: 0, initCode: "0x",
-        callData: account.interface.encodeFunctionData("execute", [target.address, 0, inner]),
+        callData: account.interface.encodeFunctionData("execute", [token ? anchor : target.address, 0, inner]),
         accountGasLimits: ethers.solidityPacked(["uint128", "uint128"], [200000, 100000]),
         preVerificationGas: 50000,
         gasFees: ethers.solidityPacked(["uint128", "uint128"], [1000000000, 1000000000]),

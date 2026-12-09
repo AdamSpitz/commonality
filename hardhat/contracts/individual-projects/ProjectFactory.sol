@@ -360,9 +360,9 @@ contract ProjectFactory {
   }
 
   /**
-   * @notice Creates a project for a beneficiary id. A verified identity pays the
-   *         current controller's wallet, fixed here. An unclaimed identity keeps
-   *         the proceeds until a later claim.
+   * @notice Creates a project for a beneficiary id. The project keeps the proceeds;
+   *         whoever is the registry's payout address at claim time may claim or
+   *         refuse them, whether or not the identity was verified at creation.
    */
   function createERC1155AndAssuranceContractForBeneficiary(
     string memory metadataURI,
@@ -382,7 +382,6 @@ contract ProjectFactory {
     if (deadline <= block.timestamp) revert InvalidDeadline();
 
     address payout = beneficiaryRegistry.payoutAddress(beneficiaryId);
-    bool verified = beneficiaryRegistry.isVerified(beneficiaryId) && payout != address(0);
     if (beneficiaryRegistry.isBeneficiaryControlled(beneficiaryId) && msg.sender != payout) {
       revert OnlyPayoutAddressCanCreateForControlledBeneficiary();
     }
@@ -390,7 +389,7 @@ contract ProjectFactory {
       metadataURI: metadataURI,
       contractURI: contractURI,
       owner: owner,
-      recipient: verified ? payout : address(this),
+      recipient: address(this),
       paymentToken: paymentToken,
       projectMetadataCid: projectMetadataCid,
       ids: ids,
@@ -403,16 +402,11 @@ contract ProjectFactory {
 
     _validateProjectParams(params);
     PremintingERC1155 t = _deployToken(params);
-    MultiERC1155AssuranceContract ac;
-    if (verified) {
-      ac = fixedControllerFactory.create(
-        address(this), payout, paymentToken, address(t), projectMetadataCid, beneficiaryId, address(beneficiaryRegistry)
-      );
-    } else {
-      ac = _assuranceFactory.createBeneficiaryAssuranceContract(
-        address(this), paymentToken, address(t), projectMetadataCid, beneficiaryId, address(beneficiaryRegistry), UNCLAIMED_PROCEEDS_WINDOW
-      );
-    }
+    // Claim and refuse read the registry's current payout address (ADR 0015),
+    // so a later rotation follows these funds even if the name is verified now.
+    MultiERC1155AssuranceContract ac = _assuranceFactory.createBeneficiaryAssuranceContract(
+      address(this), paymentToken, address(t), projectMetadataCid, beneficiaryId, address(beneficiaryRegistry), UNCLAIMED_PROCEEDS_WINDOW
+    );
     ValueThresholdCondition condition = _conditionFactory.createCondition(address(ac), threshold, deadline);
     _wireUpAndFinalize(t, ac, IAssuranceCondition(address(condition)), params);
     emit ProjectCreated(msg.sender, address(t), address(ac), workConditionOf[address(ac)]);
@@ -438,7 +432,6 @@ contract ProjectFactory {
     if (threshold == 0) revert InvalidThreshold();
     if (deadline <= block.timestamp) revert InvalidDeadline();
     address payout = beneficiaryRegistry.payoutAddress(beneficiaryId);
-    bool verified = beneficiaryRegistry.isVerified(beneficiaryId) && payout != address(0);
     if (beneficiaryRegistry.isBeneficiaryControlled(beneficiaryId) && msg.sender != payout) {
       revert OnlyPayoutAddressCanCreateForControlledBeneficiary();
     }
@@ -446,7 +439,7 @@ contract ProjectFactory {
       metadataURI: metadataURI,
       contractURI: contractURI,
       owner: owner,
-      recipient: verified ? payout : address(this),
+      recipient: address(this),
       paymentToken: paymentToken,
       projectMetadataCid: projectMetadataCid,
       ids: ids,
@@ -458,16 +451,11 @@ contract ProjectFactory {
     });
     _validateProjectParams(params);
     PremintingERC1155 t = _deployToken(params);
-    MultiERC1155AssuranceContract ac;
-    if (verified) {
-      ac = fixedControllerFactory.create(
-        address(this), payout, paymentToken, address(t), projectMetadataCid, beneficiaryId, address(beneficiaryRegistry)
-      );
-    } else {
-      ac = _assuranceFactory.createBeneficiaryAssuranceContract(
-        address(this), paymentToken, address(t), projectMetadataCid, beneficiaryId, address(beneficiaryRegistry), UNCLAIMED_PROCEEDS_WINDOW
-      );
-    }
+    // Claim and refuse read the registry's current payout address (ADR 0015),
+    // so a later rotation follows these funds even if the name is verified now.
+    MultiERC1155AssuranceContract ac = _assuranceFactory.createBeneficiaryAssuranceContract(
+      address(this), paymentToken, address(t), projectMetadataCid, beneficiaryId, address(beneficiaryRegistry), UNCLAIMED_PROCEEDS_WINDOW
+    );
     ValueThresholdCondition condition = _conditionFactory.createCondition(address(ac), threshold, deadline);
     _wireUpAndFinalize(t, ac, IAssuranceCondition(address(condition)), params);
     emit ProjectCreated(msg.sender, address(t), address(ac), workConditionOf[address(ac)]);
@@ -710,16 +698,17 @@ contract ProjectFactory {
     t.setReceiptTransferBridge(address(ac), true);
     PremintingERC1155Clone(address(t)).setReceiptOutcome(address(ac));
     t.renounceOwnership();
-    _registerProjectWork(address(ac), address(condition), params.workIds);
+    _registerProjectWork(address(ac), params.workIds);
   }
 
-  function _registerProjectWork(address project, address condition, string[] memory workIds) private {
+  function _registerProjectWork(address project, string[] memory workIds) private {
     string[] memory ids = workIds;
     if (ids.length == 0) {
       ids = new string[](1);
       ids[0] = string.concat("project:", Strings.toHexString(uint160(project), 20));
     }
-    workRegistry.registerBeneficiaryWorks(ids, project, condition, msg.sender, workBeneficiaryOf[project]);
+    // The assurance contract preserves recorded success if the underlying condition lapses.
+    workRegistry.registerBeneficiaryWorks(ids, project, project, msg.sender, workBeneficiaryOf[project]);
     _projectWorkIds[project] = ids;
   }
 

@@ -303,9 +303,10 @@ describe('ProjectFactory', function () {
     const receipt = await tx.wait();
     const event = receipt.logs.map(log => { try { return projectFactory.interface.parseLog(log); } catch { return null; } })
       .find(log => log?.name === 'ProjectCreated');
-    const fixed = await ethers.getContractAt('FixedControllerAssuranceContract', event.args.assuranceContract);
-    expect(await fixed.beneficiaryId()).to.equal(beneficiaryId);
-    expect(await fixed.recipient()).to.equal(owner.address);
+    const project = await ethers.getContractAt('BeneficiaryAssuranceContract', event.args.assuranceContract);
+    expect(await project.beneficiaryId()).to.equal(beneficiaryId);
+    // The payout address is not frozen at creation; claim reads the registry (ADR 0015).
+    expect(await project.recipient()).to.equal(project.target);
   });
 
   it('blocks third-party creation once the beneficiary has taken control', async function () {

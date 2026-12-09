@@ -224,7 +224,8 @@ describe("DelegatableNotes - Refund Into Note", function () {
       TOKEN_ID,
       COUNT
     );
-    const tx = await notes.connect(alice).approveScheduledSpend(paymentNoteId);
+    const { nonce } = await notes.pendingSpends(paymentNoteId);
+    const tx = await notes.connect(alice).approveScheduledSpend(paymentNoteId, nonce);
     const purchased = await tx.wait();
     const receiptNoteId = purchased.logs.find(l => l.fragment && l.fragment.name === "ERC1155Purchased").args.outputNoteIds[0];
     expect(await notes.spendPolicies(receiptNoteId)).to.equal(250);

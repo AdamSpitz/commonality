@@ -20,6 +20,8 @@ interface IRefundableProject {
 }
 
 interface IERC1155PrimaryMarketPricing {
+  function paymentToken() external view returns (address);
+
   function erc1155TotalCost(
     address erc1155Addr,
     uint256[] calldata ids,
@@ -32,6 +34,12 @@ interface IERC1155PrimaryMarketPricing {
  * @notice Per-deployer ETH pot and sponsorship policy. Not a paymaster.
  *         The deployer is the factory caller, not the project owner or recipient.
  *         EntryPoint v0.6 / v0.7 adapters call into this vault on even footing.
+ *
+ * Conservation: the sum of sponsor debits equals face deposits reserved for those quotes
+ * plus owner-withdrawable surplus. Surplus is custody minus totalTankBalance and cannot
+ * be drawn from totalTankBalance. Validation reserves maxCost or reverts, so a second
+ * operation in the same bundle cannot spend a balance already reserved. postOp refunds
+ * only the unused part of that quote after the fixed buffer in ADR 0032.
  */
 contract DeployerGasTank is Ownable {
   bytes4 private constant ERC20_APPROVE_SELECTOR = IERC20.approve.selector;
@@ -91,6 +99,8 @@ contract DeployerGasTank is Ownable {
   error SponsoredCallValueNotAllowed();
   error MissingSponsoredPrimaryAction();
   error SponsoredContributionBelowMinimum(uint256 contributionAmount, uint256 minimumAmount);
+  error InsufficientSponsoredBuyBalance(uint256 balance, uint256 required);
+  error InsufficientSponsoredBuyAllowance(uint256 allowance, uint256 required);
   error NotPaymasterFace();
   error PaymasterFaceAlreadyAdded();
   error InvalidPaymasterFace();
@@ -226,7 +236,7 @@ contract DeployerGasTank is Ownable {
     if (tankBalance[deployer] < maxCost) revert InsufficientTankBalance(tankBalance[deployer], maxCost);
 
     _validateWalletCap(deployer, sender, maxCost);
-    _validateAccountCall(project, callData);
+    _validateAccountCall(project, sender, callData);
     // Hold the guess until postOp reports the charge (EntryPoint cost plus buffer). The wallet cap keeps the guess.
     tankBalance[deployer] -= maxCost;
     totalTankBalance -= maxCost;
@@ -297,7 +307,7 @@ contract DeployerGasTank is Ownable {
     }
   }
 
-  function _validateAccountCall(address project, bytes calldata accountCallData) private view {
+  function _validateAccountCall(address project, address sender, bytes calldata accountCallData) private view {
     AccountCallDecoder.Execution[] memory executions = AccountCallDecoder.decodeExecutions(accountCallData);
     bool hasPrimaryAction = false;
     address receiptToken = address(0);
@@ -320,6 +330,7 @@ contract DeployerGasTank is Ownable {
       if (inner.length < 4 || bytes4(inner) != ERC1155_SET_APPROVAL_FOR_ALL_SELECTOR) continue;
       if (executions[i].target != receiptToken) revert UnsupportedSponsoredCall(executions[i].target, ERC1155_SET_APPROVAL_FOR_ALL_SELECTOR);
     }
+    _validateBuyPayments(project, sender, executions);
   }
 
   function _validateSponsoredCall(
@@ -333,7 +344,6 @@ contract DeployerGasTank is Ownable {
     bytes4 selector = bytes4(innerCallData);
 
     if (target == project && selector == BUY_ERC1155_SELECTOR) {
-      _validateMinimumContribution(project, innerCallData);
       (, address token,,,) = abi.decode(_stripSelector(innerCallData), (address, address, uint256[], uint256[], bytes));
       return (true, token);
     }
@@ -357,19 +367,55 @@ contract DeployerGasTank is Ownable {
     revert UnsupportedSponsoredCall(target, selector);
   }
 
-  function _validateMinimumContribution(address project, bytes memory buyCallData) private view {
-    uint256 minimumAmount = minSponsoredContributionAmount;
-    if (minimumAmount == 0) return;
+  function _validateBuyPayments(
+    address project,
+    address sender,
+    AccountCallDecoder.Execution[] memory executions
+  ) private view {
+    IERC20 paymentToken;
+    uint256 balance;
+    uint256 allowance;
+    uint256 approvedAmount;
+    bool hasBatchApproval;
 
+    for (uint256 i = 0; i < executions.length; i++) {
+      bytes memory callData = executions[i].callData;
+      bytes4 selector = bytes4(callData);
+      if (selector == ERC20_APPROVE_SELECTOR) {
+        // Token and spender are not rechecked here on purpose. _validateSponsoredCall has
+        // already rejected any approve that is not settlementToken approving `project`.
+        (, approvedAmount) = abi.decode(_stripSelector(callData), (address, uint256));
+        hasBatchApproval = true;
+        if (address(paymentToken) == settlementToken) allowance = approvedAmount;
+      }
+      if (selector != BUY_ERC1155_SELECTOR) continue;
+
+      uint256 cost = _sponsoredBuyCost(project, callData);
+      if (address(paymentToken) == address(0)) {
+        paymentToken = IERC20(IERC1155PrimaryMarketPricing(project).paymentToken());
+        balance = paymentToken.balanceOf(sender);
+        allowance = hasBatchApproval && address(paymentToken) == settlementToken
+          ? approvedAmount
+          : paymentToken.allowance(sender, project);
+      }
+      if (balance < cost) revert InsufficientSponsoredBuyBalance(balance, cost);
+      if (allowance < cost) revert InsufficientSponsoredBuyAllowance(allowance, cost);
+      balance -= cost;
+      allowance -= cost;
+    }
+  }
+
+  function _sponsoredBuyCost(address project, bytes memory buyCallData) private view returns (uint256 contributionAmount) {
     (, address erc1155Addr, uint256[] memory ids, uint256[] memory counts,) = abi.decode(
       _stripSelector(buyCallData),
       (address, address, uint256[], uint256[], bytes)
     );
-    uint256 contributionAmount = IERC1155PrimaryMarketPricing(project).erc1155TotalCost(
+    contributionAmount = IERC1155PrimaryMarketPricing(project).erc1155TotalCost(
       erc1155Addr,
       ids,
       counts
     );
+    uint256 minimumAmount = minSponsoredContributionAmount;
     if (contributionAmount < minimumAmount) {
       revert SponsoredContributionBelowMinimum(contributionAmount, minimumAmount);
     }

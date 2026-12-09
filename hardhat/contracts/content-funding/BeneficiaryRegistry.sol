@@ -361,8 +361,9 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
 
     /**
      * @notice Reopen third-party project creation for a controlled identity
-     * @dev Transitions from BeneficiaryControlled back to Verified. Existing
-     *      projects are unchanged. Only the current payout address can call this.
+     * @dev Required, not a broken one-way lock. Specs require the current payout
+     *      address to be able to return BeneficiaryControlled to Verified.
+     *      Verification itself stays one-way. Existing projects are unchanged.
      * @param beneficiaryId The identity to reopen
      */
     function releaseBeneficiaryControl(bytes32 beneficiaryId) external {

@@ -15,6 +15,7 @@ const SET_BELIEF_SELECTOR = toFunctionSelector('setBelief(bytes32,uint8)');
 const SET_BELIEFS_IN_BATCH_SELECTOR = toFunctionSelector('setBeliefsInBatch(bytes32[],uint8[])');
 const BELIEVES = 1;
 const PAYMASTER_VERIFICATION_GAS_LIMIT = 350_000n;
+const DEPLOYER_PAYMASTER_VERIFICATION_GAS_LIMIT = 500_000n;
 const PAYMASTER_POST_OP_GAS_LIMIT = 80_000n;
 /** Canonical ERC-4337 EntryPoint v0.6 (Base / Base Sepolia). */
 export const ENTRY_POINT_V06_ADDRESS = getAddress('0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789');
@@ -70,7 +71,9 @@ export function handleSponsoredGasPaymasterRpc(body: unknown, config: SponsoredG
       result: {
         paymaster,
         paymasterData: sponsored.paymasterData,
-        paymasterVerificationGasLimit: toQuantity(PAYMASTER_VERIFICATION_GAS_LIMIT),
+        paymasterVerificationGasLimit: toQuantity(sponsored.paymaster === config.deployerGasTankAddress
+          ? DEPLOYER_PAYMASTER_VERIFICATION_GAS_LIMIT
+          : PAYMASTER_VERIFICATION_GAS_LIMIT),
         paymasterPostOpGasLimit: toQuantity(PAYMASTER_POST_OP_GAS_LIMIT),
       },
     };
