@@ -1,0 +1,45 @@
+# Contract intent review triage (2026-12-09)
+
+Triage of the first composite run of the `review.security.contract-intent` verifier check (an LLM reviews each contract group in `hardhat/contracts/`). Results are stored in `verifier/results/review.security.contract-intent/` (runs at 21:08Z and 21:22Z). Each part's full report is in `verifier/artifacts/review.security.contract-intent/<run>/parts/<hash>/report.md`.
+
+**How to use this file:** take one item per fresh LLM session. Check the claim against the code first; the reviewer can be wrong. Either fix it (with a test that fails if the fix is reverted; see [contract-finding-index.md](../contract-finding-index.md)) or record the intent as a comment in the contract, since the contract source is all the reviewer reads. Then tick the item off here.
+
+"Confirmed" means a human-guided session looked at the code and the claim holds. "Unverified" means only the reviewer has claimed it.
+
+## A. Problems with the check itself
+
+- [x] **Errored parts are skipped instead of retried.** On the 21:08 run `utils` was "skipped: This part needs a current result" and `published-data` errored. On the 21:22 run `utils` ran, but `published-data` was skipped with the same message even though its fingerprint had not changed. As a result, `published-data` has never been reviewed. Fixed in the verifier harness (`src/composite.ts`): a requested subset still reuses matching pass/fail/uncertain evidence, but a part with no reusable verdict is run instead of recorded as skipped. `published-data` itself still needs a review run.
+- [ ] **The model thinks it has tools.** The `published-data` error was "LLM response did not contain a JSON object". The raw response shows grok-4.7 saying "The tools aren't listed but I typically have read/bash. Let me try." and then stopping. Say plainly in the prompt that there are no tools and all source is included. Consider retrying once when the reply has no JSON in it.
+- [ ] Minor: reused parts point to `runId` 2026-12-09T20-35-39.497Z-acd3879c, which has no results file. Their artifacts were copied into the current run, so nothing is broken, but it is hard to trace where a result came from.
+
+## B. Fix (confirmed)
+
+- [ ] **individual-projects: `refuse()` ignores the claim waiting period.** `IdentityHeldProceeds.refuse` does not check `claimWithdrawableAt`, but `claim` does. A newly rotated payout can refuse immediately, which cannot be undone. Apply the same gate to registry-resolved payouts.
+- [ ] **utils: the base `PremintingERC1155` bridge rule is weaker than the clone's.** `PremintingERC1155.sol:73` allows a transfer if from, to, or the caller is a bridge. The clone (`:111`) requires the caller to be the bridge and to be from or to. The base contract is still deployed (`CreatorAssuranceContractFactory.sol:409`). Use the clone's rule.
+- [ ] **sponsored-gas: only the call-type byte of the ERC-7579 mode is checked.** `AccountCallDecoder.sol:73`. Exec type, selector, and payload are ignored. Accept only the exact canonical mode words. Also consider whether allowlisting a shared proxy codehash is enough (reviewer says no: pin the implementation too, or reject installed executors/hooks).
+- [ ] **content-funding: control-epoch loop grows forever.** `BeneficiaryRegistry.sol:208` loops over every control epoch on success and veto paths. Only the payout can take or release control, so the risk is limited to a past controller bloating the list before rotating away. Replace it with an O(1) stored anchor.
+
+## C. Probably fix (unverified)
+
+- [ ] **content-funding: prospective content IDs can collide with another channel.** `ProspectiveContentRoundFactory` and `MaterializedContentTokens._addContent` do not reject extra `:` and `/` in the channel or suffix, but `CreatorAssuranceContractFactory` does. Example: `twitter:uid:1` + `2:post` == `twitter:uid:1:2` + `post`. Share one validation rule.
+- [ ] **delegation: deleting a note leaves `pendingSpends` behind.** `_deleteNote` does not clear it. Refund and redeem can consume a receipt that has a scheduled spend.
+- [ ] **delegation: refund and redeem don't prove the assets moved.** `refundIntoNote` doesn't check that the ERC-1155 balance fell. `redeemPoolIntoNote` adds deltas across possibly different tokens and deletes the receipt even when the payout is zero. Also, `claimableReimbursement` subtracts without saturating, so a drop in earnings could block redeeming principal. The underflow is the most important part.
+- [ ] **individual-projects: refuse-after-success keeps work IDs reserved forever.** `_refuse` releases the pot but `hasSucceeded()` stays true, so the registry blocks release.
+- [ ] **content-funding: veto window length is not fixed at registration.** `vetoWindowDuration` is global and can only increase. Increasing it may reopen an expired veto window. Check this against commit 44de8e9c. If it can happen, store the deadline at registration.
+
+## D. Decide the intent, then fix or document
+
+- [ ] **individual-projects: ticket work reservations stay under the transit address after redeem.** Should they move to the destination?
+- [ ] **identity: the first claim can pin the wrong namespace hash for good.** `verifyBeneficiary` accepts a raw ID with namespace hash 0. Namespaced derivation has no separator or charset checks. Is the verifier key trusted enough that this is acceptable?
+- [ ] **delegation: deposits credit the nominal amount, not the amount received.** This only matters for fee-on-transfer or short-transfer tokens. If only allowlisted standard tokens are possible, say so in the contract (or measure the balance change and revert on mismatch).
+- [ ] **utils: the owner is a permanent hub for receipt transfers** (`from == owner() || to == owner()`). Is this intended only for setup?
+- [ ] **utils: `PaymentTokenRegistry.disallow` is owner-only, not guardian-fast,** unlike the `Guardable` convention that trust-reducing actions are fast.
+
+## E. Small cleanups and docs
+
+- [ ] **alignment-attestations, statements: events fire without a state change** (attest twice, revoke something absent). Emit only on actual transitions, or document that indexers treat storage as the truth. Also apply the zero-ID checks on remove.
+- [ ] **statements: `revokeMosaicSafety` leaves the prompt hash and model ID set.** Clear them.
+- [ ] **statements: `Beliefs` accepts `bytes32(0)` statement IDs.** Sibling contracts reject it.
+- [ ] **nudger: a `bytes32` field can't hold a full CID.** Document that it stores the raw sha2-256 digest.
+
+`subjectiv` passed.
