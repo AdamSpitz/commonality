@@ -35,6 +35,9 @@ abstract contract IdentityHeldProceeds is MultiERC1155AssuranceContract {
     }
     function unclaimedProceedsWindow() public view override returns (uint256) { return _unclaimedWindow; }
     function withdraw() external pure override { revert UseClaim(); }
+    /// @dev The claim deadline is fixed when success is recorded. Proof must be
+    ///      adopted early enough for the registry wait to end strictly before
+    ///      that deadline. Late proof does not postpone contributor refunds.
     function claim() external override nonReentrant {
         address payout = _payout();
         if (fixedPayout == address(0) && proceedsRegistry != address(0)) {

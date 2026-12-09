@@ -301,15 +301,18 @@ export function ProjectDetailPage({
     await loadProjectData()
   }, [loadProjectData, reloadProject])
 
+  const recordedSuccessAt = BigInt(reimbursementState?.succeededAt ?? '0')
+  const claimDeadline = reimbursementState?.potState === 'open' && recordedSuccessAt > 0n && reimbursementState.claimWindow
+    ? recordedSuccessAt + BigInt(reimbursementState.claimWindow)
+    : undefined
+
   useEffect(() => {
-    if (!publicClient || reimbursementState?.potState !== 'open' || !reimbursementState.succeededAt || !reimbursementState.claimWindow) return
-    const expires = BigInt(reimbursementState.succeededAt) + BigInt(reimbursementState.claimWindow)
-    if (BigInt(reimbursementState.succeededAt) === 0n) return
+    if (!publicClient || claimDeadline === undefined) return
     return publicClient.watchBlockNumber({ pollingInterval: 15_000, onBlockNumber: async () => {
       const block = await publicClient.getBlock()
-      if (block.timestamp >= expires) await loadProjectData()
+      if (block.timestamp >= claimDeadline) await loadProjectData()
     } })
-  }, [publicClient, reimbursementState?.potState, reimbursementState?.succeededAt, reimbursementState?.claimWindow, loadProjectData])
+  }, [publicClient, claimDeadline, loadProjectData])
 
   // Scroll to reimbursement when linked via ?closeTheLoop=1 or #close-the-loop.
   // ReimbursementSection only mounts for succeeded + connected projects with state.
@@ -507,6 +510,7 @@ export function ProjectDetailPage({
         <WebsiteClaimSection
           domain={beneficiaryBinding.domain}
           projectAddress={projectContractAddress ? projectContractAddress as `0x${string}` : undefined}
+          claimDeadline={claimDeadline}
         />
       )}
       {beneficiaryBinding.status === 'mismatch' && (

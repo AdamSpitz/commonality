@@ -71,6 +71,17 @@ export const BeneficiaryRegistryAbi = [
   {
     "inputs": [
       {
+        "internalType": "uint256",
+        "name": "period",
+        "type": "uint256"
+      }
+    ],
+    "name": "ClaimWaitingPeriodTooLong",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
         "internalType": "bytes32",
         "name": "beneficiaryId",
         "type": "bytes32"

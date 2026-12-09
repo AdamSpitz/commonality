@@ -17,7 +17,7 @@ vi.mock('../../shared', () => ({
 }))
 const bob = '0x2222222222222222222222222222222222222222'
 const project = '0x3333333333333333333333333333333333333333'
-const state = { thirdParty: true, beneficiaryAddress: bob, acceptedAt: 0n, vetoWindow: 604800n, timestamp: 100n, cancelled: false, succeeded: false, failed: false }
+const state = { thirdParty: true, beneficiaryAddress: bob, acceptedAt: 0n, vetoWindow: 604800n, deadline: 1_000_000n, timestamp: 100n, cancelled: false, succeeded: false, failed: false }
 
 describe('WorkProposalSection', () => {
   beforeEach(() => {
@@ -49,6 +49,13 @@ describe('WorkProposalSection', () => {
     render(<WorkProposalSection projectAddress={project} address={bob} onRefresh={vi.fn()} />)
     await screen.findByText(/expired or failed/)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('disables acceptance when the veto period would end at the deadline', async () => {
+    mocks.getState.mockResolvedValue({ ...state, timestamp: state.deadline - state.vetoWindow })
+    render(<WorkProposalSection projectAddress={project} address={bob} onRefresh={vi.fn()} />)
+    expect(await screen.findByRole('button', { name: 'Accept work proposal' })).toBeDisabled()
+    expect(screen.getByText(/no longer enough time for the seven-day veto period/)).toBeInTheDocument()
   })
 
   it('keeps a transaction failure visible and allows retry', async () => {

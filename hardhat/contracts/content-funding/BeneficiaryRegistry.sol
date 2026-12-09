@@ -22,6 +22,7 @@ error InvalidIdentityAddress();
 error InvalidBeneficiaryIdentity();
 error ClaimantIsNotIdentityOwner(bytes32 beneficiaryId, address claimant);
 error ClaimWaitingPeriodNotElapsed(uint256 withdrawableAt);
+error ClaimWaitingPeriodTooLong(uint256 period);
 
 /**
  * @title IBeneficiaryRegistry
@@ -62,6 +63,9 @@ interface IBeneficiaryBoundProject {
  *      disavowal, and the claim waiting period stay here.
  */
 contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
+    // Leave at least 60 days of the standard 90-day project window if proof
+    // is adopted by the time success is recorded.
+    uint256 private constant MAX_CLAIM_WAITING_PERIOD = 30 days;
 
     /**
      * @notice Beneficiary lifecycle states
@@ -224,9 +228,11 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
      * @notice Configure the first-claim waiting period for a namespace
      * @dev `namespaceHash` is keccak256 of the UTF-8 namespace string (e.g. "dns").
      *      0 means withdrawable immediately after verification (social MVP).
+     *      The maximum is 30 days. The waiting period never extends a project's claim deadline.
      */
     function setNamespaceClaimWaitingPeriod(bytes32 namespaceHash, uint256 period) external onlyOwner {
         if (namespaceHash == bytes32(0)) revert InvalidBeneficiaryIdentity();
+        if (period > MAX_CLAIM_WAITING_PERIOD) revert ClaimWaitingPeriodTooLong(period);
         namespaceClaimWaitingPeriod[namespaceHash] = period;
         emit NamespaceClaimWaitingPeriodUpdated(namespaceHash, period);
     }

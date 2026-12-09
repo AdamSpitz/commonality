@@ -200,13 +200,15 @@ describe('beneficiary-scoped work funding', function () {
     await first.ac.connect(bob).claim();
   });
 
-  it('honors the full veto window and permanently fails acceptance that was too late', async function () {
+  it('rejects acceptance when the veto window would end at the deadline and expires the proposal', async function () {
     const { factory, initiator, bob, deadline, create, fund } = await setup();
     const first = await create(initiator, bob);
     await fund(first);
-    await ethers.provider.send('evm_setNextBlockTimestamp', [Number(deadline) - DAY]);
-    await factory.connect(bob).acceptWorkProject(first.ac.target);
-    await ethers.provider.send('evm_setNextBlockTimestamp', [Number(deadline) + 8 * DAY]);
+    await ethers.provider.send('evm_setNextBlockTimestamp', [Number(deadline) - 7 * DAY]);
+    await expect(factory.connect(bob).acceptWorkProject(first.ac.target))
+      .to.be.revertedWithCustomError(first.condition, 'ProposalClosed');
+    expect(await first.condition.acceptedAt()).to.equal(0n);
+    await ethers.provider.send('evm_setNextBlockTimestamp', [Number(deadline)]);
     await ethers.provider.send('evm_mine', []);
     expect(await first.condition.hasSucceeded()).to.equal(false);
     expect(await first.condition.hasFailed()).to.equal(true);

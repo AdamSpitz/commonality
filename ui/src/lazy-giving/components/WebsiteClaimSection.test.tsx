@@ -72,6 +72,20 @@ describe('WebsiteClaimSection', () => {
     expect(screen.getByText(/_commonality.example.org/)).toBeInTheDocument()
   })
 
+  it('shows the fixed claim deadline and the earlier proof cutoff', async () => {
+    const deadline = 2_000_000_000n
+    const waitingPeriod = 7n * 24n * 60n * 60n
+    readContract.mockImplementation(async ({ functionName }: { functionName: string }) => {
+      if (functionName === 'namespaceClaimWaitingPeriod') return waitingPeriod
+      if (functionName === 'payoutAddress') return mockAccount.address
+      return 0n
+    })
+    render(<WebsiteClaimSection domain="example.org" claimDeadline={deadline} />)
+    const alert = await screen.findByText(/to leave time for the required wait/)
+    expect(alert).toHaveTextContent(new Date(Number(deadline) * 1000).toLocaleString())
+    expect(alert).toHaveTextContent(new Date(Number(deadline - waitingPeriod) * 1000).toLocaleString())
+  })
+
   it('lets the current payout wallet rotate the address', async () => {
     const { rotatePayoutAddress } = await import('@commonality/sdk/content-funding')
     readContract.mockImplementation(async ({ functionName }: { functionName: string }) => {

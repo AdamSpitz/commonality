@@ -399,6 +399,16 @@ describe("ContentFunding", function () {
       );
     });
 
+    it("Should cap namespace waiting periods at 30 days", async function () {
+      const namespaceHash = ethers.keccak256(ethers.toUtf8Bytes("dns"));
+      const maximum = 30 * 24 * 60 * 60;
+      await beneficiaryRegistry.setNamespaceClaimWaitingPeriod(namespaceHash, maximum);
+      await expect(beneficiaryRegistry.setNamespaceClaimWaitingPeriod(namespaceHash, maximum + 1))
+        .to.be.revertedWithCustomError(beneficiaryRegistry, "ClaimWaitingPeriodTooLong")
+        .withArgs(maximum + 1);
+      expect(await beneficiaryRegistry.namespaceClaimWaitingPeriod(namespaceHash)).to.equal(maximum);
+    });
+
     it("Should keep the content verify path immediately withdrawable", async function () {
       await mockVerifier.setValid(true);
       await beneficiaryRegistry.setNamespaceClaimWaitingPeriod(

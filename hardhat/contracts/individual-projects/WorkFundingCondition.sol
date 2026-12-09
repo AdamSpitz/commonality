@@ -78,7 +78,8 @@ contract WorkFundingCondition is IAssuranceCondition {
     function accept(address account) external {
         _authorize(account);
         if (!isThirdParty) revert NotThirdPartyProposal();
-        if (cancelled || block.timestamp >= deadline || baseCondition.hasFailed()) revert ProposalClosed();
+        // Acceptance must leave a full veto window ending before the funding deadline.
+        if (cancelled || block.timestamp + VETO_WINDOW >= deadline || baseCondition.hasFailed()) revert ProposalClosed();
         if (acceptedAt != 0) revert AlreadyAccepted();
         acceptedAt = block.timestamp;
         emit WorkProposalAccepted(account, acceptedAt);
