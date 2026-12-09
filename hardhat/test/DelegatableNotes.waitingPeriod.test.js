@@ -138,7 +138,8 @@ describe("DelegatableNotes waiting period", function () {
     await expect(notes.connect(bob).splitNote(splitId, 1))
       .to.be.revertedWithCustomError(notes, "SpendAlreadyScheduled");
 
-    await notes.connect(alice).approveScheduledSpend(splitId);
+    const { nonce } = await notes.pendingSpends(splitId);
+    await notes.connect(alice).approveScheduledSpend(splitId, nonce);
     expect((await notes.pendingSpends(splitId)).exists).to.equal(false);
 
     await notes.connect(bob).scheduleSpend(
@@ -151,6 +152,30 @@ describe("DelegatableNotes waiting period", function () {
     await time.increase(3600);
     await notes.connect(carol).executeScheduledSpend(noteId);
     expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
+  });
+
+  it("rejects early approval for a cancelled or replaced schedule", async function () {
+    const amount = ethers.parseEther("0.1");
+    const noteId = await delegateAmount(amount, 3600);
+    await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
+    const original = await notes.pendingSpends(noteId);
+    await notes.connect(bob).cancelScheduledSpend(noteId);
+
+    await expect(notes.connect(alice).approveScheduledSpend(noteId, original.nonce))
+      .to.be.revertedWithCustomError(notes, "NoScheduledSpend");
+
+    await notes.connect(bob).scheduleSpend(...marketArgs(noteId));
+    const replacement = await notes.pendingSpends(noteId);
+    await expect(notes.connect(alice).approveScheduledSpend(noteId, original.nonce))
+      .to.be.revertedWithCustomError(notes, "StaleScheduledSpend");
+    expect(await notes.pendingSpends(noteId)).to.deep.equal(replacement);
+    expect(await paymentToken.balanceOf(notes.target)).to.equal(amount);
+
+    await expect(notes.connect(alice).approveScheduledSpend(noteId, replacement.nonce))
+      .to.emit(notes, "SpendExecuted")
+      .withArgs(noteId, replacement.nonce, alice.address, true);
+    expect((await notes.pendingSpends(noteId)).exists).to.equal(false);
+    expect(await paymentToken.balanceOf(notes.target)).to.equal(0n);
   });
 
   it("clears a pending spend when the donor revokes", async function () {

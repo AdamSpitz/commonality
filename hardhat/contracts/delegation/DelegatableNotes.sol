@@ -75,6 +75,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   error ScheduledSpendMustUseWholeNote(uint256 cost, uint256 noteAmount);
   error SpendAlreadyScheduled();
   error NoScheduledSpend();
+  error StaleScheduledSpend();
   error SpendNotDue();
   error UnexpectedAmount();
   // solhint-disable-next-line max-states-count
@@ -544,8 +545,11 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   /// @notice The donor approves a scheduled spend without waiting.
-  function approveScheduledSpend(uint256 noteId) external nonReentrant {
+  function approveScheduledSpend(uint256 noteId, uint256 expectedNonce) external nonReentrant {
     _requireDonor(noteId);
+    PendingSpend storage pending = pendingSpends[noteId];
+    if (!pending.exists) revert NoScheduledSpend();
+    if (pending.nonce != expectedNonce) revert StaleScheduledSpend();
     _executePending(noteId, true);
   }
 

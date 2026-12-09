@@ -10,8 +10,11 @@ import { useWriteClients } from '../../shared'
 import { formatPendingSpendDeadline } from '../spendClass'
 
 type PendingRow = {
+  noteId: bigint
+  contractAddress: Address
   primaryMarket: Address
   deadline: bigint
+  nonce: bigint
   amount: bigint
 }
 
@@ -39,7 +42,7 @@ export function PendingSpendCard({
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (!publicClient) return
+    if (!publicClient || busy) return
     let cancelled = false
     const contract = { address: contractAddress, abi: DelegatableNotesAbi } as const
     ;(async () => {
@@ -52,15 +55,13 @@ export function PendingSpendCard({
         if (!cancelled) setRow(null)
         return
       }
-      const deadline = await publicClient.readContract({
-        ...contract,
-        functionName: 'effectivePendingSpendDeadline',
-        args: [noteId],
-      })
       if (!cancelled) {
         setRow({
+          noteId,
+          contractAddress,
           primaryMarket: pending[0],
-          deadline,
+          deadline: pending[5],
+          nonce: pending[6],
           amount,
         })
       }
@@ -70,9 +71,9 @@ export function PendingSpendCard({
     return () => { cancelled = true }
   }, [publicClient, contractAddress, noteId, amount, busy])
 
-  if (!row) return null
+  if (!row || row.noteId !== noteId || row.contractAddress !== contractAddress) return null
 
-  async function act(kind: 'approve' | 'cancel') {
+  async function act(kind: 'approve' | 'cancel', pending: PendingRow) {
     if (!clients) return
     setBusy(true)
     setError(null)
@@ -80,7 +81,7 @@ export function PendingSpendCard({
       const contract = { address: contractAddress, abi: DelegatableNotesAbi }
       const params = { noteId }
       const hash = kind === 'approve'
-        ? await approveScheduledSpend(clients, contract, params)
+        ? await approveScheduledSpend(clients, contract, { ...params, expectedNonce: pending.nonce })
         : await cancelScheduledSpend(clients, contract, params)
       const receipt = await clients.publicClient.waitForTransactionReceipt({ hash })
       if (receipt.status !== 'success') throw new Error('The pending spend update reverted')
@@ -103,8 +104,8 @@ export function PendingSpendCard({
         Project {row.primaryMarket}
       </Typography>
       <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-        {canApprove && <Button size="small" variant="contained" disabled={busy} onClick={() => { void act('approve') }}>Approve now</Button>}
-        {canCancel && <Button size="small" variant="outlined" disabled={busy} onClick={() => { void act('cancel') }}>Cancel spend</Button>}
+        {canApprove && <Button size="small" variant="contained" disabled={busy} onClick={() => { void act('approve', row) }}>Approve now</Button>}
+        {canCancel && <Button size="small" variant="outlined" disabled={busy} onClick={() => { void act('cancel', row) }}>Cancel spend</Button>}
       </Stack>
       {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
     </Paper>

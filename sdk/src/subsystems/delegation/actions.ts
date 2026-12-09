@@ -501,13 +501,13 @@ export async function setSpendDelay(
 export async function approveScheduledSpend(
   clients: WriteClients,
   delegatableNotesContract: DelegatableNotesContract,
-  params: { noteId: bigint },
+  params: { noteId: bigint; expectedNonce: bigint },
 ): Promise<Hash> {
   return clients.walletClient.writeContract({
     address: delegatableNotesContract.address,
     abi: delegatableNotesContract.abi,
     functionName: 'approveScheduledSpend',
-    args: [params.noteId],
+    args: [params.noteId, params.expectedNonce],
     chain: clients.walletClient.chain,
     account: clients.walletClient.account!,
   });

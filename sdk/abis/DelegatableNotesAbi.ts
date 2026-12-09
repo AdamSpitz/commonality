@@ -209,6 +209,11 @@ export const DelegatableNotesAbi = [
   },
   {
     "inputs": [],
+    "name": "StaleScheduledSpend",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "UnauthorizedMarket",
     "type": "error"
   },
@@ -807,6 +812,11 @@ export const DelegatableNotesAbi = [
       {
         "internalType": "uint256",
         "name": "noteId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "expectedNonce",
         "type": "uint256"
       }
     ],

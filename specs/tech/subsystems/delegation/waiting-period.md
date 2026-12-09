@@ -20,7 +20,7 @@ The delegate schedules one project for the whole note: primary market, ERC-1155 
 
 Delay zero spends in that transaction and stores no pending row. There is nothing to cancel. `purchaseFromPrimaryMarket` still spends immediately when the delegate's delay is zero and no spend is pending. When the delay is above zero, that direct purchase reverts `SpendMustBeScheduled`. The delegate uses `scheduleSpend`. The donor spending an undelegated note ignores the delay.
 
-After `deadline`, `executeScheduledSpend` is permissionless. It pays the saved purchase. If the spend is not due, it reverts `SpendNotDue`. It does not revise the deadline and it does not return success. Her `approveScheduledSpend` pays immediately, before the deadline. If the purchase reverts, the schedule stays pending, anyone may retry, and the deadline does not move.
+After `deadline`, `executeScheduledSpend` is permissionless. It pays the saved purchase. If the spend is not due, it reverts `SpendNotDue`. It does not revise the deadline and it does not return success. The donor can pay immediately with `approveScheduledSpend(noteId, expectedNonce)`, using the schedule nonce she reviewed. If the schedule has been replaced, the approval reverts with `StaleScheduledSpend`. If the purchase reverts, the schedule stays pending, anyone may retry, and the deadline does not move.
 
 The saved purchase is the only spend that execution authorizes. The purchase path skips the controller and delay checks only for that note, and only after the market, token, id, and count match the stored schedule. That authorization is cleared before the market call. It is not a contract-wide bypass.
 
