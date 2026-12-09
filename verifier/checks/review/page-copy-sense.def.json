@@ -1,7 +1,7 @@
 {
   "id": "review.page-copy-sense",
   "name": "Does the wording on pages make sense?",
-  "description": "An LLM reads a sample of UI pages and judges whether the wording makes sense to a first-time user. Only a sample, not every page.",
+  "description": "Reviews the source for each in-scope route. Would the wording make sense to a first-time user? Concrete launch-blocking findings fail the check.",
   "expense": {
     "llm": "cheap",
     "estimatedSeconds": 600
@@ -18,14 +18,32 @@
     "node",
     "checks/review/page-copy-sense.mjs"
   ],
+  "composite": {
+    "discover": [
+      "node",
+      "checks/review/page-copy-sense.mjs",
+      "--discover"
+    ]
+  },
   "inputs": [
     {
       "kind": "params",
       "data": {
-        "maxPages": 10,
         "maxFileChars": 25000,
         "taskKind": "clear-communication"
       }
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/page-source-review.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/llm-judgment.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/result.mjs"
     }
   ],
   "timeoutMs": 900000,

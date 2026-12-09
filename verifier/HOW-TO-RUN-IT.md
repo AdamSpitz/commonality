@@ -78,6 +78,41 @@ The project `.envrc` sets `VERIFIER_WORKSPACE=verifier`, so no `--workspace` fla
 
 ## Run an LLM-judgment check from this chat
 
+For composite checks, list which parts need review and prepare only the prompt
+you want to answer:
+
+```sh
+npm run verifier:llm -- review.page-copy-sense --plan
+npm run verifier:llm -- review.page-copy-sense --part 'commonality /founders' --dump-prompt
+npm run verifier:llm -- review.security.contract-audit --plan
+npm run verifier:llm -- review.security.contract-audit --part identity --dump-prompt
+```
+
+Use a part ID from the plan. Review the dumped prompt in chat and submit the
+JSON with the `--part`, `--fingerprint`, and `--response-file` arguments printed
+by the helper. Prompt preparation leaves the current verdict in place. The
+fingerprint binds the response to the prepared inputs. Each submission refreshes
+one part and carries forward matching results for the others. A part without
+current evidence prevents the check from passing.
+
+Page copy, usability, mobile usability, and visual appeal each review the
+supplied component source per route. Rendered behavior, fetched content, and
+dynamic child components require browser evidence.
+
+Both contract audits review one source directory at a time, including the
+project's transitive relative Solidity imports. The spec-aware audit includes
+the specifications mapped to that group and its imports. The code-only audit
+receives Solidity source only. Interactions through deployment configuration
+or external implementations still require evidence from the contract tests,
+static analysis, deployed checks, and independent review.
+
+Existing rollups such as the full test suite, UI test suites, and testnet
+environment already expose individual reruns through their child checks.
+Live probes, integration journeys, and shared-stack checks refresh their
+observations when run. Whole-system reviews such as docs coherence and
+Slither keep their cross-file context. Cheap source scans still run as one
+pass.
+
 If Adam says “run `review.landing-compelling`” (or any other `cost: "llm"` check) **in a coding chat**, he means **you** do the review in this session and **record it as a real verifier Result**. Do **not** `verifier-run` the check in a way that spawns `pi` (that used to go through OpenRouter and bill per token). Do **not** wait for the scheduler; these leaves are `trigger: manual`.
 
 Procedure:
