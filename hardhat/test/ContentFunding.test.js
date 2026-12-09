@@ -1934,6 +1934,9 @@ describe("ContentFunding", function () {
       // Now the condition should have failed (deadline passed, threshold not met)
       await factory.releaseContentOnFailure(contractAddress);
 
+      const released = await ethers.getContractAt("CreatorAssuranceContract", contractAddress);
+      expect(await released.stage()).to.equal(4); // Failed, so a later condition change cannot revive it
+
       // Content should be released
       expect(await contentRegistry.isRegistered(releaseContentIds[0])).to.be.false;
       expect(await contentRegistry.isRegistered(releaseContentIds[1])).to.be.false;

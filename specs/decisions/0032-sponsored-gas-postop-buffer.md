@@ -38,4 +38,4 @@ The invariant is checked by `hardhat/test/GasTankSettlementInvariant.test.js` ag
 - There is no trusted reporter and no off-chain service, and no refund is ever left pending.
 - **Accepted, not a finding:** refunds are not exact to the wei. A review that flags "postOp's `actualGasCost` excludes post-op gas and penalty" should point here. The issue it describes is covered by the buffer and tested by the invariant.
 - **Re-check when** `postOp` or the vault's settlement code gets more expensive, the EntryPoint version changes, or a hard fork reprices storage. The test will fail if the buffer becomes too small.
-- **Gap:** there is no real v0.6 EntryPoint test yet (no v0.6 artifact in the repo). v0.6 adds no penalty, so the 80,000-gas buffer alone covers the same tail. Add a v0.6 test before mainnet.
+- v0.6 has no separate post-operation gas field, so the paymaster cannot require one the way v0.7 does. A skipped `postOp` still leaves the full quote charged. The same settlement rule is tested by `hardhat/test/GasTankSettlementInvariantV06.test.js` against the vendored v0.6 EntryPoint.

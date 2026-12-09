@@ -288,7 +288,7 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
     }
 
     /// @notice Turn some of your scout claim into a plain donation. Only before the first
-    ///         reimbursement: after that, everyone's share is fixed. Allowed after claim.
+    ///         reimbursement, and not after the claim.
     function forgoReimbursement(uint256 amount) external nonReentrant { _forgo(msg.sender, amount); }
 
     function forgoAllReimbursement() external nonReentrant { _forgo(msg.sender, scoutShares[msg.sender]); }

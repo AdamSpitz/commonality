@@ -256,7 +256,9 @@ contract ContentRegistry is IContentRegistry, Ownable {
             revert WorkNotFailed(contentId);
         }
         address project = _contentContracts[contentId];
-        if (condition != address(0) && condition == project) {
+        // Record failure on the project even when the stored condition is a separate contract.
+        // A project with no code is not an assurance contract; leave that to the caller.
+        if (condition != address(0) && project.code.length != 0) {
             MultiERC1155AssuranceContract(project).noteFailure();
         }
         delete _contentContracts[contentId];
