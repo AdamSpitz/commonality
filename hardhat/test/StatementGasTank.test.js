@@ -295,14 +295,19 @@ describe("StatementGasTank", function () {
 
     await gasTank.setSponsorshipConfig(0, 0);
     const op = await signedOp(kernelV3Single(beliefs.address, 0, setBeliefCall(STATEMENT_A)));
+    const pending = await entryPoint.validatePaymasterUserOp.staticCall(paymaster, op, 1000);
     await entryPoint.validatePaymasterUserOp(paymaster, op, 1000);
     expect(await gasTank.tankBalance(sponsor.address)).to.equal(0n);
+    await expect(gasTank.connect(otherSponsor).enroll(STATEMENT_A))
+      .to.be.revertedWithCustomError(gasTank, "StatementAlreadyEnrolled")
+      .withArgs(sponsor.address);
 
+    await entryPoint.postOp(paymaster, 0, pending.context, 1000);
+    expect(await gasTank.tankBalance(sponsor.address)).to.equal(0n);
     await expect(gasTank.connect(otherSponsor).enroll(STATEMENT_A))
       .to.emit(gasTank, "StatementEnrolled")
       .withArgs(otherSponsor.address, STATEMENT_A);
     expect(await gasTank.sponsorOf(STATEMENT_A)).to.equal(otherSponsor.address);
-    expect(await gasTank.tankBalance(sponsor.address)).to.equal(0n);
   });
 
   it("rejects an account whose codehash is unset or no longer allowlisted", async function () {

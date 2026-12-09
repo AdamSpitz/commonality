@@ -48,6 +48,20 @@ describe('ProjectFactory', function () {
     expect(await ethers.provider.getCode(direct.target)).to.not.contain(implementation.slice(2).toLowerCase());
   });
 
+  it('rejects a third-party project whose end date is more than a year out', async function () {
+    const [creator, owner, recipient] = await ethers.getSigners();
+    const { projectFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();
+    const tooFar = BigInt((await ethers.provider.getBlock('latest')).timestamp) + 366n * 24n * 60n * 60n;
+    await expect(projectFactory.connect(creator).createERC1155AndAssuranceContract(
+      ...defaultProjectParams(owner.address, recipient.address, paymentToken.target, tooFar),
+    )).to.be.revertedWithCustomError(projectFactory, 'ThirdPartyDeadlineTooFar');
+
+    const ownDeadline = tooFar;
+    await projectFactory.connect(recipient).createERC1155AndAssuranceContract(
+      ...defaultProjectParams(owner.address, recipient.address, paymentToken.target, ownDeadline),
+    );
+  });
+
   it('creates and fully wires a threshold project', async function () {
     const [creator, owner, recipient] = await ethers.getSigners();
     const { projectFactory, conditionFactory, beneficiaryPaymentToken: paymentToken } = await deployProjectFactory();

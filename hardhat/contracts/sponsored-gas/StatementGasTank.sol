@@ -140,7 +140,13 @@ contract StatementGasTank is Ownable {
     if (statementId == bytes32(0)) revert StatementNotEnrolled(statementId);
     address existingSponsor = sponsorOf[statementId];
     if (existingSponsor == msg.sender) return;
-    if (existingSponsor != address(0) && tankBalance[existingSponsor] != 0) {
+    // A zero balance is permission for someone else to take the statement.
+    // A balance held only by an in-flight quote is not zero for this purpose:
+    // validation already subtracted the quote, and the refund returns to this sponsor.
+    if (
+      existingSponsor != address(0)
+        && (tankBalance[existingSponsor] != 0 || GasQuoteSettlement.hasOpenQuote(gasQuotes, existingSponsor))
+    ) {
       revert StatementAlreadyEnrolled(existingSponsor);
     }
     sponsorOf[statementId] = msg.sender;
