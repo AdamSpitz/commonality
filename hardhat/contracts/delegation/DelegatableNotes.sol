@@ -620,6 +620,9 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   function _deleteNote(uint256 noteId) private {
+    // A receipt can carry a scheduled spend. Refund and redeem close the note
+    // through here; leave the schedule and it cannot be cancelled.
+    _clearPending(noteId);
     delete notes[noteId];
     delete reimbursementClaims[noteId];
     delete spendPolicies[noteId];

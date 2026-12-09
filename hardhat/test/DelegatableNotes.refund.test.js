@@ -241,6 +241,49 @@ describe("DelegatableNotes - Refund Into Note", function () {
     expect(await notes.spendPolicies(refundNoteId)).to.equal(400);
   });
 
+  it("clears a scheduled spend when a refund deletes the receipt", async function () {
+    // A fresh id can still be priced. Share count equals that price times the
+    // scheduled count, which is the only way a receipt accepts a schedule.
+    const cheapId = 4;
+    const shares = 3n;
+    await erc1155Token.connect(seller).mintBatch(await assuranceContract.getAddress(), [cheapId], [10]);
+    await assuranceContract.connect(seller).setPricesERC1155([cheapId], [1n]);
+
+    const paymentNoteId = await depositPaymentNote(alice, shares);
+    await notes.connect(alice).delegate(paymentNoteId, bob.address, shares);
+    const buyTx = await notes.connect(bob).purchaseFromPrimaryMarket(
+      [{ noteId: paymentNoteId, shares }],
+      await assuranceContract.getAddress(),
+      await erc1155Token.getAddress(),
+      cheapId,
+      shares
+    );
+    const bought = await buyTx.wait();
+    const receiptNoteId = bought.logs.find(l => l.fragment && l.fragment.name === "ERC1155Purchased").args.outputNoteIds[0];
+
+    await notes.connect(alice).setSpendDelay(receiptNoteId, 1000);
+    await notes.connect(bob).scheduleSpend(
+      receiptNoteId,
+      await assuranceContract.getAddress(),
+      await erc1155Token.getAddress(),
+      cheapId,
+      shares
+    );
+    expect((await notes.pendingSpends(receiptNoteId)).exists).to.equal(true);
+
+    await failTheContract();
+    const refundTx = await notes.connect(bob).refundIntoNote(
+      receiptNoteId,
+      await assuranceContract.getAddress()
+    );
+    await expect(refundTx).to.emit(notes, "SpendScheduleCleared");
+    expect((await notes.pendingSpends(receiptNoteId)).exists).to.equal(false);
+    expect((await notes.notes(receiptNoteId)).donor).to.equal(ethers.ZeroAddress);
+    await expect(
+      notes.executeScheduledSpend(receiptNoteId)
+    ).to.be.revertedWithCustomError(notes, "NoScheduledSpend");
+  });
+
   it("revokeMany skips a missing note and revokes the receipt that is still there", async function () {
     const receiptNoteId = await setUpDelegatedReceiptNote();
     await notes.connect(alice).revokeMany([999n, receiptNoteId]);
