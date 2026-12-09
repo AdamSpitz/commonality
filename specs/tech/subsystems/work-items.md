@@ -36,7 +36,7 @@ The factory compares the initiator with the direct recipient or named identity's
 
 The beneficiary may call `vetoWorkProject` before acceptance or through the end of that window. Veto atomically fails the condition and releases the whole work batch. After the window, veto is unavailable and a reached funding threshold succeeds. The window must end strictly before the funding deadline. Unaccepted or too-late accepted proposals permanently fail at the deadline even if their funding goal was reached; contributors use the ordinary refund path. Funded but unclaimed proposals cannot hold their slot forever.
 
-Proceeds remain in the assurance contract and retain the existing claim/refuse flow. Acceptance does not transfer money. Unresolved named beneficiaries prove control before accepting or claiming. Already-verified beneficiaries retain the existing fixed-controller payout behavior; occupancy still uses the stable name. The deadline-less custom-condition entrypoint is restricted to recipient-started projects because it cannot bound third-party reservations safely.
+Proceeds remain in the assurance contract and retain the existing claim/refuse flow. Acceptance does not transfer money. Unresolved named beneficiaries prove control before accepting or claiming. Already-verified beneficiaries do not freeze the payout at creation. Claim and refuse read the registry's current payout address, so a later rotation follows the funds. Direct wallet recipients, with no beneficiary id, stay frozen. Occupancy still uses the stable name. The deadline-less custom-condition entrypoint is restricted to recipient-started projects because it cannot bound third-party reservations safely.
 
 ## What the screens show
 
