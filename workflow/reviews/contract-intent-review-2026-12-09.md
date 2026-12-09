@@ -29,7 +29,7 @@ Triage of the first composite run of the `review.security.contract-intent` verif
 
 ## D. Decide the intent, then fix or document
 
-- [ ] **individual-projects: ticket work reservations stay under the transit address after redeem.** Should they move to the destination?
+- [x] **individual-projects: ticket work reservations stay under the transit address after redeem.** Confirmed intent, not a bug. Occupancy stays on the transit wallet id so redeem does not free the titles or attach them to the destination's other projects. Authority still moves: only the bound destination can accept, veto, claim, or refuse. Recorded on `workBeneficiaryOf`. Test: `claim tickets` "binds an EOA and then gives only that account work and proceeds authority".
 - [ ] **identity: the first claim can pin the wrong namespace hash for good.** `verifyBeneficiary` accepts a raw ID with namespace hash 0. Namespaced derivation has no separator or charset checks. Is the verifier key trusted enough that this is acceptable?
 - [ ] **delegation: deposits credit the nominal amount, not the amount received.** This only matters for fee-on-transfer or short-transfer tokens. If only allowlisted standard tokens are possible, say so in the contract (or measure the balance change and revert on mismatch).
 - [ ] **utils: the owner is a permanent hub for receipt transfers** (`from == owner() || to == owner()`). Is this intended only for setup?

@@ -54,6 +54,7 @@ An auditor can skip these. Each line is a product choice, not an untested branch
 - Contracts are not upgradeable and not pausable. Owner compromise is a redeploy, which is why admin keys must leave this machine. A test cannot close that.
 - `delegateWithDelay` may leave `U > T`. That lengthens the fast path; it must not skip it.
 - A market that underpays principal is not a supported pool. Current pool bytecode pays principal. An arbitrary external market is not in scope unless it is factory-authorized.
+- Ticket work reservations stay under the transit address after redeem. Redeem moves authority, not occupancy. Do not re-register those titles to the destination.
 - No ERC-777 / callback token is supported. Payment tokens are the premint token in tests. Fee-on-transfer cannot open a new escrow (`DepositsClosed`).
 - `GasTankSettlementInvariant`, the three seeded gas grammars, and the EIP-170 size check can fail under `hardhat coverage` and pass without instrumentation. The fee failures are EntryPoint `AA33`; the size failure is inflated coverage bytecode. That is not a product regression. Do not weaken the assertions, skip the tests, or mark them expected.
 

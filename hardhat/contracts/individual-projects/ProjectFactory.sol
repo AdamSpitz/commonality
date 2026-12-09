@@ -238,6 +238,7 @@ contract ProjectFactory {
   ///         so this bound is what frees the reserved work titles.
   uint256 public constant MAX_THIRD_PARTY_PROJECT_DURATION = 365 days;
   mapping(address project => string[] workIds) private _projectWorkIds;
+  /// @notice Work occupancy key. For a ticket project this is the transit address's wallet id for the life of the attempt. Redeem binds proceeds and work authority to the destination; it does not move or re-register these reservations. A later ticket or the destination's own wallet can still name the same real-world work.
   mapping(address project => bytes32 beneficiaryId) public workBeneficiaryOf;
   mapping(address project => address condition) public workConditionOf;
   mapping(address transit => address project) public ticketProjectOf;
@@ -693,6 +694,7 @@ contract ProjectFactory {
     if (ticket) {
       ClaimTicketAssuranceContract(address(ac)).bindRedemptionCondition(condition);
     }
+    // Ticket projects pass the transit address as recipient. Keep that key after redeem.
     workBeneficiaryOf[address(ac)] = params.beneficiaryId == bytes32(0)
       ? walletWorkBeneficiary(params.recipient)
       : params.beneficiaryId;
