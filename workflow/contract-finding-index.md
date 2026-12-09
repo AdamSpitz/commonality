@@ -23,6 +23,7 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | P2 — escrow fee-on-transfer | `BeneficiaryEscrow.deposit` reverts `DepositsClosed` (content suite) |
 | P2 — veto window reset | `ContentFunding` "Should keep success final once noted, even if the veto window is lengthened" |
 | P1 — untrusted account codehash | `StatementGasTank` "rejects an account whose codehash is unset or no longer allowlisted"; deployer suite equivalent |
+| Kernel mode checked only on the call-type byte | `DeployerGasTank` "rejects a Kernel mode that is not the canonical single or batch word" |
 | P1 — second op must not reuse a reserved quote | `GasTankSettlementInvariant` and `GasTankSettlementInvariantV06` "two sponsors, shared bundle…" |
 | P1 — unused gas settlement | Closed by ADR 0032. Same settlement tests. Do not treat "sponsor pays maxCost forever" as the rule. |
 | P1 — `withdrawSurplus` cannot spend `totalTankBalance` | Gas tank surplus tests; settlement tests assert custody ≥ `totalTankBalance` |

@@ -253,7 +253,7 @@ Not done yet / not production-ready:
 - **Privy+Pimlico calldata decoding — bug found and FIXED (2026-07-14).** The decoder originally
   targeted the **Kernel v2** ABI, but Privy on react-auth v3 + EntryPoint v0.7 uses **Kernel v3 /
   ERC-7579** (`execute(bytes32,bytes)` = `0xe9ae5c53`), so every real UserOp would have reverted
-  `UnsupportedAccountCall`. The decoder was rewritten for ERC-7579 (CallType-branched single/batch,
+  `UnsupportedAccountCall`. The decoder was rewritten for ERC-7579 (canonical single/batch mode words only,
   packed single `executionCalldata`, ABI-encoded batch `Execution[]`) and unit-tested with generated
   v3 calldata. Confirmed against real permissionless Kernel v3 output (the stack Privy wraps) via
   [hardhat/scripts/confirm-kernel-v3-calldata.mjs](/hardhat/scripts/confirm-kernel-v3-calldata.mjs) —
