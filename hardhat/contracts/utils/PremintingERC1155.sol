@@ -68,9 +68,12 @@ contract PremintingERC1155 is Ownable, ERC1155, ERC1155Burnable, ERC7572 {
     uint256[] memory ids,
     uint256[] memory values
   ) internal virtual override {
+    address caller = _msgSender();
     bool mintOrBurn = from == address(0) || to == address(0);
     bool setupByOwner = from == owner() || to == owner();
-    bool bridgedMovement = isReceiptTransferBridge[from] || isReceiptTransferBridge[to] || isReceiptTransferBridge[_msgSender()];
+    // Same rule as PremintingERC1155Clone: a listed bridge may only move tokens
+    // it sends or receives. Being from, to, or the caller is not enough on its own.
+    bool bridgedMovement = isReceiptTransferBridge[caller] && (from == caller || to == caller);
     if (!mintOrBurn && !setupByOwner && !bridgedMovement) revert NonTransferableReceipt();
     super._update(from, to, ids, values);
   }

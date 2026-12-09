@@ -138,6 +138,34 @@ describe("PremintingERC1155", function () {
       expect(await token.balanceOf(bob.address, 1)).to.equal(10);
     });
 
+    it("Should reject a transfer unless the caller is the bridge and is from or to", async function () {
+      const [, , , carol] = await ethers.getSigners();
+      await token.connect(owner).setReceiptTransferBridge(carol.address, true);
+
+      await expect(token
+        .connect(alice)
+        .safeTransferFrom(alice.address, carol.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(token, "NonTransferableReceipt");
+
+      await token.connect(alice).setApprovalForAll(bob.address, true);
+      await token.connect(owner).setReceiptTransferBridge(alice.address, true);
+      await expect(token
+        .connect(bob)
+        .safeTransferFrom(alice.address, bob.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(token, "NonTransferableReceipt");
+
+      await token.connect(alice).setApprovalForAll(carol.address, true);
+      await expect(token
+        .connect(carol)
+        .safeTransferFrom(alice.address, bob.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(token, "NonTransferableReceipt");
+
+      await token
+        .connect(carol)
+        .safeTransferFrom(alice.address, carol.address, 1, 10, "0x");
+      expect(await token.balanceOf(carol.address, 1)).to.equal(10);
+    });
+
     it("Should reject transfer without approval", async function () {
       await expect(
         token
