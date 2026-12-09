@@ -127,8 +127,9 @@ contract StatementGasTank is Ownable {
     if (to == address(0)) revert InvalidSponsor();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
     uint256 held = address(this).balance;
-    if (held <= totalTankBalance) revert NoSurplus();
-    uint256 surplus = held - totalTankBalance;
+    uint256 reserved = totalTankBalance + gasQuotes.reserved;
+    if (held <= reserved) revert NoSurplus();
+    uint256 surplus = held - reserved;
     (bool ok,) = to.call{value: surplus}("");
     if (!ok) revert NoSurplus();
     emit SurplusWithdrawn(to, surplus);

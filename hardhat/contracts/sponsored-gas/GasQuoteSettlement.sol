@@ -15,8 +15,8 @@ library GasQuoteSettlement {
 
   struct Ledger {
     uint256 nextId;
-    // EntryPoint v0.7 can finish a failed operation without a callback. Its quote
-    // remains debited and has no effect on maintenance or other quotes.
+    // Keep open quotes reserved even if the EntryPoint finishes without settling them.
+    uint256 reserved;
     mapping(uint256 id => Quote quote) quotes;
   }
 
@@ -27,6 +27,7 @@ library GasQuoteSettlement {
 
   function open(Ledger storage ledger, address sponsor, address face, uint256 quoted) internal returns (bytes memory context) {
     uint256 id = ++ledger.nextId;
+    ledger.reserved += quoted;
     ledger.quotes[id] = Quote({sponsor: sponsor, quoted: quoted, face: face, exists: true});
     emit GasQuoteOpened(id, sponsor, face, quoted);
     return abi.encode(id);
@@ -47,6 +48,7 @@ library GasQuoteSettlement {
     sponsor = quote.sponsor;
     refund = chargedCost >= quote.quoted ? 0 : quote.quoted - chargedCost;
     emit GasQuoteSettled(id, sponsor, quote.quoted, refund);
+    ledger.reserved -= quote.quoted;
     delete ledger.quotes[id];
     settled = true;
   }

@@ -215,8 +215,9 @@ contract DeployerGasTank is Ownable {
     if (to == address(0)) revert InvalidProject();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
     uint256 custody = address(this).balance;
-    if (custody <= totalTankBalance) revert NoSurplus();
-    uint256 surplus = custody - totalTankBalance;
+    uint256 reserved = totalTankBalance + gasQuotes.reserved;
+    if (custody <= reserved) revert NoSurplus();
+    uint256 surplus = custody - reserved;
     (bool ok,) = to.call{value: surplus}("");
     if (!ok) revert NoSurplus();
     emit SurplusWithdrawn(to, surplus);

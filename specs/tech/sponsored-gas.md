@@ -343,7 +343,8 @@ Decided in [ADR 0032](/specs/decisions/0032-sponsored-gas-postop-buffer.md). Don
 - Validation reserves the quoted maximum from the sponsor's balance and opens a quote.
 - `postOp` charges the cost the EntryPoint reports plus a ceiling on what the EntryPoint adds afterwards. That ceiling is `POST_OP_GAS` in `SponsoredGasFees.sol`, plus 10% of the call and postOp gas limits on v0.7. `postOp` refunds `quoted − charge` (at least zero) to the sponsor who funded the quote. Deposit changes are never used.
 - Invariant: each sponsor pays at least the final EntryPoint charge, so the tank's ETH always covers `totalTankBalance`. `hardhat/test/GasTankSettlementInvariant.test.js` checks this against the real v0.7 EntryPoint.
-- `withdrawQuotedGasSurplus` refuses while any quote is open, and only takes ETH beyond `totalTankBalance`.
+- Both v0.7 paymasters require at least `POST_OP_GAS` before opening a quote. The sponsorship API supplies that gas limit.
+- `withdrawQuotedGasSurplus` only takes ETH beyond `totalTankBalance` plus the full value of open quotes.
 
 ## Open / deferred
 

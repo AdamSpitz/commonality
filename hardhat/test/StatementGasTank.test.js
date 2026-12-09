@@ -12,7 +12,7 @@ const DISBELIEVES = 2;
 function paymasterData(paymaster, statementId) {
   return ethers.solidityPacked(
     ["address", "uint128", "uint128", "bytes32"],
-    [paymaster, 0, 0, statementId],
+    [paymaster, 0, 80000, statementId],
   );
 }
 
@@ -239,6 +239,8 @@ describe("StatementGasTank", function () {
       .withArgs(sponsor.address, sponsoredAccount, ethers.parseEther("0.0015"));
 
     expect(await gasTank.tankBalance(sponsor.address)).to.equal(ethers.parseEther("0.0185"));
+    await expect(gasTank.connect(deployer).withdrawQuotedGasSurplus(deployer.address))
+      .to.be.revertedWithCustomError(gasTank, "NoSurplus");
     await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.001")))
       .to.be.revertedWithCustomError(gasTank, "WalletCapExceeded");
   });

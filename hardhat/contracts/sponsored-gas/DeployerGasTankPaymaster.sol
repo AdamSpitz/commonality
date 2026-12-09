@@ -36,10 +36,11 @@ contract DeployerGasTankPaymaster is VaultPaymaster {
     uint256 maxCost
   ) internal override returns (bytes memory context, uint256 validationData) {
     SponsoredGasFees.validate(uint128(uint256(userOp.gasFees)), uint256(userOp.gasFees) >> 128);
-    bytes memory quote = vault.validateDeployerUserOp(_decodeProject(userOp.paymasterAndData), userOp.sender, userOp.callData, maxCost);
+    address project = _decodeProject(userOp.paymasterAndData);
     uint256 extraGas = SponsoredGasFees.extraGasV07(
       UserOperationLib.unpackCallGasLimit(userOp), UserOperationLib.unpackPostOpGasLimit(userOp)
     );
+    bytes memory quote = vault.validateDeployerUserOp(project, userOp.sender, userOp.callData, maxCost);
     return (abi.encode(quote, extraGas), 0);
   }
 

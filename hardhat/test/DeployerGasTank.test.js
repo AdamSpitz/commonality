@@ -8,7 +8,7 @@ const ZERO_BYTES32 = "0x" + "00".repeat(32);
 function paymasterData(paymaster, project) {
   return ethers.solidityPacked(
     ["address", "uint128", "uint128", "address"],
-    [paymaster, 0, 0, project],
+    [paymaster, 0, 80000, project],
   );
 }
 
@@ -407,6 +407,9 @@ describe("DeployerGasTank", function () {
     await gasTank.replenishFaceDeposits();
 
     await entryPoint.depositTo(face, { value: ethers.parseEther("1") });
+    await expect(gasTank.withdrawQuotedGasSurplus(deployer.address))
+      .to.emit(gasTank, "SurplusWithdrawn")
+      .withArgs(deployer.address, ethers.parseEther("1"));
     await expect(entryPoint.postOp(paymaster, 0, context, maxCost - refund))
       .to.emit(gasTank, "TankRefunded")
       .withArgs(creator.address, refund);
