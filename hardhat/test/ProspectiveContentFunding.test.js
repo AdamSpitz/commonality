@@ -117,6 +117,27 @@ describe("Prospective content funding", function () {
     await materialized.connect(ctx.alice).burn(ctx.alice.address, id, 1);
   });
 
+  it("rejects a channel or suffix that would collide with another channel's content id", async function () {
+    const nested = await fixture();
+    const nestedChannel = "twitter:uid:1:2";
+    const nestedParams = [...nested.params];
+    nestedParams[0] = ethers.id(nestedChannel);
+    nestedParams[1] = nestedChannel;
+    await nested.channels.setChannel(nestedParams[0], nested.creator.address, true);
+    await expect(nested.factory.connect(nested.creator).createProspectiveRound(nestedParams))
+      .to.be.revertedWithCustomError(nested.factory, "InvalidChannelId");
+
+    const ctx = await fixture();
+    await buy(ctx, 10n);
+    const materialized = await materialize(ctx);
+    await expect(materialized.connect(ctx.creator).addContent("2:post"))
+      .to.be.revertedWithCustomError(materialized, "InvalidContentIdSeparator");
+    await materialized.connect(ctx.creator).addContent("post");
+    const honest = ethers.toBigInt(ethers.id(`${canonicalChannel}:post`));
+    expect(await ctx.registry.isRegistered(honest)).to.equal(true);
+    expect(await ctx.registry.isRegistered(ethers.toBigInt(ethers.id(`${canonicalChannel}:2:post`)))).to.equal(false);
+  });
+
   it("uses the canonical platform separator when materializing Substack content", async function () {
     const ctx = await fixture();
     const substackCanonical = "substack:example";

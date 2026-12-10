@@ -68,10 +68,17 @@ contract PremintingERC1155 is Ownable, ERC1155, ERC1155Burnable, ERC7572 {
     uint256[] memory ids,
     uint256[] memory values
   ) internal virtual override {
+    address caller = _msgSender();
     bool mintOrBurn = from == address(0) || to == address(0);
-    bool setupByOwner = from == owner() || to == owner();
-    bool bridgedMovement = isReceiptTransferBridge[from] || isReceiptTransferBridge[to] || isReceiptTransferBridge[_msgSender()];
-    if (!mintOrBurn && !setupByOwner && !bridgedMovement) revert NonTransferableReceipt();
+    // Inventory handoff only. The owner may send receipts they already hold
+    // (typically into a market, before renounce). They cannot pull receipts
+    // from holders, and holders cannot send receipts to the owner. Factories
+    // skip this path: they mint straight to the market, list that market as a
+    // bridge, then renounce. A listed bridge may only move tokens it sends or
+    // receives. Being from, to, or the caller is not enough on its own.
+    bool ownerInventoryHandoff = caller == owner() && from == owner();
+    bool bridgedMovement = isReceiptTransferBridge[caller] && (from == caller || to == caller);
+    if (!mintOrBurn && !ownerInventoryHandoff && !bridgedMovement) revert NonTransferableReceipt();
     super._update(from, to, ids, values);
   }
 }
@@ -107,9 +114,10 @@ contract PremintingERC1155Clone is PremintingERC1155 {
   ) internal override {
     address caller = _msgSender();
     bool mintOrBurn = from == address(0) || to == address(0);
-    bool setupByOwner = from == owner() || to == owner();
+    // Same as the base: owner inventory handoff, not a pull hub.
+    bool ownerInventoryHandoff = caller == owner() && from == owner();
     bool bridgeMovement = isReceiptTransferBridge[caller] && (from == caller || to == caller);
-    if (!mintOrBurn && !setupByOwner && !bridgeMovement) revert NonTransferableReceipt();
+    if (!mintOrBurn && !ownerInventoryHandoff && !bridgeMovement) revert NonTransferableReceipt();
     if (
       to == address(0) &&
       from != address(0) &&

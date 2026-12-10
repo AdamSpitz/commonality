@@ -18,8 +18,11 @@ library AccountCallDecoder {
     bytes4(keccak256("executeBatch((address,uint256,bytes)[])"));
   bytes4 private constant KERNEL_V3_EXECUTE_SELECTOR =
     bytes4(keccak256("execute(bytes32,bytes)"));
-  bytes1 private constant ERC7579_CALLTYPE_SINGLE = 0x00;
-  bytes1 private constant ERC7579_CALLTYPE_BATCH = 0x01;
+  // ERC-7579 mode: callType (1) || execType (1) || unused (4) || modeSelector (4) || payload (22).
+  // Only the default words. TRY, a custom selector, or a nonzero payload can run something other than the decoded calls.
+  bytes32 private constant ERC7579_MODE_SINGLE = bytes32(0);
+  bytes32 private constant ERC7579_MODE_BATCH =
+    0x0100000000000000000000000000000000000000000000000000000000000000;
   uint256 private constant ERC7579_SINGLE_HEADER_LENGTH = 52;
 
   struct Execution {
@@ -29,7 +32,7 @@ library AccountCallDecoder {
   }
 
   error UnsupportedAccountCall(bytes4 selector);
-  error UnsupportedCallType(bytes1 callType);
+  error UnsupportedExecutionMode(bytes32 mode);
   error InvalidExecutionCalldataLength(uint256 length);
   error InvalidAccountCallDataLength(uint256 length);
   error InvalidBatchLengths();
@@ -70,20 +73,19 @@ library AccountCallDecoder {
 
     if (accountSelector == KERNEL_V3_EXECUTE_SELECTOR) {
       (bytes32 mode, bytes memory executionCalldata) = abi.decode(accountCallData[4:], (bytes32, bytes));
-      bytes1 callType = bytes1(mode);
 
-      if (callType == ERC7579_CALLTYPE_SINGLE) {
+      if (mode == ERC7579_MODE_SINGLE) {
         (address target, uint256 value, bytes memory innerCallData) = decodeErc7579Single(executionCalldata);
         executions = new Execution[](1);
         executions[0] = Execution(target, value, innerCallData);
         return executions;
       }
 
-      if (callType == ERC7579_CALLTYPE_BATCH) {
+      if (mode == ERC7579_MODE_BATCH) {
         return abi.decode(executionCalldata, (Execution[]));
       }
 
-      revert UnsupportedCallType(callType);
+      revert UnsupportedExecutionMode(mode);
     }
 
     revert UnsupportedAccountCall(accountSelector);

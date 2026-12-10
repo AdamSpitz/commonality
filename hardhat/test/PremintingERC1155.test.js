@@ -138,6 +138,64 @@ describe("PremintingERC1155", function () {
       expect(await token.balanceOf(bob.address, 1)).to.equal(10);
     });
 
+    it("Should reject a transfer unless the caller is the bridge and is from or to", async function () {
+      const [, , , carol] = await ethers.getSigners();
+      await token.connect(owner).setReceiptTransferBridge(carol.address, true);
+
+      await expect(token
+        .connect(alice)
+        .safeTransferFrom(alice.address, carol.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(token, "NonTransferableReceipt");
+
+      await token.connect(alice).setApprovalForAll(bob.address, true);
+      await token.connect(owner).setReceiptTransferBridge(alice.address, true);
+      await expect(token
+        .connect(bob)
+        .safeTransferFrom(alice.address, bob.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(token, "NonTransferableReceipt");
+
+      await token.connect(alice).setApprovalForAll(carol.address, true);
+      await expect(token
+        .connect(carol)
+        .safeTransferFrom(alice.address, bob.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(token, "NonTransferableReceipt");
+
+      await token
+        .connect(carol)
+        .safeTransferFrom(alice.address, carol.address, 1, 10, "0x");
+      expect(await token.balanceOf(carol.address, 1)).to.equal(10);
+    });
+
+    it("Should let the owner hand off inventory they hold, but not pull receipts", async function () {
+      await token.mintBatch(owner.address, [1], [10]);
+      await token.connect(owner).safeTransferFrom(owner.address, bob.address, 1, 10, "0x");
+      expect(await token.balanceOf(bob.address, 1)).to.equal(10);
+
+      await token.connect(alice).setApprovalForAll(owner.address, true);
+      await expect(token
+        .connect(owner)
+        .safeTransferFrom(alice.address, owner.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(token, "NonTransferableReceipt");
+      await expect(token
+        .connect(alice)
+        .safeTransferFrom(alice.address, owner.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(token, "NonTransferableReceipt");
+
+      const Factory = await ethers.getContractFactory("PremintingERC1155Factory");
+      const factory = await Factory.deploy();
+      const clone = await ethers.getContractAt(
+        "PremintingERC1155Clone",
+        await factory.createPremintingERC1155.staticCall(owner.address, "", "")
+      );
+      await factory.createPremintingERC1155(owner.address, "", "");
+      await clone.mintBatch(alice.address, [1], [10]);
+      await clone.connect(alice).setApprovalForAll(owner.address, true);
+      await expect(clone
+        .connect(owner)
+        .safeTransferFrom(alice.address, owner.address, 1, 10, "0x"))
+        .to.be.revertedWithCustomError(clone, "NonTransferableReceipt");
+    });
+
     it("Should reject transfer without approval", async function () {
       await expect(
         token

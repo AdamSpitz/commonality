@@ -1,7 +1,7 @@
 {
   "id": "review.security.contract-audit",
   "name": "Contract bugs? (LLM audit, with specs)",
-  "description": "Hostile LLM audit of the Solidity contracts against their specs. Looks for bugs, especially really bad ones. A high or medium finding fails the check. A low finding stays uncertain. This is not the human attestation.",
+  "description": "Reviews each Solidity contract group and its transitive project imports against relevant specs. High and medium findings fail. Low findings stay uncertain.",
   "expense": {
     "llm": "expensive",
     "estimatedSeconds": 900
@@ -25,6 +25,34 @@
         "commandTimeoutMs": 840000,
         "taskKind": "big-picture-thinking"
       }
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/contract-review.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/contract-review-parts.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/contract-audit-evidence.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/llm-judgment.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/result.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "../package-lock.json"
+    },
+    {
+      "kind": "file",
+      "path": "../hardhat/hardhat.config.cjs"
     }
   ],
   "timeoutMs": 900000,
@@ -36,5 +64,13 @@
   "briefing": "founder",
   "concern": "security",
   "intelligence": "big-picture-thinking",
-  "environment": "none"
+  "environment": "none",
+  "composite": {
+    "concurrency": 3,
+    "discover": [
+      "node",
+      "checks/review/security-contract-audit.mjs",
+      "--discover"
+    ]
+  }
 }

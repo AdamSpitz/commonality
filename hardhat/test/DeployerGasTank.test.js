@@ -272,6 +272,30 @@ describe("DeployerGasTank", function () {
       .to.equal(0);
   });
 
+  it("rejects a Kernel mode that is not the canonical single or batch word", async function () {
+    await fundAndEnroll();
+    const buyCall = marketInterface.encodeFunctionData("buyERC1155", [
+      wallet.address,
+      attacker.address,
+      [1],
+      [2],
+      "0x",
+    ]);
+    const executionCalldata = ethers.concat([
+      ethers.getAddress(project.target),
+      ethers.zeroPadValue("0x00", 32),
+      buyCall,
+    ]);
+    // Same call-type byte as single (0x00), but execType is TRY (0x01). The old check accepted this.
+    const tryMode = "0x0001000000000000000000000000000000000000000000000000000000000000";
+    const accountCall = kernelInterface.encodeFunctionData("execute", [tryMode, executionCalldata]);
+    const op = userOp(sponsoredAccount, accountCall, paymasterData(await paymaster.getAddress(), project.target));
+
+    await expect(entryPoint.validatePaymasterUserOp(paymaster, op, ethers.parseEther("0.001")))
+      .to.be.revertedWithCustomError(gasTank, "UnsupportedExecutionMode")
+      .withArgs(tryMode);
+  });
+
   it("validates Coinbase Smart Wallet executeBatch((address,uint256,bytes)[])", async function () {
     await fundAndEnroll();
     const approveCall = erc20Interface.encodeFunctionData("approve", [project.target, 123]);

@@ -90,6 +90,10 @@ contract StatementGasTank is Ownable {
 
   receive() external payable {}
 
+  /// @notice Gift ETH to a sponsor's statement budget. Not a deposit and not withdrawable.
+  ///         A later gift still credits this sponsor even if someone else has taken a statement
+  ///         they previously enrolled. It does not restore that enrollment. There is no sponsor
+  ///         withdrawal on purpose. `withdrawQuotedGasSurplus` returns only fee dust.
   function fundTank(address sponsor) external payable {
     if (sponsor == address(0)) revert InvalidSponsor();
     if (msg.value == 0) revert EmptyTankFunding();
@@ -122,7 +126,8 @@ contract StatementGasTank is Ownable {
     emit AllowedAccountCodehashSet(codehash, allowed);
   }
 
-  /// @notice Pay the tank owner ETH that is not part of any funder's balance and not an unsettled fee return.
+  /// @notice Pay the tank owner fee dust only: ETH above every sponsor balance plus open quotes.
+  ///         Sponsor balances (`tankBalance` / `totalTankBalance`) are gifts and must not be paid out here.
   function withdrawQuotedGasSurplus(address payable to) external onlyOwner {
     if (to == address(0)) revert InvalidSponsor();
     GasTankEntryPointDeposits.pullDownToFloor(paymasterFaces, 0);
@@ -140,7 +145,14 @@ contract StatementGasTank is Ownable {
     if (statementId == bytes32(0)) revert StatementNotEnrolled(statementId);
     address existingSponsor = sponsorOf[statementId];
     if (existingSponsor == msg.sender) return;
-    if (existingSponsor != address(0) && tankBalance[existingSponsor] != 0) {
+    // Intended takeover rule, not a loss of funds. A zero balance means this statement is free
+    // for a new sponsor. An in-flight quote is not zero: validation already subtracted it, and
+    // the unused amount returns to this sponsor. ETH already credited to the old sponsor stays
+    // theirs for other statements. A later fundTank does not put them back on this statement.
+    if (
+      existingSponsor != address(0)
+        && (tankBalance[existingSponsor] != 0 || GasQuoteSettlement.hasOpenQuote(gasQuotes, existingSponsor))
+    ) {
       revert StatementAlreadyEnrolled(existingSponsor);
     }
     sponsorOf[statementId] = msg.sender;

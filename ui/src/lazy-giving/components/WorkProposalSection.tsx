@@ -47,6 +47,7 @@ export function WorkProposalSection({ projectAddress, address, onRefresh }: {
   const beneficiary = !!address && state.beneficiaryAddress.toLowerCase() === address.toLowerCase()
   const vetoEnds = Number(state.acceptedAt + state.vetoWindow) * 1000
   const vetoOpen = state.acceptedAt === 0n || state.timestamp <= state.acceptedAt + state.vetoWindow
+  const acceptanceClosed = (state.acceptedAt === 0n ? state.timestamp : state.acceptedAt) + state.vetoWindow >= state.deadline
   const canVeto = !state.failed && !state.succeeded && vetoOpen
   return (
     <Paper sx={{ p: 3, mb: 3 }}>
@@ -54,6 +55,7 @@ export function WorkProposalSection({ projectAddress, address, onRefresh }: {
       <Typography sx={{ mb: 2 }}>
         {state.cancelled ? 'The beneficiary vetoed this proposal. Its work items are available for another request.'
           : state.failed ? 'This proposal expired or failed. Contributors can request refunds.'
+          : acceptanceClosed ? 'There is no longer enough time for the seven-day veto period. Contributors can request refunds when the proposal expires.'
           : state.acceptedAt === 0n ? 'The beneficiary must accept this proposal before it can succeed. After acceptance, they have seven days to veto it. That window must finish before the funding deadline. If the proposal expires, contributors can request refunds even if the funding goal was reached.'
           : !state.succeeded && vetoOpen ? `The beneficiary accepted this proposal. The veto window ends ${new Date(vetoEnds).toLocaleString()}.`
           : 'The beneficiary accepted this proposal and its veto window has ended.'}
@@ -66,7 +68,7 @@ export function WorkProposalSection({ projectAddress, address, onRefresh }: {
       )}
       {beneficiary && !state.failed && !state.succeeded && (
         <Stack direction="row" spacing={1}>
-          {state.acceptedAt === 0n && <Button disabled={pending} variant="contained" onClick={() => void run('accept')}>Accept work proposal</Button>}
+          {state.acceptedAt === 0n && <Button disabled={pending || acceptanceClosed} variant="contained" onClick={() => void run('accept')}>Accept work proposal</Button>}
           {canVeto && <Button disabled={pending} variant="outlined" color="warning" onClick={() => void run('veto')}>Veto work proposal</Button>}
         </Stack>
       )}

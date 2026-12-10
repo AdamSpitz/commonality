@@ -102,6 +102,15 @@ describe("AlignmentAttestations", function () {
       );
       expect(hasAttestation).to.equal(true);
     });
+
+    it("does not emit when the same alignment is attested again", async function () {
+      const statementId = ethers.encodeBytes32String("climate-action");
+      await alignmentAttestations.connect(alice).attestAlignment(subjectId1, statementId, topicId);
+
+      await expect(
+        alignmentAttestations.connect(alice).attestAlignment(subjectId1, statementId, topicId)
+      ).to.not.emit(alignmentAttestations, "AlignmentAttestation");
+    });
   });
 
   describe("Multiple Attesters", function () {
@@ -558,6 +567,13 @@ describe("AlignmentAttestations", function () {
         await alignmentAttestations.hasSuccessAttestation(alice.address, topicId, subjectId1, statementId)
       ).to.equal(false);
     });
+
+    it("does not emit when a missing success attestation is revoked", async function () {
+      const statementId = ethers.encodeBytes32String("clean-rivers");
+      await expect(
+        alignmentAttestations.connect(alice).removeSuccessAttestation(subjectId1, statementId, topicId)
+      ).to.not.emit(alignmentAttestations, "SuccessRevoked");
+    });
   });
 
   describe("Revocation", function () {
@@ -595,6 +611,16 @@ describe("AlignmentAttestations", function () {
       )
         .to.emit(alignmentAttestations, "AlignmentRevoked")
         .withArgs(alice.address, subjectId1, statementId, topicId);
+    });
+
+    it("rejects a zero id on remove and does not emit a revoke for an absent attestation", async function () {
+      const statementId = ethers.encodeBytes32String("climate-action");
+      await expect(
+        alignmentAttestations.connect(alice).removeAttestation(ethers.ZeroHash, statementId, topicId)
+      ).to.be.revertedWithCustomError(alignmentAttestations, "InvalidSubjectId");
+      await expect(
+        alignmentAttestations.connect(alice).removeAttestation(subjectId1, statementId, topicId)
+      ).to.not.emit(alignmentAttestations, "AlignmentRevoked");
     });
   });
 

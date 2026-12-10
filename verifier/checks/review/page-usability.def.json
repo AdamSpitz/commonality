@@ -1,7 +1,7 @@
 {
   "id": "review.page-usability",
   "name": "Can a first-time user use the pages?",
-  "description": "An LLM looks at a sample of UI pages and judges whether a first-time user could use them. Only a sample, not every page.",
+  "description": "Reviews the source for each in-scope route. Could a first-time user complete the page's apparent task? Concrete launch-blocking findings fail the check.",
   "expense": {
     "llm": "cheap",
     "estimatedSeconds": 600
@@ -22,10 +22,21 @@
     {
       "kind": "params",
       "data": {
-        "maxPages": 10,
         "maxFileChars": 25000,
         "taskKind": "clear-communication"
       }
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/page-source-review.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/llm-judgment.mjs"
+    },
+    {
+      "kind": "file",
+      "path": "checks/lib/result.mjs"
     }
   ],
   "timeoutMs": 900000,
@@ -34,5 +45,12 @@
   "briefing": "narrow",
   "concern": "product",
   "intelligence": "clear-communication",
-  "environment": "none"
+  "environment": "none",
+  "composite": {
+    "discover": [
+      "node",
+      "checks/review/page-usability.mjs",
+      "--discover"
+    ]
+  }
 }

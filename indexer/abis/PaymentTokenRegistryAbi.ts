@@ -19,6 +19,11 @@ export const PaymentTokenRegistryAbi = [
     "type": "error"
   },
   {
+    "inputs": [],
+    "name": "OnlyOwnerOrGuardian",
+    "type": "error"
+  },
+  {
     "inputs": [
       {
         "internalType": "address",
@@ -50,6 +55,25 @@ export const PaymentTokenRegistryAbi = [
     ],
     "name": "TokenNotAllowed",
     "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "oldGuardian",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "newGuardian",
+        "type": "address"
+      }
+    ],
+    "name": "GuardianUpdated",
+    "type": "event"
   },
   {
     "anonymous": false,
@@ -149,6 +173,19 @@ export const PaymentTokenRegistryAbi = [
     "type": "function"
   },
   {
+    "inputs": [],
+    "name": "guardian",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [
       {
         "internalType": "address",
@@ -211,6 +248,19 @@ export const PaymentTokenRegistryAbi = [
     "name": "requireAllowed",
     "outputs": [],
     "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "_guardian",
+        "type": "address"
+      }
+    ],
+    "name": "setGuardian",
+    "outputs": [],
+    "stateMutability": "nonpayable",
     "type": "function"
   },
   {

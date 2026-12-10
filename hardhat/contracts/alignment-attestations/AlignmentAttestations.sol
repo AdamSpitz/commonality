@@ -98,8 +98,9 @@ contract AlignmentAttestations {
         if (statementId == bytes32(0)) revert InvalidStatementId();
         if (topicStatementId == bytes32(0)) revert InvalidTopicStatementId();
 
-        attestations[msg.sender][topicStatementId][subjectId][statementId] = true;
+        if (attestations[msg.sender][topicStatementId][subjectId][statementId]) return;
 
+        attestations[msg.sender][topicStatementId][subjectId][statementId] = true;
         emit AlignmentAttestation(msg.sender, subjectId, statementId, topicStatementId);
     }
 
@@ -114,8 +115,9 @@ contract AlignmentAttestations {
         if (statementId == bytes32(0)) revert InvalidStatementId();
         if (topicStatementId == bytes32(0)) revert InvalidTopicStatementId();
 
-        successAttestations[msg.sender][topicStatementId][subjectId][statementId] = true;
+        if (successAttestations[msg.sender][topicStatementId][subjectId][statementId]) return;
 
+        successAttestations[msg.sender][topicStatementId][subjectId][statementId] = true;
         emit SuccessAttestation(msg.sender, subjectId, statementId, topicStatementId);
     }
 
@@ -141,9 +143,9 @@ contract AlignmentAttestations {
             if (subjectId == bytes32(0)) revert InvalidSubjectId();
             if (statementId == bytes32(0)) revert InvalidStatementId();
             if (topicStatementId == bytes32(0)) revert InvalidTopicStatementId();
+            if (attestations[msg.sender][topicStatementId][subjectId][statementId]) continue;
 
             attestations[msg.sender][topicStatementId][subjectId][statementId] = true;
-
             emit AlignmentAttestation(msg.sender, subjectId, statementId, topicStatementId);
         }
     }
@@ -159,8 +161,12 @@ contract AlignmentAttestations {
         bytes32 statementId,
         bytes32 topicStatementId
     ) external {
-        attestations[msg.sender][topicStatementId][subjectId][statementId] = false;
+        if (subjectId == bytes32(0)) revert InvalidSubjectId();
+        if (statementId == bytes32(0)) revert InvalidStatementId();
+        if (topicStatementId == bytes32(0)) revert InvalidTopicStatementId();
+        if (!attestations[msg.sender][topicStatementId][subjectId][statementId]) return;
 
+        attestations[msg.sender][topicStatementId][subjectId][statementId] = false;
         emit AlignmentRevoked(msg.sender, subjectId, statementId, topicStatementId);
     }
 
@@ -172,8 +178,12 @@ contract AlignmentAttestations {
         bytes32 statementId,
         bytes32 topicStatementId
     ) external {
-        successAttestations[msg.sender][topicStatementId][subjectId][statementId] = false;
+        if (subjectId == bytes32(0)) revert InvalidSubjectId();
+        if (statementId == bytes32(0)) revert InvalidStatementId();
+        if (topicStatementId == bytes32(0)) revert InvalidTopicStatementId();
+        if (!successAttestations[msg.sender][topicStatementId][subjectId][statementId]) return;
 
+        successAttestations[msg.sender][topicStatementId][subjectId][statementId] = false;
         emit SuccessRevoked(msg.sender, subjectId, statementId, topicStatementId);
     }
 

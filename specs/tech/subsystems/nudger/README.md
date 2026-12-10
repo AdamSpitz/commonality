@@ -118,12 +118,12 @@ Fold semantics:
 A single shared contract. Any nudger can call it. No on-chain state — the event log is the complete canonical record.
 
 ```solidity
-event NudgesPublished(address indexed nudger, bytes32 indexed publicationCid);
+event NudgesPublished(address indexed nudger, bytes32 indexed batchDigest);
 
-function publishNudgeBatch(bytes32 publicationCid) external;
+function publishNudgeBatch(bytes32 batchDigest) external;
 ```
 
-The current contract/function naming still reflects the original pairwise-only design, but semantically the event means "this nudger published this IPFS document". Since nothing is in production yet, the naming can be generalized in Solidity later if we want (`publishPublication`, `publicationCid`, etc.). The important part is the trust/discovery model, not the legacy name.
+`batchDigest` is the raw sha2-256 digest, not a full CID. Clients rebuild a CIDv1 (raw codec, sha2-256) from it. The function name still reflects the original pairwise-only design. Semantically the event means "this nudger published this document." The important part is the trust/discovery model, not the legacy name.
 
 ### Nudger HTTP endpoints
 

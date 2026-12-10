@@ -9,12 +9,14 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {ERC7572} from "../utils/ERC7572.sol";
 import {ContentRegistry} from "./ContentRegistry.sol";
 import {BeneficiaryRegistry} from "./BeneficiaryRegistry.sol";
+import {CanonicalContentId} from "./CanonicalContentId.sol";
 
 error NoProspectiveBalance();
 error ContentTokenAlreadyClaimed(uint256 contentId, address account);
 error ContentTokenAlreadyAdded(uint256 contentId);
 error InvalidContentId();
 error EmptyContentSuffix(uint256 index);
+error InvalidContentIdSeparator();
 error NonTransferableContentToken();
 error OnlyCurrentChannelOwner(address caller);
 
@@ -81,6 +83,7 @@ contract MaterializedContentTokens is Ownable, ERC1155, ERC1155Burnable, ERC7572
 
     function _addContent(string calldata suffix, uint256 index) private returns (uint256 contentId) {
         if (bytes(suffix).length == 0) revert EmptyContentSuffix(index);
+        if (CanonicalContentId.suffixContainsSeparator(suffix, contentIdSeparator)) revert InvalidContentIdSeparator();
         string memory canonicalId = string.concat(channelCanonicalId, contentIdSeparator, suffix);
         contentId = uint256(keccak256(bytes(canonicalId)));
         if (contentId == 0) revert InvalidContentId();

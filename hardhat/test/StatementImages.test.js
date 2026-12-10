@@ -55,6 +55,16 @@ describe("StatementImages", function () {
 
     await images.connect(bob).revokeMosaicSafety(statementId, imageId);
     expect(await images.mosaicSafety(bob.address, statementId, imageId)).to.equal(false);
+    expect(await images.mosaicPromptHash(bob.address, statementId, imageId)).to.equal(ethers.ZeroHash);
+    expect(await images.mosaicModelId(bob.address, statementId, imageId)).to.equal(ethers.ZeroHash);
+  });
+
+  it("does not emit a second adoption or a revoke of an image that was never adopted", async function () {
+    await images.connect(alice).adoptImage(statementId, imageId);
+    await expect(images.connect(alice).adoptImage(statementId, imageId))
+      .to.not.emit(images, "ImageAdopted");
+    await expect(images.connect(bob).revokeImageAdoption(statementId, imageId))
+      .to.not.emit(images, "ImageAdoptionRevoked");
   });
 
   it("refuses a mosaic-safety yes with an empty prompt hash", async function () {

@@ -3,6 +3,7 @@ pragma solidity 0.8.33;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Guardable} from "../utils/Guardable.sol";
+import {BeneficiaryCanonicalId} from "./BeneficiaryCanonicalId.sol";
 
 error BeneficiaryAlreadyClaimed(bytes32 beneficiaryId);
 error InvalidClaimant();
@@ -65,6 +66,9 @@ interface IBeneficiaryIdentity {
  * @dev `beneficiaryId` is keccak256 of `namespace:canonicalIdentifier`. A social
  *      claim uses namespace hash zero. DNS and other namespaces store their hash
  *      so the funding registry can apply that namespace's waiting period later.
+ *      The verifier signature binds that hash. Hash zero is acceptable only because
+ *      the trusted verifier must not sign it for an id that should wait. The first
+ *      claim stores the hash permanently; a later proof cannot change it.
  *      A claim does not bind a payout address, rotate one, or move funds.
  */
 contract BeneficiaryIdentity is IBeneficiaryIdentity, Guardable {
@@ -118,6 +122,11 @@ contract BeneficiaryIdentity is IBeneficiaryIdentity, Guardable {
     }
 
     /// @notice Claim a beneficiary whose proof was signed with namespace hash zero.
+    /// @dev This is the social/generic path. It cannot replay a namespaced signature,
+    ///      because that signature commits to a non-zero namespace hash. It also
+    ///      cannot be used to attach a waiting-period namespace to a raw id: the
+    ///      stored hash stays zero. That is the verifier's signed policy, not a
+    ///      caller choice.
     function verifyBeneficiary(
         bytes32 beneficiaryId,
         address claimant,
@@ -139,13 +148,11 @@ contract BeneficiaryIdentity is IBeneficiaryIdentity, Guardable {
         bytes32 proofHash,
         bytes calldata verifierSignature
     ) external {
-        if (bytes(namespace).length == 0 || bytes(canonicalIdentifier).length == 0) {
-            revert InvalidBeneficiaryIdentity();
-        }
-        bytes32 beneficiaryId = keccak256(bytes(string.concat(namespace, ":", canonicalIdentifier)));
+        (bytes32 beneficiaryId, bytes32 namespaceHash) =
+            BeneficiaryCanonicalId.derive(namespace, canonicalIdentifier);
         _claim(
             beneficiaryId,
-            keccak256(bytes(namespace)),
+            namespaceHash,
             claimant,
             nonce,
             deadline,

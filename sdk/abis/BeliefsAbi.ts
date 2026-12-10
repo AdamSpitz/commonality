@@ -13,6 +13,11 @@ export const BeliefsAbi = [
     "type": "error"
   },
   {
+    "inputs": [],
+    "name": "InvalidStatementId",
+    "type": "error"
+  },
+  {
     "anonymous": false,
     "inputs": [
       {

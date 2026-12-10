@@ -34,6 +34,8 @@ interface IReimbursementMarket {
  * receipt's current donor, delegate, and spending rules.
  *
  * Token assumptions: standard ERC-20 settlement tokens (no fees, callbacks, or rebasing).
+ * Deposits and pledge pulls still revert unless custody increases by the nominal amount, so a
+ * fee-on-transfer or short transfer cannot open a note larger than the tokens received.
  *
  * Conservation, per payment token: donor wallets + note balances + amounts pulled by a market
  * (and unspent allowance, on the pledge walk) account for every unit. A split that does not
@@ -296,13 +298,12 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (amount == 0) revert AmountMustBeGreaterThanZero();
     if (donor == delegateTo) revert CircularDelegationDetected();
 
-    noteId = _mint(donor, delegateTo, amount, token, TokenType.ERC20, 0);
-    _writeDelay(noteId, spendDelay);
-
     // donor is supplied only by the trusted RecurringPledges registry, which stores
     // it as the pledge creator; arbitrary callers cannot pull funds.
     // slither-disable-next-line arbitrary-send-erc20
-    IERC20(token).safeTransferFrom(donor, address(this), amount);
+    _pullExact(donor, token, TokenType.ERC20, 0, amount);
+    noteId = _mint(donor, delegateTo, amount, token, TokenType.ERC20, 0);
+    _writeDelay(noteId, spendDelay);
   }
 
   /**
@@ -331,14 +332,29 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
       if (msg.value != 0) revert NoETHForERC1155();
     }
 
-    noteId = _mint(donor, address(0), amount, token, tokenType, tokenId);
-
     if (token != address(0)) {
-      if (tokenType == TokenType.ERC20) {
-        IERC20(token).safeTransferFrom(donor, address(this), amount);
-      } else {
-        IERC1155(token).safeTransferFrom(donor, address(this), tokenId, amount, "");
-      }
+      _pullExact(donor, token, tokenType, tokenId, amount);
+    }
+
+    noteId = _mint(donor, address(0), amount, token, tokenType, tokenId);
+  }
+
+  /// @dev The note is credited only for tokens that actually arrive. A fee or a short transfer reverts.
+  function _pullExact(
+    address from,
+    address token,
+    TokenType tokenType,
+    uint256 tokenId,
+    uint256 amount
+  ) private {
+    if (tokenType == TokenType.ERC20) {
+      uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+      IERC20(token).safeTransferFrom(from, address(this), amount);
+      if (IERC20(token).balanceOf(address(this)) - beforeBalance != amount) revert UnexpectedAmount();
+    } else {
+      uint256 beforeBalance = IERC1155(token).balanceOf(address(this), tokenId);
+      IERC1155(token).safeTransferFrom(from, address(this), tokenId, amount, "");
+      if (IERC1155(token).balanceOf(address(this), tokenId) - beforeBalance != amount) revert UnexpectedAmount();
     }
   }
 
@@ -562,6 +578,8 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     _executePending(noteId, false);
   }
 
+  // Only approveScheduledSpend and executeScheduledSpend call this, and both are nonReentrant.
+  // slither-disable-next-line reentrancy-no-eth
   function _executePending(uint256 noteId, bool early) private {
     PendingSpend memory pending = pendingSpends[noteId];
     if (!pending.exists) revert NoScheduledSpend();
@@ -618,6 +636,9 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   function _deleteNote(uint256 noteId) private {
+    // A receipt can carry a scheduled spend. Refund and redeem close the note
+    // through here; leave the schedule and it cannot be cancelled.
+    _clearPending(noteId);
     delete notes[noteId];
     delete reimbursementClaims[noteId];
     delete spendPolicies[noteId];
@@ -783,16 +804,23 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
   }
 
   /// @notice Reimbursement this receipt has earned and not yet collected.
+  /// @dev Earnings are a market view. A later change in that view can fall below what this
+  ///      receipt already collected. Saturate instead of reverting: a revert here would also
+  ///      block redeeming principal.
   function claimableReimbursement(uint256 receiptNoteId) public view returns (uint256) {
     ReimbursementClaim storage claim = reimbursementClaims[receiptNoteId];
     if (claim.primaryMarket == address(0)) return 0;
-    return IReimbursementMarket(claim.primaryMarket).reimbursementEarnedBy(claim.contribution) - claim.withdrawn;
+    uint256 earned = IReimbursementMarket(claim.primaryMarket).reimbursementEarnedBy(claim.contribution);
+    if (earned <= claim.withdrawn) return 0;
+    return earned - claim.withdrawn;
   }
 
   /**
    * @notice Collect this receipt's earned reimbursement as a new cash note with the receipt's
    *         donor, delegate, and spending rules. The receipt stays, for later reimbursements.
    */
+  // nonReentrant. withdrawn is recorded before the market pays, so a second claim in the same call sees it.
+  // slither-disable-next-line reentrancy-no-eth
   function claimReimbursementIntoNote(uint256 receiptNoteId, address primaryMarket)
     external nonReentrant returns (uint256 reimbursementNoteId)
   {
@@ -821,6 +849,9 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 contribution = reimbursementClaims[receiptNoteId].contribution;
     reimbursementClaims[receiptNoteId].withdrawn += earned;
 
+    // A zero total is a real settlement when the receipt was already fully reimbursed: the
+    // market redeems the shares and pays nothing more. An authorized market that still owes
+    // principal and pays nothing is not a supported pool; this contract does not invent a quote.
     (address paymentToken, uint256 received) = _redeemPrincipal(primaryMarket, contribution);
     if (earned != 0) {
       (, uint256 reimbursed) = _withdrawReimbursement(primaryMarket, earned);
@@ -856,9 +887,14 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256[] memory counts = new uint256[](1);
     ids[0] = id;
     counts[0] = count;
+    uint256 beforeShares = IERC1155(receipt).balanceOf(address(this), id);
     IERC1155(receipt).setApprovalForAll(market, true);
     IRefundableFundingMarket(market).refundERC1155(address(this), receipt, ids, counts, "");
     IERC1155(receipt).setApprovalForAll(market, false);
+    // The cash delta is not enough: a market can pay (or pay nothing) and leave the receipt.
+    // The shares must actually leave custody, or the note would be deleted while the token remains.
+    uint256 afterShares = IERC1155(receipt).balanceOf(address(this), id);
+    if (afterShares > beforeShares || beforeShares - afterShares != count) revert UnexpectedAmount();
     received = IERC20(token).balanceOf(address(this)) - beforeBalance;
   }
 

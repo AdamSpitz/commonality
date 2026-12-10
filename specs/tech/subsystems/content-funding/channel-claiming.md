@@ -368,7 +368,7 @@ function vetoContract(address contractAddress) external;
   - the caller is the verified owner of the relevant channel
   - the channel is in state 3 (creator-controlled)
   - the target contract is marked as third-party-created for that channel (checked via the factory)
-  - the veto window has not expired (`block.timestamp <= controlTakenAt + vetoWindow`)
+  - the veto window has not expired. The window starts at the first control take at or after the contract was created. Registration stores that epoch index and the window length then in force. Later retakes do not move it, and a later increase of the global length does not reopen a window that has already expired.
   - the contract has not already succeeded
 
 When the veto module approves, it calls `cancel()` on the contract's `CancellableCondition`. From there, normal assurance contract mechanics take over:
@@ -380,6 +380,6 @@ When the veto module approves, it calls `cancel()` on the contract's `Cancellabl
 
 The veto window is bounded. After it expires, remaining pre-control contracts proceed as normal — the creator had their chance. This keeps the system predictable for token holders: if you buy tokens in a third-party contract, the creator might cancel it if they take control soon, but there's a known deadline after which your position is safe.
 
-Success stays final even though the success gate reads live channel state. Releasing control and taking it back starts a fresh window, and the factory owner may lengthen the window, so the gate alone could flip a succeeded contract back to "not yet" and reopen the veto. `CancellableCondition.lockSuccess()` prevents that. The assurance contract calls it the first time money moves because of success (`noteSuccess`, claim, retroactive donation, refusal), and anyone may call it once the contract has succeeded. After that, `hasSucceeded()` stays true and `cancel()` reverts. Before success is locked, a release-and-retake veto is still possible, but no money has moved on success at that point.
+Success stays final even though the success gate reads live channel state. A later retake does not start a fresh window for a contract that already has one. Lengthening the global veto window does not move a window that was already registered. `CancellableCondition.lockSuccess()` still freezes success once money has moved because of it, so a later release-and-retake cannot undo a recorded success. The assurance contract calls it the first time money moves because of success (`noteSuccess`, claim, retroactive donation, refusal), and anyone may call it once the contract has succeeded. After that, `hasSucceeded()` stays true and `cancel()` reverts. Releasing control does not open a new veto window. While control is released, the contract cannot succeed, so it can run out its deadline. That was already true before the window was pinned to one control epoch.
 
 **The mental model:** veto is not a special side door in the assurance contract. It is one more way for the contract's condition to become permanently failed, using infrastructure (`CancellableCondition`) that already exists for this purpose, administered by the content-only veto module — not the shared beneficiary registry.

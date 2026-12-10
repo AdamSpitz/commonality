@@ -5,6 +5,7 @@ pragma solidity 0.8.33;
 // Beliefs contract for Concept Space: Tracks user beliefs about statements
 
 error InvalidBeliefState();
+error InvalidStatementId();
 error ArrayLengthMismatch();
 
 /**
@@ -41,10 +42,11 @@ contract Beliefs {
      * @param beliefState The belief state (0=noOpinion, 1=believes, 2=disbelieves)
      */
     function setBelief(bytes32 statementId, uint8 beliefState) external {
+        if (statementId == bytes32(0)) revert InvalidStatementId();
         if (beliefState > DISBELIEVES) revert InvalidBeliefState();
+        if (beliefs[msg.sender][statementId] == beliefState) return;
 
         beliefs[msg.sender][statementId] = beliefState;
-
         emit DirectSupport(msg.sender, statementId, beliefState);
     }
 
@@ -74,11 +76,14 @@ contract Beliefs {
         if (statementIds.length != beliefStates.length) revert ArrayLengthMismatch();
 
         for (uint256 i = 0; i < statementIds.length; i++) {
-            if (beliefStates[i] > DISBELIEVES) revert InvalidBeliefState();
+            bytes32 statementId = statementIds[i];
+            uint8 beliefState = beliefStates[i];
+            if (statementId == bytes32(0)) revert InvalidStatementId();
+            if (beliefState > DISBELIEVES) revert InvalidBeliefState();
+            if (beliefs[msg.sender][statementId] == beliefState) continue;
 
-            beliefs[msg.sender][statementIds[i]] = beliefStates[i];
-
-            emit DirectSupport(msg.sender, statementIds[i], beliefStates[i]);
+            beliefs[msg.sender][statementId] = beliefState;
+            emit DirectSupport(msg.sender, statementId, beliefState);
         }
     }
 }

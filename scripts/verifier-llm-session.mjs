@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = process.env.VERIFIER_WORKSPACE ?? "verifier";
+const runner = path.join(root, "node_modules", "@adamspitz", "verifier", "dist", "run.js");
 
 function usage() {
   console.error(`Usage:
@@ -29,6 +30,8 @@ function usage() {
   node scripts/verifier-llm-session.mjs <checkId> --dump-prompt
   node scripts/verifier-llm-session.mjs <checkId> --response-file <path.json>
   node scripts/verifier-llm-session.mjs <checkId> --stdin`);
+  console.error(`Composite checks also accept --plan, or --part <id> --dump-prompt.
+  Submit the response with --part <id> --fingerprint <value> --response-file <path.json>.`);
 }
 
 async function walk(dir) {
@@ -50,6 +53,7 @@ async function listLlmChecks() {
     if (def.cost !== "llm") continue;
     rows.push({
       id: def.id,
+      composite: Boolean(def.composite),
       trigger: def.trigger?.type ?? "?",
       description: def.description ?? ""
     });
@@ -78,13 +82,16 @@ async function latestPrompt(checkId) {
   return null;
 }
 
-function runCheck(checkId, extraEnv = {}) {
-  const res = spawnSync("verifier-run", [checkId], {
+function runCheck(checkId, extraEnv = {}, { flags = [], capture = false } = {}) {
+  const res = spawnSync(process.execPath, [runner, "--workspace", workspace, checkId, ...flags], {
     cwd: root,
-    stdio: "inherit",
+    stdio: capture ? ["inherit", "pipe", "inherit"] : "inherit",
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
     env: { ...process.env, ...extraEnv }
   });
-  return res.status ?? 0;
+  if (res.error) throw res.error;
+  return capture ? JSON.parse(res.stdout) : (res.status ?? 2);
 }
 
 async function readStdin() {
@@ -114,13 +121,41 @@ async function main() {
   const stdin = args.includes("--stdin");
   const fileIdx = args.indexOf("--response-file");
   const responseFile = fileIdx >= 0 ? args[fileIdx + 1] : null;
+  const part = args.includes("--part") ? args[args.indexOf("--part") + 1] : null;
+  const fingerprint = args.includes("--fingerprint") ? args[args.indexOf("--fingerprint") + 1] : null;
 
   if (!checkId || checkId.startsWith("-")) {
     usage();
     process.exit(2);
   }
 
+  const def = (await listLlmChecks()).find((row) => row.id === checkId);
+  if (args.includes("--plan")) {
+    if (!def?.composite) throw new Error(`${checkId} is not a composite LLM check.`);
+    const plan = runCheck(checkId, {}, { flags: ["--plan"], capture: true });
+    if (!plan.parts) throw new Error(plan.summary);
+    for (const entry of plan.parts) console.log(`${entry.reused ? "reuse " : "review"}  ${entry.id}`);
+    return;
+  }
+  if (def?.composite && (!part || (!dump && !fingerprint))) {
+    throw new Error("Use --plan to find part IDs. Supply --part for a prompt, and --part plus --fingerprint to submit a response.");
+  }
+  if (part && !def?.composite) throw new Error(`${checkId} is not a composite LLM check.`);
+  const flags = part ? ["--part", part] : [];
+
   if (dump) {
+    if (part) {
+      const run = runCheck(checkId, { COMMONALITY_VERIFIER_DUMP_PROMPT: "1" }, {
+        flags: [...flags, "--preview", "--yes"], capture: true
+      });
+      const prepared = run.parts?.find((entry) => entry.id === part);
+      const artifact = prepared?.result.artifacts?.find((entry) => entry.name === "prompt.md");
+      if (!artifact) throw new Error(prepared?.result.summary ?? run.summary);
+      const promptPath = path.resolve(root, workspace, artifact.path);
+      console.log(`Prompt at ${promptPath}\n\n${await fs.readFile(promptPath, "utf8")}`);
+      console.log(`\nSubmit with --part ${JSON.stringify(part)} --fingerprint ${prepared.fingerprint} --response-file <path.json>.`);
+      return;
+    }
     const code = runCheck(checkId, { COMMONALITY_VERIFIER_DUMP_PROMPT: "1" });
     const prompt = await latestPrompt(checkId);
     if (prompt) {
@@ -145,6 +180,16 @@ async function main() {
     process.exit(2);
   }
 
+  if (fingerprint) flags.push("--expect-fingerprint", fingerprint);
+  if (part) {
+    const run = runCheck(checkId, extraEnv, { flags: [...flags, "--yes"], capture: true });
+    const result = run.parts?.find((entry) => entry.id === part)?.result;
+    if (!result || result.status === "error" || result.status === "skipped") {
+      throw new Error(result?.summary ?? run.summary);
+    }
+    console.log(`${result.status}  ${part}  ${result.summary}\n${run.summary}`);
+    process.exit(result.status === "fail" ? 1 : 0);
+  }
   process.exit(runCheck(checkId, extraEnv));
 }
 

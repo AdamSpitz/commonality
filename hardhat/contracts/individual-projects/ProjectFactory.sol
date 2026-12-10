@@ -42,6 +42,7 @@ error InvalidRecipientAddress();
 error InvalidFactoryAddress();
 error InvalidThreshold();
 error InvalidDeadline();
+error ThirdPartyDeadlineTooFar();
 error EmptyTokenList();
 error TokenArrayLengthMismatch();
 error ZeroPrice();
@@ -232,7 +233,12 @@ contract ProjectFactory {
   address public immutable enrollmentAdmin;
   ProjectCreationFinalizer public immutable creationFinalizer;
   uint256 public constant UNCLAIMED_PROCEEDS_WINDOW = 90 days;
+  /// @notice Longest end date a caller who is not the recipient may set.
+  ///         The named person cannot reject the project until they have a payout address,
+  ///         so this bound is what frees the reserved work titles.
+  uint256 public constant MAX_THIRD_PARTY_PROJECT_DURATION = 365 days;
   mapping(address project => string[] workIds) private _projectWorkIds;
+  /// @notice Work occupancy key. For a ticket project this is the transit address's wallet id for the life of the attempt. Redeem binds proceeds and work authority to the destination; it does not move or re-register these reservations. A later ticket or the destination's own wallet can still name the same real-world work.
   mapping(address project => bytes32 beneficiaryId) public workBeneficiaryOf;
   mapping(address project => address condition) public workConditionOf;
   mapping(address transit => address project) public ticketProjectOf;
@@ -672,9 +678,13 @@ contract ProjectFactory {
       ? params.recipient
       : beneficiaryRegistry.payoutAddress(params.beneficiaryId);
     bool thirdParty = ticket || msg.sender != beneficiary;
-    // Custom conditions have no known deadline. Restrict this path to the
-    // recipient so a third party cannot create an unbounded reservation.
-    if (params.deadline == 0 && thirdParty) revert ThirdPartyCustomConditionRequiresDeadline();
+    // A caller who is not the recipient cannot reserve work titles without an end date,
+    // and cannot push that end date past one year. The named person cannot reject the
+    // project until a payout address exists, so the end date is what frees the titles.
+    if (thirdParty && params.deadline == 0) revert ThirdPartyCustomConditionRequiresDeadline();
+    if (thirdParty && params.deadline > block.timestamp + MAX_THIRD_PARTY_PROJECT_DURATION) {
+      revert ThirdPartyDeadlineTooFar();
+    }
     condition = creationFinalizer.deployWorkCondition(
       address(condition), address(beneficiaryRegistry), address(this), params.recipient,
       params.beneficiaryId, params.deadline, thirdParty,
@@ -684,6 +694,7 @@ contract ProjectFactory {
     if (ticket) {
       ClaimTicketAssuranceContract(address(ac)).bindRedemptionCondition(condition);
     }
+    // Ticket projects pass the transit address as recipient. Keep that key after redeem.
     workBeneficiaryOf[address(ac)] = params.beneficiaryId == bytes32(0)
       ? walletWorkBeneficiary(params.recipient)
       : params.beneficiaryId;

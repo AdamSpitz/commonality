@@ -138,7 +138,7 @@ describe('eventDecoder', () => {
         eventName: 'NudgesPublished',
         args: {
           nudger: CONTRACT_ADDR,
-          batchCid: cidToBytes32(publicationCid),
+          batchDigest: cidToBytes32(publicationCid),
         },
       }) as readonly `0x${string}`[];
 

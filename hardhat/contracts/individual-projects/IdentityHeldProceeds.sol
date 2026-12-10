@@ -28,6 +28,8 @@ abstract contract IdentityHeldProceeds is MultiERC1155AssuranceContract {
 
     constructor(address owner, address token, address receipts, string memory metadata, address registry,
         bytes32 id, address payout, uint256 window, bool unboundPayout)
+        // No fixed wallet: this contract holds the money until claim. `recipient()` then names
+        // the locker, not the payee. Claim pays the registry's current payout address instead.
         MultiERC1155AssuranceContract(owner, payout == address(0) ? address(this) : payout, token, receipts, metadata)
     {
         if (window == 0 || (!unboundPayout && payout == address(0) && registry == address(0))) revert InvalidProceedsRegistry();
@@ -35,20 +37,29 @@ abstract contract IdentityHeldProceeds is MultiERC1155AssuranceContract {
     }
     function unclaimedProceedsWindow() public view override returns (uint256) { return _unclaimedWindow; }
     function withdraw() external pure override { revert UseClaim(); }
+    /// @dev The claim deadline is fixed when success is recorded. Proof must be
+    ///      adopted early enough for the registry wait to end strictly before
+    ///      that deadline. Late proof does not postpone contributor refunds.
     function claim() external override nonReentrant {
         address payout = _payout();
-        if (fixedPayout == address(0) && proceedsRegistry != address(0)) {
-            uint256 at = IProceedsBeneficiaryRegistry(proceedsRegistry).claimWithdrawableAt(beneficiaryId);
-            if (block.timestamp < at) revert ClaimWaitingPeriodNotElapsed(at);
-        }
+        _requireRegistryWaitElapsed();
         uint256 amount = pot;
         _claim(payout);
         emit ProceedsClaimed(beneficiaryId, payout, amount);
     }
+    /// @dev Registry-resolved payouts cannot refuse during the claim wait. A rotation
+    ///      must not turn an irreversible release into an immediate action.
     function refuse() external override nonReentrant {
         address payout = _payout();
+        _requireRegistryWaitElapsed();
         _refuse();
         emit ProceedsRefused(beneficiaryId, payout);
+    }
+    function _requireRegistryWaitElapsed() internal view {
+        if (fixedPayout == address(0) && proceedsRegistry != address(0)) {
+            uint256 at = IProceedsBeneficiaryRegistry(proceedsRegistry).claimWithdrawableAt(beneficiaryId);
+            if (block.timestamp < at) revert ClaimWaitingPeriodNotElapsed(at);
+        }
     }
     function _authorizedPayout() internal view virtual returns (address payout) {
         if (fixedPayout != address(0)) return fixedPayout;

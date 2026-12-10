@@ -81,6 +81,10 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
 
     /// @notice Stored lifecycle only. Never written from a view.
     Stage public stage;
+    /// @notice Set when the recipient refuses after success. The pot is released to
+    ///         contributors, but the work was not taken, so the registry may free it.
+    ///         An expired claim window does not set this: that funding still counts.
+    bool public proceedsRefused;
     /// @notice Scout and donation money held for the recipient (or, after release, for its payers).
     uint256 public pot;
     uint256 public totalPaid;
@@ -328,6 +332,8 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
 
     // ---- Internal: purchases and refunds ---------------------------------------------------
 
+    // Public buyers are nonReentrant. The token callback cannot re-enter a purchase.
+    // slither-disable-next-line reentrancy-no-eth
     function _buyERC1155(
         address buyer,
         address token,
@@ -451,6 +457,8 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
         if (msg.sender != _recipient) revert OnlyRecipientCanWithdraw();
     }
 
+    // claim and withdraw are nonReentrant. pot is zeroed before the token moves.
+    // slither-disable-next-line reentrancy-no-eth
     function _claim(address to) internal {
         _recordLiveSuccess();
         _revertUnlessStoredSuccess();
@@ -468,8 +476,10 @@ contract MultiERC1155AssuranceContract is Ownable, ContractMetadata, ReentrancyG
         _recordLiveSuccess();
         // Refuse after success releases immediately, including an elapsed-but-unrecorded window.
         // Refuse without success records failure even if the condition has not failed yet.
-        if (stage == Stage.Succeeded) _release();
-        else _recordFailure();
+        if (stage == Stage.Succeeded) {
+            proceedsRefused = true;
+            _release();
+        } else _recordFailure();
     }
 
     function _releaseExpired() internal {

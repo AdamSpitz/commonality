@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import { useAccount, usePublicClient } from 'wagmi'
-import { isAddress } from 'viem'
+import { isAddress, keccak256, stringToHex } from 'viem'
 import { BeneficiaryEscrowAbi, BeneficiaryRegistryAbi } from '@commonality/sdk/abis'
 import {
   disavowProject,
@@ -17,11 +17,12 @@ import { beneficiaryStateFromUint } from './websiteBeneficiaryClaim'
 
 type WebsiteClaimSectionProps = {
   domain: string
+  claimDeadline?: bigint
   /** When set, the payout wallet can disavow this particular project. */
   projectAddress?: `0x${string}`
 }
 
-export function WebsiteClaimSection({ domain, projectAddress }: WebsiteClaimSectionProps) {
+export function WebsiteClaimSection({ domain, projectAddress, claimDeadline }: WebsiteClaimSectionProps) {
   const { address, isConnected } = useAccount()
   const publicClient = usePublicClient()
   const writeClients = useWriteClients(address)
@@ -41,6 +42,7 @@ export function WebsiteClaimSection({ domain, projectAddress }: WebsiteClaimSect
   const [disavowError, setDisavowError] = useState<string | null>(null)
   const [disavowSuccess, setDisavowSuccess] = useState<string | null>(null)
   const [withdrawableAt, setWithdrawableAt] = useState<number | undefined>(undefined)
+  const [waitingPeriod, setWaitingPeriod] = useState<bigint | undefined>(undefined)
   const [withdrawLocked, setWithdrawLocked] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -101,6 +103,14 @@ export function WebsiteClaimSection({ domain, projectAddress }: WebsiteClaimSect
         setWithdrawableAt(undefined)
         setWithdrawLocked(false)
         setPayoutAddress(null)
+        if (claimDeadline !== undefined) {
+          setWaitingPeriod(await publicClient.readContract({
+            address: registryAddress,
+            abi: BeneficiaryRegistryAbi,
+            functionName: 'namespaceClaimWaitingPeriod',
+            args: [keccak256(stringToHex('dns'))],
+          }))
+        }
       }
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Could not load beneficiary claim state')
@@ -111,7 +121,7 @@ export function WebsiteClaimSection({ domain, projectAddress }: WebsiteClaimSect
     void reload()
     // Reload on identity/client change; reload closes over those values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [publicClient, registryAddress, escrowAddress, beneficiaryId, projectAddress])
+  }, [publicClient, registryAddress, escrowAddress, beneficiaryId, projectAddress, claimDeadline])
 
   const isPayoutWallet = Boolean(
     address
@@ -234,6 +244,18 @@ export function WebsiteClaimSection({ domain, projectAddress }: WebsiteClaimSect
           visible before escrow can be withdrawn.
         </Typography>
         {loadError && <Alert severity="warning">{loadError}</Alert>}
+        {claimDeadline !== undefined && (
+          <Alert severity={withdrawableAt !== undefined && withdrawableAt >= Number(claimDeadline) ? 'warning' : 'info'}>
+            Claim this project before {new Date(Number(claimDeadline) * 1000).toLocaleString()}.
+            {withdrawableAt !== undefined
+              ? withdrawableAt >= Number(claimDeadline)
+                ? ' The waiting period does not end before the claim deadline.'
+                : ` The registry allows claims starting ${new Date(withdrawableAt * 1000).toLocaleString()}.`
+              : waitingPeriod !== undefined
+                ? ` Verify before ${new Date(Number(claimDeadline - waitingPeriod) * 1000).toLocaleString()} to leave time for the required wait.`
+                : ' Verify early enough for the required wait to finish before the deadline.'}
+          </Alert>
+        )}
         {payoutAddress && (
           <Typography color="text.secondary">
             Current payout wallet: {payoutAddress}

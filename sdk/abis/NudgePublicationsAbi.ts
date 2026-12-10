@@ -4,7 +4,7 @@
 export const NudgePublicationsAbi = [
   {
     "inputs": [],
-    "name": "InvalidBatchCid",
+    "name": "InvalidBatchDigest",
     "type": "error"
   },
   {
@@ -19,7 +19,7 @@ export const NudgePublicationsAbi = [
       {
         "indexed": true,
         "internalType": "bytes32",
-        "name": "batchCid",
+        "name": "batchDigest",
         "type": "bytes32"
       }
     ],
@@ -30,7 +30,7 @@ export const NudgePublicationsAbi = [
     "inputs": [
       {
         "internalType": "bytes32",
-        "name": "batchCid",
+        "name": "batchDigest",
         "type": "bytes32"
       }
     ],

@@ -18,6 +18,7 @@ library GasQuoteSettlement {
     // Keep open quotes reserved even if the EntryPoint finishes without settling them.
     uint256 reserved;
     mapping(uint256 id => Quote quote) quotes;
+    mapping(address sponsor => uint256 count) openBySponsor;
   }
 
   error QuoteUnknown();
@@ -29,6 +30,7 @@ library GasQuoteSettlement {
     uint256 id = ++ledger.nextId;
     ledger.reserved += quoted;
     ledger.quotes[id] = Quote({sponsor: sponsor, quoted: quoted, face: face, exists: true});
+    ledger.openBySponsor[sponsor] += 1;
     emit GasQuoteOpened(id, sponsor, face, quoted);
     return abi.encode(id);
   }
@@ -49,7 +51,13 @@ library GasQuoteSettlement {
     refund = chargedCost >= quote.quoted ? 0 : quote.quoted - chargedCost;
     emit GasQuoteSettled(id, sponsor, quote.quoted, refund);
     ledger.reserved -= quote.quoted;
+    ledger.openBySponsor[sponsor] -= 1;
     delete ledger.quotes[id];
     settled = true;
+  }
+
+  /// @notice True while validation has debited this sponsor and postOp has not returned the unused quote.
+  function hasOpenQuote(Ledger storage ledger, address sponsor) internal view returns (bool) {
+    return ledger.openBySponsor[sponsor] != 0;
   }
 }

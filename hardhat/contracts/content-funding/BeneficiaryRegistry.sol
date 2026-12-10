@@ -3,6 +3,7 @@ pragma solidity 0.8.33;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IBeneficiaryIdentity} from "../identity/BeneficiaryIdentity.sol";
+import {BeneficiaryCanonicalId} from "../identity/BeneficiaryCanonicalId.sol";
 
 error BeneficiaryAlreadyVerified(bytes32 beneficiaryId);
 error BeneficiaryNotClaimed(bytes32 beneficiaryId);
@@ -22,6 +23,7 @@ error InvalidIdentityAddress();
 error InvalidBeneficiaryIdentity();
 error ClaimantIsNotIdentityOwner(bytes32 beneficiaryId, address claimant);
 error ClaimWaitingPeriodNotElapsed(uint256 withdrawableAt);
+error ClaimWaitingPeriodTooLong(uint256 period);
 
 /**
  * @title IBeneficiaryRegistry
@@ -62,6 +64,9 @@ interface IBeneficiaryBoundProject {
  *      disavowal, and the claim waiting period stay here.
  */
 contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
+    // Leave at least 60 days of the standard 90-day project window if proof
+    // is adopted by the time success is recorded.
+    uint256 private constant MAX_CLAIM_WAITING_PERIOD = 30 days;
 
     /**
      * @notice Beneficiary lifecycle states
@@ -85,7 +90,10 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
     mapping(bytes32 beneficiaryId => uint256 period) private _appliedClaimWaitingPeriod;
 
     mapping(bytes32 beneficiaryId => uint256 timestamp) private _controlTakenAt;
+    /// @notice How many times control has been taken. Callers pin this value when an
+    /// object is created, then read `controlEpochStartedAt` for that index. Do not scan it.
     mapping(bytes32 beneficiaryId => uint256 count) public controlEpochCount;
+    /// @notice Start time of control epoch `index`. Zero until that epoch is taken.
     mapping(bytes32 beneficiaryId => mapping(uint256 index => uint256 timestamp)) public controlEpochStartedAt;
     mapping(bytes32 beneficiaryId => mapping(address project => bool disavowed)) private _projectDisavowed;
 
@@ -198,16 +206,6 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
         return _controlTakenAt[beneficiaryId];
     }
 
-    /// @notice First control-taking time at or after `timestamp`. Release does not erase it.
-    function controlAnchorOnOrAfter(bytes32 beneficiaryId, uint256 timestamp) external view returns (uint256) {
-        uint256 count = controlEpochCount[beneficiaryId];
-        for (uint256 i = 0; i < count; i++) {
-            uint256 started = controlEpochStartedAt[beneficiaryId][i];
-            if (started >= timestamp) return started;
-        }
-        return 0;
-    }
-
     /**
      * @notice Earliest timestamp at which escrow for this beneficiary may be withdrawn
      * @dev Reverts if the beneficiary is still unclaimed. Content namespaces default to
@@ -224,9 +222,11 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
      * @notice Configure the first-claim waiting period for a namespace
      * @dev `namespaceHash` is keccak256 of the UTF-8 namespace string (e.g. "dns").
      *      0 means withdrawable immediately after verification (social MVP).
+     *      The maximum is 30 days. The waiting period never extends a project's claim deadline.
      */
     function setNamespaceClaimWaitingPeriod(bytes32 namespaceHash, uint256 period) external onlyOwner {
         if (namespaceHash == bytes32(0)) revert InvalidBeneficiaryIdentity();
+        if (period > MAX_CLAIM_WAITING_PERIOD) revert ClaimWaitingPeriodTooLong(period);
         namespaceClaimWaitingPeriod[namespaceHash] = period;
         emit NamespaceClaimWaitingPeriodUpdated(namespaceHash, period);
     }
@@ -255,7 +255,9 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
     /**
      * @notice Claim a namespaced identity, then copy its owner in as the payout address.
      * @dev The waiting period is the namespace period configured here, read from the
-     *      namespace hash the identity contract stored.
+     *      namespace hash the identity contract stored on the first claim. A raw
+     *      claim stores hash zero and stays on the social (immediate) policy; the
+     *      verifier must not sign that hash for an id that should wait.
      */
     function verifyNamespacedBeneficiary(
         string calldata namespace,
@@ -266,10 +268,7 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
         bytes32 proofHash,
         bytes calldata verifierSignature
     ) external {
-        if (bytes(namespace).length == 0 || bytes(canonicalIdentifier).length == 0) {
-            revert InvalidBeneficiaryIdentity();
-        }
-        bytes32 beneficiaryId = keccak256(bytes(string.concat(namespace, ":", canonicalIdentifier)));
+        (bytes32 beneficiaryId,) = BeneficiaryCanonicalId.derive(namespace, canonicalIdentifier);
         if (!identity.isClaimed(beneficiaryId)) {
             identity.verifyNamespacedBeneficiary(
                 namespace,
