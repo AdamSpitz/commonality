@@ -23,7 +23,7 @@ export function decodeNudgesPublishedEvent(
   return {
     chainId: rawEvent.chainId,
     nudger: args.nudger as `0x${string}`,
-    publicationCid: bytes32ToCid(args.batchCid as `0x${string}`),
+    publicationCid: bytes32ToCid(args.batchDigest as `0x${string}`),
     ...decodedLogMeta(rawEvent),
   };
 }

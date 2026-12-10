@@ -49,7 +49,7 @@ Generalize `ChannelClaimProof`:
 ```text
 namespace
 canonicalIdentifier
-namespaceHash       // signed policy binding; zero only for generic/social claims. The namespace is a lowercase slug (`^[a-z][a-z0-9-]*$`), so two spellings cannot share an id. The first stored hash is permanent; the verifier must not sign hash zero for an id that should wait.
+namespaceHash       // signed policy binding; zero only for generic/social claims. The first stored hash is permanent; the verifier must not sign hash zero for an id that should wait, and must not sign a namespace spelling it does not mean.
 claimant            // payout address to bind
 nonce
 deadline

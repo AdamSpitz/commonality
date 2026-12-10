@@ -52,6 +52,8 @@ contract StatementImages {
         if (statementId == bytes32(0)) revert InvalidStatementId();
         if (imageId == bytes32(0)) revert InvalidImageId();
 
+        if (adoptions[msg.sender][statementId][imageId]) return;
+
         adoptions[msg.sender][statementId][imageId] = true;
         emit ImageAdopted(msg.sender, statementId, imageId);
     }
@@ -59,6 +61,8 @@ contract StatementImages {
     function revokeImageAdoption(bytes32 statementId, bytes32 imageId) external {
         if (statementId == bytes32(0)) revert InvalidStatementId();
         if (imageId == bytes32(0)) revert InvalidImageId();
+
+        if (!adoptions[msg.sender][statementId][imageId]) return;
 
         adoptions[msg.sender][statementId][imageId] = false;
         emit ImageAdoptionRevoked(msg.sender, statementId, imageId);
@@ -79,6 +83,12 @@ contract StatementImages {
         if (imageId == bytes32(0)) revert InvalidImageId();
         if (promptHash == bytes32(0)) revert InvalidPromptHash();
 
+        if (
+            mosaicSafety[msg.sender][statementId][imageId] &&
+            mosaicPromptHash[msg.sender][statementId][imageId] == promptHash &&
+            mosaicModelId[msg.sender][statementId][imageId] == modelId
+        ) return;
+
         mosaicSafety[msg.sender][statementId][imageId] = true;
         mosaicPromptHash[msg.sender][statementId][imageId] = promptHash;
         mosaicModelId[msg.sender][statementId][imageId] = modelId;
@@ -90,7 +100,15 @@ contract StatementImages {
         if (statementId == bytes32(0)) revert InvalidStatementId();
         if (imageId == bytes32(0)) revert InvalidImageId();
 
+        if (
+            !mosaicSafety[msg.sender][statementId][imageId] &&
+            mosaicPromptHash[msg.sender][statementId][imageId] == bytes32(0) &&
+            mosaicModelId[msg.sender][statementId][imageId] == bytes32(0)
+        ) return;
+
         mosaicSafety[msg.sender][statementId][imageId] = false;
+        mosaicPromptHash[msg.sender][statementId][imageId] = bytes32(0);
+        mosaicModelId[msg.sender][statementId][imageId] = bytes32(0);
         emit MosaicSafetyRevoked(msg.sender, statementId, imageId);
     }
 }

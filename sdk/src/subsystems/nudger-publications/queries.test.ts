@@ -32,7 +32,7 @@ function makeNudgesPublishedEvent(
     eventName: 'NudgesPublished',
     args: {
       nudger,
-      batchCid: cidToBytes32(publicationCid),
+      batchDigest: cidToBytes32(publicationCid),
     },
   }) as readonly string[];
 

@@ -257,8 +257,7 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
      * @dev The waiting period is the namespace period configured here, read from the
      *      namespace hash the identity contract stored on the first claim. A raw
      *      claim stores hash zero and stays on the social (immediate) policy; the
-     *      verifier must not sign that hash for an id that should wait. The namespace
-     *      is a lowercase slug, so two encodings cannot share this id.
+     *      verifier must not sign that hash for an id that should wait.
      */
     function verifyNamespacedBeneficiary(
         string calldata namespace,

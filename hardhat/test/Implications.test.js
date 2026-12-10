@@ -83,6 +83,15 @@ describe("Implications", function () {
       expect(hasAttestation).to.equal(true);
     });
 
+    it("does not emit when the same implication is attested again", async function () {
+      const fromStmt = ethers.encodeBytes32String("statement-A");
+      const toStmt = ethers.encodeBytes32String("statement-B");
+      const explanationCid = ethers.encodeBytes32String("explanation-1");
+      await implications.connect(alice).attestImplication(fromStmt, toStmt, explanationCid);
+      await expect(implications.connect(alice).attestImplication(fromStmt, toStmt, explanationCid))
+        .to.not.emit(implications, "ImplicationAttestation");
+    });
+
     it("Should store and retrieve explanation CID", async function () {
       const fromStmt = ethers.encodeBytes32String("statement-A");
       const toStmt = ethers.encodeBytes32String("statement-B");
@@ -473,6 +482,16 @@ describe("Implications", function () {
       expect(
         await implications.hasAttestation(alice.address, stmt2, target)
       ).to.equal(false);
+    });
+
+    it("rejects a zero id on remove and does not emit a revoke for an absent implication", async function () {
+      const fromStmt = ethers.encodeBytes32String("statement-A");
+      const toStmt = ethers.encodeBytes32String("statement-B");
+      await expect(
+        implications.connect(alice).removeAttestation(ethers.ZeroHash, toStmt)
+      ).to.be.revertedWithCustomError(implications, "InvalidStatementID");
+      await expect(implications.connect(alice).removeAttestation(fromStmt, toStmt))
+        .to.not.emit(implications, "ImplicationRevoked");
     });
   });
 });

@@ -37,9 +37,9 @@ Triage of the first composite run of the `review.security.contract-intent` verif
 
 ## E. Small cleanups and docs
 
-- [ ] **alignment-attestations, statements: events fire without a state change** (attest twice, revoke something absent). Emit only on actual transitions, or document that indexers treat storage as the truth. Also apply the zero-ID checks on remove.
-- [ ] **statements: `revokeMosaicSafety` leaves the prompt hash and model ID set.** Clear them.
-- [ ] **statements: `Beliefs` accepts `bytes32(0)` statement IDs.** Sibling contracts reject it.
-- [ ] **nudger: a `bytes32` field can't hold a full CID.** Document that it stores the raw sha2-256 digest.
+- [x] **alignment-attestations, statements: events fire without a state change** (attest twice, revoke something absent). Emit only on actual transitions, or document that indexers treat storage as the truth. Also apply the zero-ID checks on remove.
+- [x] **statements: `revokeMosaicSafety` leaves the prompt hash and model ID set.** Clear them.
+- [x] **statements: `Beliefs` accepts `bytes32(0)` statement IDs.** Sibling contracts reject it.
+- [x] **nudger: a `bytes32` field can't hold a full CID.** Document that it stores the raw sha2-256 digest.
 
 `subjectiv` passed.

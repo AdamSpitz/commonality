@@ -66,6 +66,10 @@ contract Implications {
     ) external {
         if (fromStatementCid == toStatementCid) revert StatementCannotImplyItself();
         if (fromStatementCid == bytes32(0) || toStatementCid == bytes32(0)) revert InvalidStatementID();
+        if (
+            attestations[msg.sender][fromStatementCid][toStatementCid] &&
+            explanations[msg.sender][fromStatementCid][toStatementCid] == explanationCid
+        ) return;
 
         attestations[msg.sender][fromStatementCid][toStatementCid] = true;
         explanations[msg.sender][fromStatementCid][toStatementCid] = explanationCid;
@@ -99,10 +103,13 @@ contract Implications {
 
             if (from == to) revert StatementCannotImplyItself();
             if (from == bytes32(0) || to == bytes32(0)) revert InvalidStatementID();
+            if (
+                attestations[msg.sender][from][to] &&
+                explanations[msg.sender][from][to] == explanation
+            ) continue;
 
             attestations[msg.sender][from][to] = true;
             explanations[msg.sender][from][to] = explanation;
-
             emit ImplicationAttestation(msg.sender, from, to, explanation);
         }
     }
@@ -131,9 +138,11 @@ contract Implications {
         bytes32 fromStatementCid,
         bytes32 toStatementCid
     ) external {
+        if (fromStatementCid == bytes32(0) || toStatementCid == bytes32(0)) revert InvalidStatementID();
+        if (!attestations[msg.sender][fromStatementCid][toStatementCid]) return;
+
         attestations[msg.sender][fromStatementCid][toStatementCid] = false;
         explanations[msg.sender][fromStatementCid][toStatementCid] = bytes32(0);
-
         emit ImplicationRevoked(msg.sender, fromStatementCid, toStatementCid);
     }
 

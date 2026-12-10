@@ -67,4 +67,18 @@ describe("Beliefs", function () {
     expect(await beliefs.getBelief(alice.address, stmt2)).to.equal(2);
     expect(await beliefs.getBelief(alice.address, stmt3)).to.equal(0);
   });
+
+  it("rejects a zero statement id", async function () {
+    await expect(beliefs.connect(alice).setBelief(ethers.ZeroHash, 1))
+      .to.be.revertedWithCustomError(beliefs, "InvalidStatementId");
+    await expect(beliefs.connect(alice).setBeliefsInBatch([ethers.ZeroHash], [1]))
+      .to.be.revertedWithCustomError(beliefs, "InvalidStatementId");
+  });
+
+  it("does not emit when the belief is already that value", async function () {
+    const statementId = ethers.encodeBytes32String("test-statement");
+    await beliefs.connect(alice).setBelief(statementId, 1);
+    await expect(beliefs.connect(alice).setBelief(statementId, 1))
+      .to.not.emit(beliefs, "DirectSupport");
+  });
 });

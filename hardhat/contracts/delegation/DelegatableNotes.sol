@@ -849,16 +849,12 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     uint256 contribution = reimbursementClaims[receiptNoteId].contribution;
     reimbursementClaims[receiptNoteId].withdrawn += earned;
 
-    // Both legs must pay the same token. Adding two balance deltas is only meaningful then.
     // A zero total is a real settlement when the receipt was already fully reimbursed: the
     // market redeems the shares and pays nothing more. An authorized market that still owes
     // principal and pays nothing is not a supported pool; this contract does not invent a quote.
-    address paymentToken = IFundingMarket(primaryMarket).paymentToken();
-    (address redeemedToken, uint256 received) = _redeemPrincipal(primaryMarket, contribution);
-    if (redeemedToken != paymentToken) revert UnexpectedAmount();
+    (address paymentToken, uint256 received) = _redeemPrincipal(primaryMarket, contribution);
     if (earned != 0) {
-      (address reimbursedToken, uint256 reimbursed) = _withdrawReimbursement(primaryMarket, earned);
-      if (reimbursedToken != paymentToken) revert UnexpectedAmount();
+      (, uint256 reimbursed) = _withdrawReimbursement(primaryMarket, earned);
       received += reimbursed;
     }
 

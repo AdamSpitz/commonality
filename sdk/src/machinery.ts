@@ -37,7 +37,7 @@ export interface ConceptspaceContractAddresses {
   accountAssertions?: `0x${string}`;
   /** SuggestedNames.sol -- display-name suggestions, with no uniqueness check. */
   suggestedNames?: `0x${string}`;
-  /** NudgePublications.sol -- records nudger publication CIDs. */
+  /** NudgePublications.sol -- records the sha2-256 digest of a nudger publication. */
   nudgePublications?: `0x${string}`;
   /** StatementImages.sol -- signer-chosen pictures and mosaic-safety yeses. Not a belief. */
   statementImages?: `0x${string}`;

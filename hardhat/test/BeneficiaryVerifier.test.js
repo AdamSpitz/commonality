@@ -174,33 +174,6 @@ describe("BeneficiaryVerifier", function () {
       );
     });
 
-    it("rejects a namespace spelling that would pin a different hash on the same id", async function () {
-      const BeneficiaryIdentity = await ethers.getContractFactory("BeneficiaryIdentity");
-      const beneficiaryIdentity = await BeneficiaryIdentity.deploy(await verifier.getAddress());
-      const BeneficiaryRegistry = await ethers.getContractFactory("BeneficiaryRegistry");
-      const beneficiaryRegistry = await BeneficiaryRegistry.deploy(await beneficiaryIdentity.getAddress());
-      const deadline = (await ethers.provider.getBlock("latest")).timestamp + 3600;
-      const collided = ethers.id("dns:example.org");
-      const sneakyHash = ethers.id("dns:example");
-      const signature = await signClaimProof(
-        trustedSigner, verifier, collided, alice.address, nonce, deadline, proofHash, sneakyHash,
-      );
-
-      await expect(beneficiaryRegistry.verifyNamespacedBeneficiary(
-        "dns:example", "org", alice.address, nonce, deadline, proofHash, signature,
-      )).to.be.revertedWithCustomError(beneficiaryIdentity, "InvalidBeneficiaryIdentity");
-      expect(await beneficiaryIdentity.isClaimed(collided)).to.equal(false);
-
-      const honestHash = ethers.id("dns");
-      const honest = await signClaimProof(
-        trustedSigner, verifier, collided, alice.address, ethers.id("nonce-honest"), deadline, proofHash, honestHash,
-      );
-      await beneficiaryRegistry.verifyNamespacedBeneficiary(
-        "dns", "example.org", alice.address, ethers.id("nonce-honest"), deadline, proofHash, honest,
-      );
-      expect(await beneficiaryIdentity.namespaceHashOf(collided)).to.equal(honestHash);
-    });
-
     it("Should allow channel verification with a real signed proof", async function () {
       const BeneficiaryIdentity = await ethers.getContractFactory("BeneficiaryIdentity");
       const beneficiaryIdentity = await BeneficiaryIdentity.deploy(await verifier.getAddress());

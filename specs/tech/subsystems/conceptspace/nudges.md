@@ -47,7 +47,7 @@ Design points, several of which are deliberate:
 
 ## Nudger architecture
 
-A nudger is an off-chain service identified by its Ethereum address. It periodically publishes **batches** of nudges: the batch content is a JSON document on IPFS, and the nudger calls `NudgePublications.publishNudgeBatch(batchCid)` on-chain to record it. The onchain event (signed by the nudger's Ethereum address) is what establishes authenticity — no per-nudge signatures are needed.
+A nudger is an off-chain service identified by its Ethereum address. It periodically publishes **batches** of nudges: the batch content is a JSON document on IPFS, and the nudger calls `NudgePublications.publishNudgeBatch(batchDigest)` on-chain to record the raw sha2-256 digest. The onchain event (signed by the nudger's Ethereum address) is what establishes authenticity — no per-nudge signatures are needed.
 
 This mirrors the trust model for implication attesters: users configure which nudger addresses they trust (in the same Settings section), and the SDK only shows nudges from trusted nudgers. A nudger corrects a bad suggestion by publishing a new batch whose `revocations` array names the specific `(targetStatementCid, suggestedStatementCid)` pair to retract — no need to invalidate the rest of the batch's nudges. The SDK treats that revocation as a permanent tombstone for that nudger/key, so a stale later batch cannot silently resurrect the same suggestion; a replacement should point at a different `suggestedStatementCid`.
 
@@ -65,7 +65,7 @@ See the [nudger README](../nudger/README.md) for the full technical spec includi
 1. A nudger service watches for new statements and new beliefs (via the indexer).
 2. It identifies nudge candidates using its strategy (implication graph, bridge-creator synthesis, semantic similarity, etc.).
 3. It assembles a `NudgeBatch` JSON document and uploads it to IPFS.
-4. It calls `NudgePublications.publishNudgeBatch(batchCid)` on-chain.
+4. It calls `NudgePublications.publishNudgeBatch(batchDigest)` on-chain, passing the raw sha2-256 digest rather than a full CID.
 5. The SDK queries the indexer for `NudgesPublished` events from trusted nudgers, fetches the IPFS batches, and merges the results into the UI's suggestion system.
 6. The user sees nudges from their trusted nudgers alongside the existing implication-graph-based suggestions.
 

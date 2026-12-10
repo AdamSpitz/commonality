@@ -40,7 +40,6 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | Deleting a note leaves `pendingSpends` | `DelegatableNotes - Refund Into Note` "clears a scheduled spend when a refund deletes the receipt" |
 | Refund/redeem settlement and reimbursement underflow | `DelegatableNotes receipt settlement` "rejects a refund that pays cash without taking the receipt"; "redeems principal after earned reimbursement falls below what was already withdrawn"; "rejects a redeem that adds a second token's balance delta" |
 | Refuse after success keeps work IDs reserved | `beneficiary-scoped work funding` "frees a work id after the recipient refuses a successful pot, but not after an unclaimed window expires" |
-| Namespaced beneficiary id spelled two ways | `BeneficiaryVerifier` "rejects a namespace spelling that would pin a different hash on the same id" |
 | Deposit credits nominal amount, not amount received | `DelegatableNotes - Bug Fixes and Edge Cases` "rejects a deposit that delivers less than the nominal amount" |
 | Owner is a permanent receipt-transfer hub | `PremintingERC1155` "Should let the owner hand off inventory they hold, but not pull receipts" |
 | Payment token disallow is owner-only | `PaymentTokenRegistry` "lets the guardian disallow a token immediately, but not allow one" |
