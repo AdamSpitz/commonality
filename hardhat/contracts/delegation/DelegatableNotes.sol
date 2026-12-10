@@ -34,6 +34,8 @@ interface IReimbursementMarket {
  * receipt's current donor, delegate, and spending rules.
  *
  * Token assumptions: standard ERC-20 settlement tokens (no fees, callbacks, or rebasing).
+ * Deposits and pledge pulls still revert unless custody increases by the nominal amount, so a
+ * fee-on-transfer or short transfer cannot open a note larger than the tokens received.
  *
  * Conservation, per payment token: donor wallets + note balances + amounts pulled by a market
  * (and unspent allowance, on the pledge walk) account for every unit. A split that does not
@@ -296,13 +298,12 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
     if (amount == 0) revert AmountMustBeGreaterThanZero();
     if (donor == delegateTo) revert CircularDelegationDetected();
 
-    noteId = _mint(donor, delegateTo, amount, token, TokenType.ERC20, 0);
-    _writeDelay(noteId, spendDelay);
-
     // donor is supplied only by the trusted RecurringPledges registry, which stores
     // it as the pledge creator; arbitrary callers cannot pull funds.
     // slither-disable-next-line arbitrary-send-erc20
-    IERC20(token).safeTransferFrom(donor, address(this), amount);
+    _pullExact(donor, token, TokenType.ERC20, 0, amount);
+    noteId = _mint(donor, delegateTo, amount, token, TokenType.ERC20, 0);
+    _writeDelay(noteId, spendDelay);
   }
 
   /**
@@ -331,14 +332,29 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
       if (msg.value != 0) revert NoETHForERC1155();
     }
 
-    noteId = _mint(donor, address(0), amount, token, tokenType, tokenId);
-
     if (token != address(0)) {
-      if (tokenType == TokenType.ERC20) {
-        IERC20(token).safeTransferFrom(donor, address(this), amount);
-      } else {
-        IERC1155(token).safeTransferFrom(donor, address(this), tokenId, amount, "");
-      }
+      _pullExact(donor, token, tokenType, tokenId, amount);
+    }
+
+    noteId = _mint(donor, address(0), amount, token, tokenType, tokenId);
+  }
+
+  /// @dev The note is credited only for tokens that actually arrive. A fee or a short transfer reverts.
+  function _pullExact(
+    address from,
+    address token,
+    TokenType tokenType,
+    uint256 tokenId,
+    uint256 amount
+  ) private {
+    if (tokenType == TokenType.ERC20) {
+      uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+      IERC20(token).safeTransferFrom(from, address(this), amount);
+      if (IERC20(token).balanceOf(address(this)) - beforeBalance != amount) revert UnexpectedAmount();
+    } else {
+      uint256 beforeBalance = IERC1155(token).balanceOf(address(this), tokenId);
+      IERC1155(token).safeTransferFrom(from, address(this), tokenId, amount, "");
+      if (IERC1155(token).balanceOf(address(this), tokenId) - beforeBalance != amount) revert UnexpectedAmount();
     }
   }
 

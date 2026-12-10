@@ -219,6 +219,23 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
   });
 
 
+  describe("Short transfers", function () {
+    it("rejects a deposit that delivers less than the nominal amount", async function () {
+      const ShortTransfer = await ethers.getContractFactory("ShortTransferERC20");
+      const shortToken = await ShortTransfer.deploy();
+      const amount = 100n;
+      await shortToken.mint(alice.address, amount);
+      await shortToken.connect(alice).approve(await notes.getAddress(), amount);
+
+      const nextBefore = await notes.nextNoteId();
+      await expect(
+        notes.connect(alice).deposit(await shortToken.getAddress(), 0, 0, amount)
+      ).to.be.revertedWithCustomError(notes, "UnexpectedAmount");
+      expect(await notes.nextNoteId()).to.equal(nextBefore);
+      expect(await shortToken.balanceOf(await notes.getAddress())).to.equal(0);
+    });
+  });
+
   describe("Bug: Proportional distribution with rounding", function () {
     it("Should handle rounding in proportional splits correctly", async function () {
       await notes.connect(alice).deposit(ethers.ZeroAddress, 0, 0, 0, { value: ethers.parseEther("10") });
