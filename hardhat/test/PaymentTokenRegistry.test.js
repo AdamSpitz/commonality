@@ -16,6 +16,24 @@ describe('PaymentTokenRegistry', function () {
     expect(await registry.tokenAt(1n)).to.equal(otherToken.address);
   });
 
+  it('lets the guardian disallow a token immediately, but not allow one', async function () {
+    const [owner, guardian, stranger, token] = await ethers.getSigners();
+    const registry = await ethers.deployContract('PaymentTokenRegistry', [owner.address]);
+    await registry.allow(token.address);
+    await registry.setGuardian(guardian.address);
+
+    await expect(registry.connect(stranger).disallow(token.address))
+      .to.be.revertedWithCustomError(registry, 'OnlyOwnerOrGuardian');
+    await expect(registry.connect(guardian).allow(token.address)).to.be.revertedWithCustomError(
+      registry,
+      'OwnableUnauthorizedAccount',
+    );
+    await expect(registry.connect(guardian).disallow(token.address))
+      .to.emit(registry, 'TokenDisallowed')
+      .withArgs(token.address);
+    expect(await registry.isAllowed(token.address)).to.equal(false);
+  });
+
   it('rejects a claim-ticket factory without an allowlist', async function () {
     const factory = await ethers.getContractFactory('ClaimTicketFactory');
     await expect(factory.deploy(ethers.ZeroAddress)).to.be.revertedWithCustomError(factory, 'InvalidRegistry');

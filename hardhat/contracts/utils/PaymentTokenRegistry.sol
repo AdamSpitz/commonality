@@ -2,13 +2,15 @@
 pragma solidity 0.8.33;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {Guardable} from "./Guardable.sol";
 
 error TokenNotAllowed(address token);
 error InvalidTokenAddress();
 
 /// @notice Owner-managed allowlist of settlement tokens. One shared source for factories and the UI.
-contract PaymentTokenRegistry is Ownable2Step {
+/// @dev Allowing a token installs trust, so it stays owner-only (timelocked). Disallowing one
+///      only withdraws trust, so the guardian can do it immediately.
+contract PaymentTokenRegistry is Guardable {
     mapping(address token => bool allowed) public isAllowed;
     mapping(address token => bool listed) private _listed;
     address[] private _tokens;
@@ -29,7 +31,7 @@ contract PaymentTokenRegistry is Ownable2Step {
         emit TokenAllowed(token);
     }
 
-    function disallow(address token) external onlyOwner {
+    function disallow(address token) external onlyOwnerOrGuardian {
         if (!isAllowed[token]) return;
         isAllowed[token] = false;
         emit TokenDisallowed(token);

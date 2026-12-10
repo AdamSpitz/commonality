@@ -43,6 +43,7 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | Namespaced beneficiary id spelled two ways | `BeneficiaryVerifier` "rejects a namespace spelling that would pin a different hash on the same id" |
 | Deposit credits nominal amount, not amount received | `DelegatableNotes - Bug Fixes and Edge Cases` "rejects a deposit that delivers less than the nominal amount" |
 | Owner is a permanent receipt-transfer hub | `PremintingERC1155` "Should let the owner hand off inventory they hold, but not pull receipts" |
+| Payment token disallow is owner-only | `PaymentTokenRegistry` "lets the guardian disallow a token immediately, but not allow one" |
 
 ## Accepted risk register
 
