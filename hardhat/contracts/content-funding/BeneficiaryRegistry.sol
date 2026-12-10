@@ -3,6 +3,7 @@ pragma solidity 0.8.33;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {IBeneficiaryIdentity} from "../identity/BeneficiaryIdentity.sol";
+import {BeneficiaryCanonicalId} from "../identity/BeneficiaryCanonicalId.sol";
 
 error BeneficiaryAlreadyVerified(bytes32 beneficiaryId);
 error BeneficiaryNotClaimed(bytes32 beneficiaryId);
@@ -254,7 +255,10 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
     /**
      * @notice Claim a namespaced identity, then copy its owner in as the payout address.
      * @dev The waiting period is the namespace period configured here, read from the
-     *      namespace hash the identity contract stored.
+     *      namespace hash the identity contract stored on the first claim. A raw
+     *      claim stores hash zero and stays on the social (immediate) policy; the
+     *      verifier must not sign that hash for an id that should wait. The namespace
+     *      is a lowercase slug, so two encodings cannot share this id.
      */
     function verifyNamespacedBeneficiary(
         string calldata namespace,
@@ -265,10 +269,7 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
         bytes32 proofHash,
         bytes calldata verifierSignature
     ) external {
-        if (bytes(namespace).length == 0 || bytes(canonicalIdentifier).length == 0) {
-            revert InvalidBeneficiaryIdentity();
-        }
-        bytes32 beneficiaryId = keccak256(bytes(string.concat(namespace, ":", canonicalIdentifier)));
+        (bytes32 beneficiaryId,) = BeneficiaryCanonicalId.derive(namespace, canonicalIdentifier);
         if (!identity.isClaimed(beneficiaryId)) {
             identity.verifyNamespacedBeneficiary(
                 namespace,

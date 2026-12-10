@@ -40,6 +40,7 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | Deleting a note leaves `pendingSpends` | `DelegatableNotes - Refund Into Note` "clears a scheduled spend when a refund deletes the receipt" |
 | Refund/redeem settlement and reimbursement underflow | `DelegatableNotes receipt settlement` "rejects a refund that pays cash without taking the receipt"; "redeems principal after earned reimbursement falls below what was already withdrawn"; "rejects a redeem that adds a second token's balance delta" |
 | Refuse after success keeps work IDs reserved | `beneficiary-scoped work funding` "frees a work id after the recipient refuses a successful pot, but not after an unclaimed window expires" |
+| Namespaced beneficiary id spelled two ways | `BeneficiaryVerifier` "rejects a namespace spelling that would pin a different hash on the same id" |
 
 ## Accepted risk register
 
@@ -55,6 +56,7 @@ An auditor can skip these. Each line is a product choice, not an untested branch
 - `delegateWithDelay` may leave `U > T`. That lengthens the fast path; it must not skip it.
 - A market that underpays principal is not a supported pool. Current pool bytecode pays principal. An arbitrary external market is not in scope unless it is factory-authorized.
 - Ticket work reservations stay under the transit address after redeem. Redeem moves authority, not occupancy. Do not re-register those titles to the destination.
+- A social claim stores namespace hash zero, and that hash is permanent. The signature binds the hash, so a namespaced proof cannot skip a waiting period through `verifyBeneficiary`. The trusted verifier must not sign hash zero for an id that should wait. Do not infer a namespace from the raw id.
 - No ERC-777 / callback token is supported. Payment tokens are the premint token in tests. Fee-on-transfer cannot open a new escrow (`DepositsClosed`).
 - `GasTankSettlementInvariant`, the three seeded gas grammars, and the EIP-170 size check can fail under `hardhat coverage` and pass without instrumentation. The fee failures are EntryPoint `AA33`; the size failure is inflated coverage bytecode. That is not a product regression. Do not weaken the assertions, skip the tests, or mark them expected.
 

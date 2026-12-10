@@ -16,7 +16,7 @@ Content "channels" currently mix:
 (1)–(3) are the claimable-beneficiary primitive. (4) stays in the content-funding factory / `ContentRegistry`. A website beneficiary must not grow unused content fields, and a tweet channel must not keep a *second* escrow once this exists.
 
 ```text
-beneficiaryId = keccak256(namespace, canonicalIdentifier)
+beneficiaryId = keccak256(namespace + ":" + canonicalIdentifier)
 ```
 
 Examples: `("x","uid:44196397")`, `("youtube","channel:UC…")`, `("substack","example")`, `("dns","example.org")`.
@@ -49,7 +49,7 @@ Generalize `ChannelClaimProof`:
 ```text
 namespace
 canonicalIdentifier
-namespaceHash       // signed policy binding; zero only for generic/social claims
+namespaceHash       // signed policy binding; zero only for generic/social claims. The namespace is a lowercase slug (`^[a-z][a-z0-9-]*$`), so two spellings cannot share an id. The first stored hash is permanent; the verifier must not sign hash zero for an id that should wait.
 claimant            // payout address to bind
 nonce
 deadline
