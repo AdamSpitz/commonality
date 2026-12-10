@@ -38,6 +38,7 @@ describe("DelegatableNotes - Bug Fixes and Edge Cases", function () {
       "https://example.com/contract.json"
     );
     await testERC1155.connect(alice).mintBatch(alice.address, [1, 2], [100, 200]);
+    await testERC1155.connect(alice).setReceiptTransferBridge(await notes.getAddress(), true);
   });
 
   describe("Bug: Invalid delegation amounts", function () {

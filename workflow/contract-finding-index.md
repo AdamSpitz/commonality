@@ -42,6 +42,7 @@ Mainnet deposits stay blocked until an external audit exists. This index is the 
 | Refuse after success keeps work IDs reserved | `beneficiary-scoped work funding` "frees a work id after the recipient refuses a successful pot, but not after an unclaimed window expires" |
 | Namespaced beneficiary id spelled two ways | `BeneficiaryVerifier` "rejects a namespace spelling that would pin a different hash on the same id" |
 | Deposit credits nominal amount, not amount received | `DelegatableNotes - Bug Fixes and Edge Cases` "rejects a deposit that delivers less than the nominal amount" |
+| Owner is a permanent receipt-transfer hub | `PremintingERC1155` "Should let the owner hand off inventory they hold, but not pull receipts" |
 
 ## Accepted risk register
 
