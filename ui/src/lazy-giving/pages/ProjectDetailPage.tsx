@@ -24,7 +24,8 @@ import { useCachedProject } from '../../shared/funding'
 import { AlignmentAttestationsSection } from '../../fundingportals'
 import { ContentFundingProjectSection, useContentFundingState } from '../../content-funding'
 import { hashCanonicalId } from '@commonality/sdk/content-funding'
-import { getRuntimeConfigValue, isCidDeniedByDisplayDenylist, loadDisplayDenylist } from '../../shared'
+import { getRuntimeConfigValue, isCidDeniedByDisplayDenylist, isDomainDeniedByDisplayDenylist, isProjectDeniedByDisplayDenylist, loadDisplayDenylist } from '../../shared'
+import { dnsBeneficiaryDomain } from '../components/WebsiteBeneficiaryMark'
 import { tryParseChainAddressRef } from '../../shared'
 import { readLazyGivingProjectMetadata, readLazyGivingTokenMetadata, type ProjectMetadata } from '../metadata'
 import { usePublishedBeneficiaryBinding } from '../components/usePublishedBeneficiaryBinding'
@@ -148,6 +149,10 @@ export function ProjectDetailPage({
   // txHash → sorted delegation chain (root → leaf addresses) for note-based contributions
   const [contributionChains, setContributionChains] = useState<Record<string, string[]>>({})
 
+  const [visibility, setVisibility] = useState<{ key: object; hidden: boolean } | null>(null)
+  const visibilityKey = useMemo(() => ({}), [machinery, projectContractAddress, project?.metadataCid])
+  const operatorHidden = visibility?.key === visibilityKey && visibility.hidden
+
   const loadProjectData = useCallback(async () => {
     if (!projectContractAddress) return
 
@@ -216,7 +221,16 @@ export function ProjectDetailPage({
     if (project.metadataCid) {
       try {
         const displayDenylist = await loadDisplayDenylist()
+        if (isProjectDeniedByDisplayDenylist(projectContractAddress, displayDenylist)) {
+          setVisibility({ key: visibilityKey, hidden: true })
+          return
+        }
         const meta = await readLazyGivingProjectMetadata(machinery, project.metadataCid as IpfsCidV1, displayDenylist)
+        if (isDomainDeniedByDisplayDenylist(dnsBeneficiaryDomain(meta?.beneficiary), displayDenylist)) {
+          setVisibility({ key: visibilityKey, hidden: true })
+          return
+        }
+        setVisibility({ key: visibilityKey, hidden: false })
         if (!meta) {
           setMetadata(null)
           setTokenImages({})
@@ -258,6 +272,7 @@ export function ProjectDetailPage({
           }
         }
       } catch (err) {
+        setVisibility({ key: visibilityKey, hidden: false })
         console.warn('Failed to fetch project metadata:', err)
         setMetadata(null)
         setTokenImages({})
@@ -265,13 +280,15 @@ export function ProjectDetailPage({
         setMetadataWarning('Project metadata could not be loaded from IPFS/PublishedData. Showing on-chain project data instead.')
       }
     } else {
+      const displayDenylist = await loadDisplayDenylist()
+      setVisibility({ key: visibilityKey, hidden: isProjectDeniedByDisplayDenylist(projectContractAddress, displayDenylist) })
       setMetadata(null)
       setTokenImages({})
       setTokenNames({})
     }
 
     return project
-  }, [address, machinery, project, projectContractAddress] )
+  }, [address, machinery, project, projectContractAddress, visibilityKey] )
 
   useEffect(() => {
     if (!projectContractAddress) return
@@ -327,7 +344,7 @@ export function ProjectDetailPage({
     focusable?.focus({ preventScroll: true })
   }, [closeTheLoop, isConnected, reimbursementState, project])
 
-  if (projectLoading || loading) {
+  if (projectLoading || loading || (project && !error && !projectError && visibility?.key !== visibilityKey)) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
         <CircularProgress />
@@ -355,6 +372,21 @@ export function ProjectDetailPage({
           </Box>
           <Typography variant="caption" color="text.secondary" component="div">
             {projectError ?? error}
+          </Typography>
+        </Paper>
+      </Box>
+    )
+  }
+
+  if (operatorHidden) {
+    return (
+      <Box sx={{ maxWidth: 720 }}>
+        <Paper variant="outlined" sx={{ p: 4 }}>
+          <Typography variant="h4" component="h1" gutterBottom>
+            Not shown on this site
+          </Typography>
+          <Typography color="text.secondary">
+            This operator has hidden this project. The chain record is unchanged, and this page does not offer a way to add money.
           </Typography>
         </Paper>
       </Box>

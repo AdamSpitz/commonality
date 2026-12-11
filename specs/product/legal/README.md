@@ -1,6 +1,8 @@
 # Legal risks
 
-This is a risk map, not legal advice. Adam is a Canadian resident and the product may reach US users, so both Canadian and US counsel matter. The rough ToS / acceptable-use clauses live in [terms-outline.md](terms-outline.md) until counsel replaces them.
+This is a risk map, not legal advice. Adam is a Canadian resident and the product may reach US users, so both Canadian and US counsel matter. The rough ToS / acceptable-use clauses live in [terms-outline.md](terms-outline.md) until counsel replaces them. Questions to ask counsel: [lawyer-questions.md](lawyer-questions.md).
+
+**Latest pass: [December 2026 review](2026-12-review/README.md)** — re-ranks the risks after the Aug–Dec changes and keeps running notes. Start there; the assessment below is from July.
 
 ## Current assessment (27 Jul 2026)
 

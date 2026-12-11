@@ -7,6 +7,10 @@ export interface DisplayDenylist {
   deniedCids: readonly string[]
   /** On-chain retractor addresses this UI honors as display policy. */
   honoredRetractors: readonly Address[]
+  /** Project contract addresses this site must not list or offer funding for. */
+  deniedProjects?: readonly string[]
+  /** Beneficiary domains this site must not show projects for. */
+  deniedDomains?: readonly string[]
 }
 
 let cachedDenylist: Promise<DisplayDenylist> | null = null
@@ -29,37 +33,81 @@ function parseDenylistPayload(payload: unknown): DisplayDenylist {
     ? (payload as { honoredRetractors: unknown[] }).honoredRetractors
     : []
 
+  const rawProjects = stringList(payload, 'deniedProjects')
+  const rawDomains = stringList(payload, 'deniedDomains')
+
   return {
     deniedCids: [...new Set(rawCids.filter((cid): cid is string => typeof cid === 'string').map(normalizeCid).filter(Boolean))],
     honoredRetractors: [...new Set(rawHonoredRetractors
       .filter((address): address is string => typeof address === 'string' && isAddress(address))
       .map((address) => getAddress(address)))],
+    deniedProjects: [...new Set(rawProjects.map(normalizeProjectAddress).filter((address): address is string => address !== null))],
+    deniedDomains: [...new Set(rawDomains.map(normalizeDomain).filter(Boolean))],
   }
+}
+
+function stringList(payload: unknown, field: string): string[] {
+  if (!payload || typeof payload !== 'object') return []
+  const value = (payload as Record<string, unknown>)[field]
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
+function normalizeProjectAddress(value: string): string | null {
+  try {
+    return getAddress(value).toLowerCase()
+  } catch {
+    return null
+  }
+}
+
+export function normalizeDomain(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//, '')
+    .replace(/^www\./, '')
+    .split(/[/?#]/)[0]
+    .replace(/\.+$/, '')
 }
 
 export async function loadDisplayDenylist(domain?: string): Promise<DisplayDenylist> {
   // Civility uses the activated policy bundle exclusively. Keeping the legacy
   // denylist active here would create a second, unreported source of decisions.
-  if (isCivilityDomain(domain)) return { deniedCids: [], honoredRetractors: [] }
+  if (isCivilityDomain(domain)) return emptyDisplayDenylist()
   if (!cachedDenylist) {
     cachedDenylist = (async () => {
       const url = getRuntimeConfigValue('VITE_DISPLAY_DENYLIST_URL')
-      if (!url) return { deniedCids: [], honoredRetractors: [] }
+      if (!url) return emptyDisplayDenylist()
 
       const response = await fetch(url, { cache: 'no-store' })
       if (!response.ok) throw new Error(`Failed to load display denylist: HTTP ${response.status}`)
       return parseDenylistPayload(await response.json())
     })().catch((error) => {
       console.warn('Display denylist unavailable; rendering without additional CID suppression:', error)
-      return { deniedCids: [], honoredRetractors: [] }
+      return emptyDisplayDenylist()
     })
   }
   return cachedDenylist
 }
 
+export function emptyDisplayDenylist(): DisplayDenylist {
+  return { deniedCids: [], honoredRetractors: [], deniedProjects: [], deniedDomains: [] }
+}
+
 export function isCidDeniedByDisplayDenylist(cidOrUri: string | null | undefined, denylist: DisplayDenylist): boolean {
   if (!cidOrUri) return false
   return denylist.deniedCids.includes(normalizeCid(cidOrUri))
+}
+
+export function isProjectDeniedByDisplayDenylist(projectAddress: string | null | undefined, denylist: DisplayDenylist): boolean {
+  if (!projectAddress || !isAddress(projectAddress)) return false
+  return (denylist.deniedProjects ?? []).includes(getAddress(projectAddress).toLowerCase())
+}
+
+export function isDomainDeniedByDisplayDenylist(domain: string | null | undefined, denylist: DisplayDenylist): boolean {
+  if (!domain) return false
+  const normalized = normalizeDomain(domain)
+  return normalized.length > 0 && (denylist.deniedDomains ?? []).includes(normalized)
 }
 
 export function displayPolicyFromDenylist(denylist: DisplayDenylist): DisplayPolicy | undefined {

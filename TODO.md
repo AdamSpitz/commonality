@@ -16,6 +16,8 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 ----
 
+- Verify that the operator hide list covers every project discovery and funding screen before mainnet. Exercise a blocklist update against an already-open site and an indexer client with previously synced events. Decide how those clients should refresh their copies and document how the operator verifies a takedown.
+
 - Add payment-token guardian setup to the deployment runbook and admin handoff. Appoint the guardian on `PaymentTokenRegistry` before transferring ownership to the timelock, then verify that the configured guardian can disallow a token immediately. Coordinate this with the [governance deployment checklist](workflow/security-recoverability.md).
 
 - Consider making a plain wallet just another kind of beneficiary, so every project uses the one claim path (`BeneficiaryAssuranceContract`, which reads the registry's current payout address at claim time) and `FixedControllerFactory`/`FixedControllerAssuranceContract` can go. Two paths is how the frozen-payout audit finding happened. The registry would need to treat a wallet id as verified from the start with itself as payout; decide whether a wallet may rotate (that would also give stolen-key recovery to wallet projects). Work-item scoping already does this via `walletWorkBeneficiary`. This changes how money flows, so it needs its own security review.

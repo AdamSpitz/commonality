@@ -36,7 +36,7 @@ export {
 export { sponsoredBeliefOptions } from './config/sponsoredBeliefOptions'
 export type { UiRuntimeConfig } from './config/runtimeConfig'
 export { installStaleBuildRecovery } from './config/staleBuildRecovery'
-export { displayPolicyFromDenylist, isCidDeniedByDisplayDenylist, loadDisplayDenylist } from './config/displayDenylist'
+export { displayPolicyFromDenylist, isCidDeniedByDisplayDenylist, isDomainDeniedByDisplayDenylist, isProjectDeniedByDisplayDenylist, loadDisplayDenylist } from './config/displayDenylist'
 export type { DisplayDenylist } from './config/displayDenylist'
 export { getActivePolicyBundle, loadActivePolicyBundle, refreshActivePolicyBundle } from './config/policyBundle'
 

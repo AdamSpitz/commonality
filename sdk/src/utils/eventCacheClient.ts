@@ -312,7 +312,7 @@ async function readEventArchive(
   let archived: RawEventFromCache[];
   try {
     const pages = await Promise.all(manifest.segments.map(async segment => {
-      const url = `${machinery.eventCacheUrl!.replace(/\/$/, '')}/api/event-segments/${chainId}/${encodeURIComponent(eventName)}/${segment.fromBlock}`;
+      const url = `${machinery.eventCacheUrl!.replace(/\/$/, '')}/api/event-segments/${chainId}/${encodeURIComponent(eventName)}/${segment.fromBlock}?sha256=${segment.sha256}`;
       const response = await fetchEventCacheResponse(url);
       const text = await response.text();
       if (await sha256Hex(text) !== segment.sha256) {

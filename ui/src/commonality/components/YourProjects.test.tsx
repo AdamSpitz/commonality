@@ -49,7 +49,7 @@ describe('YourProjects', () => {
     expect(screen.getByText(/No projects yet/)).toBeInTheDocument()
   })
 
-  it('caps the teaser instead of listing every project', () => {
+  it('caps the teaser instead of listing every project', async () => {
     render(
       <MemoryRouter>
         <YourProjects
@@ -63,13 +63,13 @@ describe('YourProjects', () => {
         />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Project 1')).toBeInTheDocument()
+    expect(await screen.findByText('Project 1')).toBeInTheDocument()
     expect(screen.getByText('Project 3')).toBeInTheDocument()
     expect(screen.queryByText('Project 4')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/work')
   })
 
-  it('lists related projects with funding status and Owner, not Created', () => {
+  it('lists related projects with funding status and Owner, not Created', async () => {
     render(
       <MemoryRouter>
         <YourProjects
@@ -91,7 +91,7 @@ describe('YourProjects', () => {
         />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Garden beds')).toBeInTheDocument()
+    expect(await screen.findByText('Garden beds')).toBeInTheDocument()
     expect(screen.getByTestId('website-beneficiary-domain')).toHaveTextContent('example.org')
     expect(screen.getByText('Unclaimed')).toBeInTheDocument()
     expect(screen.getByText('Succeeded')).toBeInTheDocument()
