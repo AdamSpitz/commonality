@@ -1,7 +1,7 @@
 # 0034. Describe repayment as repayment, not a sale
 
 - **Status:** Accepted
-- **Date:** 2026-12-16
+- **Date:** 2026-12-11
 - **Amends wording of:** [0025](./0025-reimbursement-pool-chain.md). Does not change the mechanism in [0030](./0030-freeze-reimbursement-shares.md) or [0003](./0003-reimbursement-only-retroactive-funding.md).
 - **Related specs:** [`specs/tech/subsystems/lazyGiving/reimbursement-pools.md`](../tech/subsystems/lazyGiving/reimbursement-pools.md), [`specs/product/legal/2026-12-review/README.md`](../product/legal/2026-12-review/README.md)
 
