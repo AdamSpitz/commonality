@@ -316,7 +316,9 @@ test('christianity seed roster includes the example mediator and distinct planks
   assert.match(fields.mediator?.serviceUrl ?? '', /^https?:\/\//);
   assert.deepEqual(doc.extras?.mediator, fields.mediator);
   assert.match(doc.content, /# Christianity/);
-  assert.equal(seedChristianContentAlignmentCanonicalIds().length, 1);
+  assert.deepEqual(seedChristianContentAlignmentCanonicalIds(), [
+    'substack:commontable/warming-centre-dispatch',
+  ]);
 });
 
 test('secular-conservative seed roster is a distinct founder cause', () => {
