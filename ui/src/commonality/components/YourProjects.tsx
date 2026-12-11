@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import { isDomainDeniedByDisplayDenylist, isProjectDeniedByDisplayDenylist, loadDisplayDenylist } from '@ui/shared'
+import { isDomainDeniedByDisplayDenylist, isProjectDeniedByDisplayDenylist, loadDisplayDenylist, type DisplayDenylist } from '@ui/shared'
 import { ConnectWalletHint } from './ConnectWalletHint'
 import { HeaderInfoTip } from '../../shared'
 import { ProjectCard } from './ProjectCard'
@@ -36,26 +36,20 @@ export function YourProjects({
   about?: string
 }) {
   const navigate = useNavigate()
-  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set())
+  const [denylist, setDenylist] = useState<DisplayDenylist | null>(null)
   useEffect(() => {
     let cancelled = false
-    loadDisplayDenylist().then((denylist) => {
-      if (cancelled) return
-      const next = new Set<string>()
-      for (const project of projects) {
-        if (
-          isProjectDeniedByDisplayDenylist(project.project.id, denylist)
-          || isDomainDeniedByDisplayDenylist(project.websiteDomain, denylist)
-        ) next.add(project.project.id.toLowerCase())
-      }
-      setHiddenIds(next)
-    }).catch(() => {
-      if (!cancelled) setHiddenIds(new Set())
+    void loadDisplayDenylist().then((loaded) => {
+      if (!cancelled) setDenylist(loaded)
     })
     return () => { cancelled = true }
-  }, [projects])
-  const visible = projects.filter((project) => !hiddenIds.has(project.project.id.toLowerCase()))
+  }, [])
+  const visible = denylist ? projects.filter((project) =>
+    !isProjectDeniedByDisplayDenylist(project.project.id, denylist)
+    && !isDomainDeniedByDisplayDenylist(project.websiteDomain, denylist),
+  ) : []
   const shown = compact ? visible.slice(0, HOME_PREVIEW_LIMIT) : visible
+  const waitingForProjects = loading || (!denylist && projects.length > 0)
   const claimStates = useBeneficiaryClaimStates()
 
   return (
@@ -102,7 +96,7 @@ export function YourProjects({
         <ConnectWalletHint>{connectHint}</ConnectWalletHint>
       )}
 
-      {loading && projects.length === 0 && connected && (
+      {waitingForProjects && visible.length === 0 && connected && (
         <Stack direction="row" spacing={1} alignItems="center">
           <CircularProgress size={18} />
           <Typography variant="body2" color="text.secondary">
@@ -111,7 +105,7 @@ export function YourProjects({
         </Stack>
       )}
 
-      {connected && !loading && projects.length === 0 && (
+      {connected && !waitingForProjects && visible.length === 0 && (
         <Alert severity="info" sx={{ borderRadius: 2 }}>
           {empty}
         </Alert>
@@ -125,7 +119,7 @@ export function YourProjects({
         </Stack>
       )}
 
-      {compact && projects.length > shown.length && (
+      {compact && visible.length > shown.length && (
         <Button
           component={RouterLink}
           to={mode === 'work' ? '/work' : '/dashboard'}

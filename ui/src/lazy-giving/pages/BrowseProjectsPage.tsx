@@ -75,13 +75,14 @@ export function BrowseProjectsPage() {
   const beneficiaryClaimStates = useBeneficiaryClaimStates()
   const disavowedProjects = useProjectDisavowals()
   const [showDisavowed, setShowDisavowed] = useState(false)
-  const [operatorHiddenProjects, setOperatorHiddenProjects] = useState<Set<string>>(new Set())
+  const [checkedProjects, setCheckedProjects] = useState<{ source: typeof cachedProjects; hidden: Set<string> } | null>(null)
 
   useEffect(() => {
     setProjects(cachedProjects)
   }, [cachedProjects])
 
   useEffect(() => {
+    let cancelled = false
     const loadMetadata = async () => {
       const displayDenylist = await loadDisplayDenylist()
       const metadataEntries = await Promise.all(
@@ -98,6 +99,7 @@ export function BrowseProjectsPage() {
           })
       )
 
+      if (cancelled) return
       const newMetadata: Record<string, ProjectMetadata> = {}
       let missingMetadata = false
       for (const { id, data, unavailable } of metadataEntries) {
@@ -116,12 +118,13 @@ export function BrowseProjectsPage() {
           || isDomainDeniedByDisplayDenylist(domain, displayDenylist)
         ) hidden.add(project.id.toLowerCase())
       }
-      setOperatorHiddenProjects(hidden)
+      setCheckedProjects({ source: cachedProjects, hidden })
     }
 
     loadMetadata().catch((err) => {
       console.error('Error loading project metadata:', err)
     })
+    return () => { cancelled = true }
   }, [cachedProjects, machinery])
 
   const handleSortChange = (_: React.MouseEvent<HTMLElement>, newSort: SortOption | null) => {
@@ -136,7 +139,7 @@ export function BrowseProjectsPage() {
     ? projects
     : projects.filter(p => getProjectStatus(p) === statusFilter)
   ).filter((project) => showDisavowed || !disavowedProjects.has(project.id.toLowerCase()))
-    .filter((project) => !operatorHiddenProjects.has(project.id.toLowerCase()))
+    .filter((project) => checkedProjects?.source === projects && !checkedProjects.hidden.has(project.id.toLowerCase()))
   const hiddenDisavowedCount = projects.filter((project) => disavowedProjects.has(project.id.toLowerCase())).length
 
   return (

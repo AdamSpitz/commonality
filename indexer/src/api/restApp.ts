@@ -124,11 +124,12 @@ export function attachRest(app: Hono, store: EventStore): void {
       const contractAddress = c.req.query("contractAddress")?.toLowerCase();
       const honoredRetractorTopics = parseHonoredRetractorTopics(c.req.query("honoredRetractors"));
       const base = chainFilter(chainId, contractAddress);
-      if (dataIdBlocked(dataId, operatorBlocklistFromEnv())) {
+      const blocklist = operatorBlocklistFromEnv();
+      if (dataIdBlocked(dataId, blocklist)) {
         return c.json({ status: "not-published", dataId, publications: [] });
       }
-      const publications = await store.query({ ...base, eventName: "DataPublished", topic2: dataId, order: "asc", limit: 1000 });
-      const retractions = await store.query({ ...base, eventName: "DataRetracted", topic2: dataId, order: "asc", limit: 1000 });
+      const publications = (await store.query({ ...base, eventName: "DataPublished", topic2: dataId, order: "asc", limit: 1000 })).filter(row => !eventBlocked(row, blocklist));
+      const retractions = (await store.query({ ...base, eventName: "DataRetracted", topic2: dataId, order: "asc", limit: 1000 })).filter(row => !eventBlocked(row, blocklist));
       return c.json(serializeBigInts(publishedDataView(dataId, publications, retractions, honoredRetractorTopics)) as object);
     } catch (error) {
       return c.json({ error: String(error) }, 500);
@@ -143,13 +144,14 @@ export function attachRest(app: Hono, store: EventStore): void {
       if (!dataId) return c.json({ error: "Invalid dataId; expected bytes32 hex" }, 400);
       const chainId = Number(c.req.query("chainId") ?? 0) || undefined;
       const contractAddress = c.req.query("contractAddress")?.toLowerCase();
-      if (dataIdBlocked(dataId, operatorBlocklistFromEnv())) {
+      const blocklist = operatorBlocklistFromEnv();
+      if (dataIdBlocked(dataId, blocklist)) {
         return c.json({ status: "not-published", publisher: getAddress(publisherParam), dataId });
       }
       const publisherTopic = padAddressAsTopic(publisherParam);
       const base = { ...chainFilter(chainId, contractAddress), topic1: publisherTopic, topic2: dataId, order: "asc" as const, limit: 1000 };
-      const publications = await store.query({ ...base, eventName: "DataPublished" });
-      const retractions = await store.query({ ...base, eventName: "DataRetracted" });
+      const publications = (await store.query({ ...base, eventName: "DataPublished" })).filter(row => !eventBlocked(row, blocklist));
+      const retractions = (await store.query({ ...base, eventName: "DataRetracted" })).filter(row => !eventBlocked(row, blocklist));
       const latestPublication = publications.sort(orderRawEvents).at(-1);
       if (!latestPublication) {
         return c.json({ status: "not-published", publisher: getAddress(publisherParam), dataId });
@@ -256,8 +258,8 @@ export function attachRest(app: Hono, store: EventStore): void {
       const head = await store.maxBlock(chainId);
       const finalizedThrough = await durableSegmentThrough(store, chainId);
       const segments = [];
+      const blocklist = operatorBlocklistFromEnv();
       for (const range of immutableSegmentRanges(finalizedThrough, segmentSize)) {
-        const blocklist = operatorBlocklistFromEnv();
         const rows = (await store.query({
           chainId,
           eventName,
@@ -298,17 +300,19 @@ export function attachRest(app: Hono, store: EventStore): void {
       const toBlock = fromBlock + segmentSize - 1n;
       const finalizedThrough = await durableSegmentThrough(store, chainId);
       if (toBlock > finalizedThrough) return c.json({ error: "segment is not finalized" }, 404);
+      const blocklist = operatorBlocklistFromEnv();
       const rows = (await store.query({
         chainId,
         eventName,
         blockNumberGte: fromBlock,
         blockNumberLte: toBlock,
         order: "asc",
-      })).filter(row => !eventBlocked(row, operatorBlocklistFromEnv()));
+      })).filter(row => !eventBlocked(row, blocklist));
       if (rows.length === 0) return c.json({ error: "empty segment" }, 404);
       const body = encodeSegmentTuples(rows);
       const packed = maybeGzip(body, c.req.header("accept-encoding"));
-      const headers = segmentResponseHeaders(segmentSha256(body), true);
+      const headers = segmentResponseHeaders(segmentSha256(body), false);
+      headers["cache-control"] = "no-store";
       if (packed.encoding) headers["content-encoding"] = packed.encoding;
       const bytes = packed.payload.buffer.slice(
         packed.payload.byteOffset,

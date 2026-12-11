@@ -74,7 +74,6 @@ export function ProjectDetailPage({
   const publicClient = usePublicClient()
   const [ticketDestination, setTicketDestination] = useState<`0x${string}` | null | undefined>(undefined)
   const disavowedProjects = useProjectDisavowals()
-  const [operatorHidden, setOperatorHidden] = useState(false)
   const machinery = useMachinery()
   const machineryDefaultChainId = (machinery as { defaultChainId?: number }).defaultChainId
   const parsedProjectRef = useMemo(
@@ -150,6 +149,10 @@ export function ProjectDetailPage({
   // txHash → sorted delegation chain (root → leaf addresses) for note-based contributions
   const [contributionChains, setContributionChains] = useState<Record<string, string[]>>({})
 
+  const [visibility, setVisibility] = useState<{ key: object; hidden: boolean } | null>(null)
+  const visibilityKey = useMemo(() => ({}), [machinery, projectContractAddress, project?.metadataCid])
+  const operatorHidden = visibility?.key === visibilityKey && visibility.hidden
+
   const loadProjectData = useCallback(async () => {
     if (!projectContractAddress) return
 
@@ -219,15 +222,15 @@ export function ProjectDetailPage({
       try {
         const displayDenylist = await loadDisplayDenylist()
         if (isProjectDeniedByDisplayDenylist(projectContractAddress, displayDenylist)) {
-          setOperatorHidden(true)
+          setVisibility({ key: visibilityKey, hidden: true })
           return
         }
         const meta = await readLazyGivingProjectMetadata(machinery, project.metadataCid as IpfsCidV1, displayDenylist)
         if (isDomainDeniedByDisplayDenylist(dnsBeneficiaryDomain(meta?.beneficiary), displayDenylist)) {
-          setOperatorHidden(true)
+          setVisibility({ key: visibilityKey, hidden: true })
           return
         }
-        setOperatorHidden(false)
+        setVisibility({ key: visibilityKey, hidden: false })
         if (!meta) {
           setMetadata(null)
           setTokenImages({})
@@ -269,6 +272,7 @@ export function ProjectDetailPage({
           }
         }
       } catch (err) {
+        setVisibility({ key: visibilityKey, hidden: false })
         console.warn('Failed to fetch project metadata:', err)
         setMetadata(null)
         setTokenImages({})
@@ -277,14 +281,14 @@ export function ProjectDetailPage({
       }
     } else {
       const displayDenylist = await loadDisplayDenylist()
-      setOperatorHidden(isProjectDeniedByDisplayDenylist(projectContractAddress, displayDenylist))
+      setVisibility({ key: visibilityKey, hidden: isProjectDeniedByDisplayDenylist(projectContractAddress, displayDenylist) })
       setMetadata(null)
       setTokenImages({})
       setTokenNames({})
     }
 
     return project
-  }, [address, machinery, project, projectContractAddress] )
+  }, [address, machinery, project, projectContractAddress, visibilityKey] )
 
   useEffect(() => {
     if (!projectContractAddress) return
@@ -340,7 +344,7 @@ export function ProjectDetailPage({
     focusable?.focus({ preventScroll: true })
   }, [closeTheLoop, isConnected, reimbursementState, project])
 
-  if (projectLoading || loading) {
+  if (projectLoading || loading || (project && !error && !projectError && visibility?.key !== visibilityKey)) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
         <CircularProgress />
