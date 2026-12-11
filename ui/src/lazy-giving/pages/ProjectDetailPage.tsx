@@ -24,7 +24,8 @@ import { useCachedProject } from '../../shared/funding'
 import { AlignmentAttestationsSection } from '../../fundingportals'
 import { ContentFundingProjectSection, useContentFundingState } from '../../content-funding'
 import { hashCanonicalId } from '@commonality/sdk/content-funding'
-import { getRuntimeConfigValue, isCidDeniedByDisplayDenylist, loadDisplayDenylist } from '../../shared'
+import { getRuntimeConfigValue, isCidDeniedByDisplayDenylist, isDomainDeniedByDisplayDenylist, isProjectDeniedByDisplayDenylist, loadDisplayDenylist } from '../../shared'
+import { dnsBeneficiaryDomain } from '../components/WebsiteBeneficiaryMark'
 import { tryParseChainAddressRef } from '../../shared'
 import { readLazyGivingProjectMetadata, readLazyGivingTokenMetadata, type ProjectMetadata } from '../metadata'
 import { usePublishedBeneficiaryBinding } from '../components/usePublishedBeneficiaryBinding'
@@ -73,6 +74,7 @@ export function ProjectDetailPage({
   const publicClient = usePublicClient()
   const [ticketDestination, setTicketDestination] = useState<`0x${string}` | null | undefined>(undefined)
   const disavowedProjects = useProjectDisavowals()
+  const [operatorHidden, setOperatorHidden] = useState(false)
   const machinery = useMachinery()
   const machineryDefaultChainId = (machinery as { defaultChainId?: number }).defaultChainId
   const parsedProjectRef = useMemo(
@@ -216,7 +218,16 @@ export function ProjectDetailPage({
     if (project.metadataCid) {
       try {
         const displayDenylist = await loadDisplayDenylist()
+        if (isProjectDeniedByDisplayDenylist(projectContractAddress, displayDenylist)) {
+          setOperatorHidden(true)
+          return
+        }
         const meta = await readLazyGivingProjectMetadata(machinery, project.metadataCid as IpfsCidV1, displayDenylist)
+        if (isDomainDeniedByDisplayDenylist(dnsBeneficiaryDomain(meta?.beneficiary), displayDenylist)) {
+          setOperatorHidden(true)
+          return
+        }
+        setOperatorHidden(false)
         if (!meta) {
           setMetadata(null)
           setTokenImages({})
@@ -265,6 +276,8 @@ export function ProjectDetailPage({
         setMetadataWarning('Project metadata could not be loaded from IPFS/PublishedData. Showing on-chain project data instead.')
       }
     } else {
+      const displayDenylist = await loadDisplayDenylist()
+      setOperatorHidden(isProjectDeniedByDisplayDenylist(projectContractAddress, displayDenylist))
       setMetadata(null)
       setTokenImages({})
       setTokenNames({})
@@ -355,6 +368,21 @@ export function ProjectDetailPage({
           </Box>
           <Typography variant="caption" color="text.secondary" component="div">
             {projectError ?? error}
+          </Typography>
+        </Paper>
+      </Box>
+    )
+  }
+
+  if (operatorHidden) {
+    return (
+      <Box sx={{ maxWidth: 720 }}>
+        <Paper variant="outlined" sx={{ p: 4 }}>
+          <Typography variant="h4" component="h1" gutterBottom>
+            Not shown on this site
+          </Typography>
+          <Typography color="text.secondary">
+            This operator has hidden this project. The chain record is unchanged, and this page does not offer a way to add money.
           </Typography>
         </Paper>
       </Box>

@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { isDomainDeniedByDisplayDenylist, isProjectDeniedByDisplayDenylist, loadDisplayDenylist } from '@ui/shared'
 import { ConnectWalletHint } from './ConnectWalletHint'
 import { HeaderInfoTip } from '../../shared'
 import { ProjectCard } from './ProjectCard'
@@ -34,7 +36,26 @@ export function YourProjects({
   about?: string
 }) {
   const navigate = useNavigate()
-  const shown = compact ? projects.slice(0, HOME_PREVIEW_LIMIT) : projects
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    let cancelled = false
+    loadDisplayDenylist().then((denylist) => {
+      if (cancelled) return
+      const next = new Set<string>()
+      for (const project of projects) {
+        if (
+          isProjectDeniedByDisplayDenylist(project.project.id, denylist)
+          || isDomainDeniedByDisplayDenylist(project.websiteDomain, denylist)
+        ) next.add(project.project.id.toLowerCase())
+      }
+      setHiddenIds(next)
+    }).catch(() => {
+      if (!cancelled) setHiddenIds(new Set())
+    })
+    return () => { cancelled = true }
+  }, [projects])
+  const visible = projects.filter((project) => !hiddenIds.has(project.project.id.toLowerCase()))
+  const shown = compact ? visible.slice(0, HOME_PREVIEW_LIMIT) : visible
   const claimStates = useBeneficiaryClaimStates()
 
   return (

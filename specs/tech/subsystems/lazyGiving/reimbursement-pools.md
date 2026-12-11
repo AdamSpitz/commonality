@@ -8,8 +8,8 @@ There is no pool id, no running product `P`, and no accounting version. Why the 
 ## Vocabulary
 
 - **Pot.** Scout payments and normal donations, held for the recipient until they claim. After release, the same balance pays redemptions.
-- **Scout shares.** Face value a holder paid as a scout and has not forgone or refunded. Frozen once `totalReimbursed > 0`. Not burned on redemption; marked in `redeemedScoutShares` so the denominator stays fixed.
-- **Reimburser balance.** Face value a later donor paid to reimburse scouts. Not part of the pot. Redeemed in full if the pot is released.
+- **Scout shares.** Cost a holder paid as a scout and has not forgone or refunded. Frozen once `totalReimbursed > 0`. Not burned on redemption; marked in `redeemedScoutShares` so the denominator stays fixed. These are outstanding repayment claims, not tokens for sale.
+- **Reimburser balance.** Cost a later donor paid to pay down scout claims. Not part of the pot. Redeemed in full if the pot is released.
 - **Donated balance.** A normal donation, or scout shares forgone before the first reimbursement. Not reimbursable. Still in the pot until claim or release.
 - **Earned reimbursement.** `floor(shares * totalReimbursed / totalScoutShares)`.
 - **Withdrawable.** Earned minus `reimbursementsWithdrawn`.
@@ -26,7 +26,7 @@ User-facing words stay "fund as a scout," "donate normally," "reimburse," and "t
 | After the claim | no | no | yes | no |
 | After release, or failure | no | no | no | no |
 
-Scouting closes at success. A scout purchase reverts if success is recorded or the condition currently reports success. `reimburse` records success first if the condition reports it.
+Scouting closes at success. A scout contribution reverts if success is recorded or the condition currently reports success. `reimburse` records success first if the condition reports it.
 
 The recipient claims once. Claiming pays them `pot` and ends normal donations. After the claim, only reimbursement remains. More funding for the recipient is a new project.
 
@@ -73,7 +73,7 @@ Views: `reimbursementEarnedBy(shares)`, `earnedReimbursement(holder)`, `withdraw
 
 ## Notes
 
-A receipt note's scout shares are its contribution. `DelegatableNotes` reads `reimbursementEarnedBy(contribution) − withdrawn` as `claimableReimbursement`. Per-receipt floors cannot total more than the market credited to the custody address.
+A receipt note's scout shares are its contribution. `DelegatableNotes` reads `reimbursementEarnedBy(contribution) − withdrawn` as `claimableReimbursement`. Per-receipt floors cannot total more than the repayment credited to the custody address.
 
 Cash notes can split. Receipt notes cannot (`ReceiptsStayWhole`). A reimbursement, refund, or redemption pays a new cash note that copies the receipt's donor, delegate, and spending rules. `redeemPoolIntoNote` pays unreimbursed principal plus uncollected reimbursement and closes the receipt. The receipt ERC-1155 stays in DelegatableNotes custody.
 

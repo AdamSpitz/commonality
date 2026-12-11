@@ -23,7 +23,7 @@ import { getEventCacheUrl, useMachinery } from '../../shared'
 import { useCachedProjects } from '../../shared/funding'
 import { formatCurrencyAmountWithLocalEstimate, formatCurrencyProgress } from '../../shared/funding'
 import { getProjectStatus, STATUS_COLORS, STATUS_LABELS, formatRelativeDeadline } from '../utils'
-import { getRuntimeConfigValue, loadDisplayDenylist } from '../../shared'
+import { getRuntimeConfigValue, isDomainDeniedByDisplayDenylist, isProjectDeniedByDisplayDenylist, loadDisplayDenylist } from '../../shared'
 import { projectPathForAddress } from '../../shared'
 import { readLazyGivingProjectMetadata, type ProjectMetadata } from '../metadata'
 import { dnsBeneficiaryDomain, WebsiteBeneficiaryMark } from '../components/WebsiteBeneficiaryMark'
@@ -75,6 +75,7 @@ export function BrowseProjectsPage() {
   const beneficiaryClaimStates = useBeneficiaryClaimStates()
   const disavowedProjects = useProjectDisavowals()
   const [showDisavowed, setShowDisavowed] = useState(false)
+  const [operatorHiddenProjects, setOperatorHiddenProjects] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     setProjects(cachedProjects)
@@ -107,6 +108,15 @@ export function BrowseProjectsPage() {
       setMetadataWarning(missingMetadata
         ? "We couldn't load some project details. Showing the essentials for now."
         : null)
+      const hidden = new Set<string>()
+      for (const project of cachedProjects) {
+        const domain = dnsBeneficiaryDomain(newMetadata[project.id]?.beneficiary)
+        if (
+          isProjectDeniedByDisplayDenylist(project.id, displayDenylist)
+          || isDomainDeniedByDisplayDenylist(domain, displayDenylist)
+        ) hidden.add(project.id.toLowerCase())
+      }
+      setOperatorHiddenProjects(hidden)
     }
 
     loadMetadata().catch((err) => {
@@ -126,6 +136,7 @@ export function BrowseProjectsPage() {
     ? projects
     : projects.filter(p => getProjectStatus(p) === statusFilter)
   ).filter((project) => showDisavowed || !disavowedProjects.has(project.id.toLowerCase()))
+    .filter((project) => !operatorHiddenProjects.has(project.id.toLowerCase()))
   const hiddenDisavowedCount = projects.filter((project) => disavowedProjects.has(project.id.toLowerCase())).length
 
   return (

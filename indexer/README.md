@@ -34,7 +34,9 @@ The shared feed includes funding contracts. `INDEXER_CONTRACTS=conceptspace` omi
 
 The current manifest and environment variables identify contract deployments; they are not yet a
 safe operator-admission boundary. In particular, omitted sources can fall back to legacy variables,
-and this deployment does not enforce an operator block policy across every public read path. Do not
+and this deployment does not enforce an operator block policy across every public read path unless
+`INDEXER_OPERATOR_BLOCK_ADDRESSES` or `INDEXER_OPERATOR_BLOCK_DATA_IDS` is set. Those lists refuse
+to serve the named subjects. They do not delete stored rows. Do not
 advertise a configuration as a narrow production indexer until the proposed
 [operator-scoped deployment design](../specs/tech/indexer/operator-scoped-deployments.md) is
 implemented.
