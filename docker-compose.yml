@@ -14,7 +14,7 @@ services:
     container_name: commonality-hardhat-node
     user: "${UID:-1000}:${GID:-1000}"
     ports:
-      - "8545:8545"
+      - "127.0.0.1:8545:8545"
     volumes:
       # Persist chain data - set COMMONALITY_DATA_DIR to configure location
       - ${COMMONALITY_DATA_DIR:-./data}/hardhat:/data
