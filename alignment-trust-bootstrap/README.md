@@ -38,7 +38,12 @@ Render Environment tab. That block is the private key and RPC URL only.
 `ALIGNMENT_TRUST_DENYLISTED_ADDRESS` is a public canary, set in `render.yaml`.
 On startup, if `/data/denylist.txt` is missing, the worker writes that address
 into it and does not overwrite the file afterward. Never substitute the
-checked-in Hardhat #8 key.
+checked-in Hardhat #8 key. The scan cursor is
+`/data/alignment-trust-bootstrap.base-sepolia.c9c51851.json`. That name includes
+the alignment-contract prefix because the worker refuses a cursor written for a
+different chain or contract. After an alignment-contract redeploy, point
+`STATE_FILE` at a new path (and leave the old file on the disk) instead of
+reusing the previous cursor.
 
 Use the Render Shell only to pause or to edit the denylist after the seed exists:
 
