@@ -362,7 +362,7 @@ COMMONALITY_VERIFIER_ENABLE_TESTNET_SMOKE=1 \
 npm run verifier:stand -- --all
 ```
 
-Supported testnet host slugs: `commonality` (default), `lazygiving`, `alignment`, `tally`, `content-funding`, `civility`, `common-sense-majority`, `conceptspace`. (`deploy-testnet.sh` still maps `lazygiving` to the UI build's legacy `lazyGiving` domain internally.)
+Supported testnet host slugs: `commonality` (default), `lazygiving`, `tally`, `content-funding`. Civility and Common Sense Majority are deployed from the common-sense-politics repo. (`deploy-testnet.sh` still maps `lazygiving` to the UI build's legacy `lazyGiving` domain internally.)
 
 #### Optional eth.limo workaround: one path-hosted uber bundle
 
