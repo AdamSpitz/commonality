@@ -33,6 +33,8 @@ Also, don't let any of the items get too long; usually there's a separate .md fi
 
 - Before adopting CADC: one real Paytrie round trip, and send [loon-email-draft.md](spikes/cad-stablecoins/loon-email-draft.md). [Spike README](spikes/cad-stablecoins/README.md).
 
+- When releasing the Aligning and Conceptspace retirement, redeploy the UI gateway routes and review the old DNS, ENS, and redirect records so retired hostnames stop serving stale bundles. The checked-in uber release manifest records the previous publish and should be regenerated with the next authorized uber release.
+
 ## Before mainnet
 
 The consolidated list lives in [workflow/milestones.md](workflow/milestones.md#4-mainnet-ready).

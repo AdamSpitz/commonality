@@ -255,14 +255,12 @@ function buildRuntimeConfig(env: Record<string, string>) {
     'VITE_CSM_MEDIATOR_NUDGER',
     'VITE_COMMONALITY_URL',
     'VITE_LAZYGIVING_URL',
-    'VITE_ALIGNMENT_URL',
     'VITE_TALLY_URL',
     'VITE_CONTENT_FUNDING_URL',
     'VITE_CIVILITY_URL',
     'VITE_COMMON_SENSE_MAJORITY_URL',
     'VITE_NONINFLAMMATORY_URL',
     'VITE_CSM_URL',
-    'VITE_CONCEPTSPACE_URL',
     'VITE_TEST_DATA_REGISTRY_URL',
   ]
   return Object.fromEntries(keys.flatMap(key => env[key] ? [[key, env[key]]] : []))

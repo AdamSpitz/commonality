@@ -4,7 +4,7 @@
 # assemble them into one path-hosted IPFS directory, and pin that root bundle.
 #
 # The resulting root bundle is intended for names like:
-#   https://commonality.eth.limo/testnet/alignment/#/
+#   https://commonality.eth.limo/testnet/tally/#/
 #
 # It deliberately keeps individual app CIDs in the release metadata so any app
 # can still be pointed at a separate top-level/subdomain name later.

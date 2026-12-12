@@ -346,7 +346,7 @@ To deploy a single UI by hand (for debugging):
 
 ```bash
 ./scripts/deploy-ui.sh base-sepolia alignment    # → prints CID
-./scripts/publish-ipns.sh IPNS_PRIVATE_KEY_TESTNET_ALIGNMENT <cid>
+./scripts/publish-ipns.sh IPNS_PRIVATE_KEY_TESTNET_TALLY <cid>
 ```
 
 Visit `https://alignment.testnet.commonality.works` to verify. Do not use `https://alignment.testnet.commonality.eth.limo` as the testnet browser smoke target unless the known nested-subdomain TLS limitation above has been resolved.
@@ -412,7 +412,7 @@ https://commonality.eth.limo/testnet/alignment/#/
 https://commonality.eth.limo/testnet/tally/#/statements
 ```
 
-This does **not** remove the per-app split-off path: each app CID is pinned and recorded separately, so a future `alignment.commonality.works` or `alignment.commonality.eth.limo` name can point directly at the same standalone alignment CID/IPNS record. `deployments/testnet-ui-uber-release.json` records the uber root CID, root IPNS name (when published), and all standalone app CIDs.
+This does **not** remove the per-app split-off path: each app CID is pinned and recorded separately, so a future `tally.commonality.works` or `tally.commonality.eth.limo` name can point directly at the same standalone Tally CID/IPNS record. `deployments/testnet-ui-uber-release.json` records the uber root CID, root IPNS name (when published), and all standalone app CIDs.
 
 #### Mainnet differences
 

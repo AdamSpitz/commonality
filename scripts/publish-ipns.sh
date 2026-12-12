@@ -7,7 +7,7 @@
 #   ./scripts/publish-ipns.sh <env-var-name> <cid>
 #
 # Example:
-#   ./scripts/publish-ipns.sh IPNS_PRIVATE_KEY_TESTNET_ALIGNMENT bafybeib...
+#   ./scripts/publish-ipns.sh IPNS_PRIVATE_KEY_TESTNET_TALLY bafybeib...
 #
 # Per-deploy operation. Free, no gas, no on-chain transaction.
 
@@ -21,7 +21,7 @@ CID="${2:-}"
 
 if [ -z "$ENV_VAR" ] || [ -z "$CID" ]; then
   echo "Usage: $0 <env-var-name> <cid>"
-  echo "Example: $0 IPNS_PRIVATE_KEY_TESTNET_ALIGNMENT bafybeib..."
+  echo "Example: $0 IPNS_PRIVATE_KEY_TESTNET_TALLY bafybeib..."
   exit 1
 fi
 

@@ -4,7 +4,7 @@
 # subdomain. The printed IPNS name becomes the ENS contenthash target and the
 # DNSLink TXT record value for that subdomain; the printed private key must be
 # stored in .env.secrets under a descriptive name like
-# IPNS_PRIVATE_KEY_TESTNET_ALIGNMENT.
+# IPNS_PRIVATE_KEY_TESTNET_TALLY.
 #
 # Usage:
 #   ./scripts/setup-ipns-key.sh

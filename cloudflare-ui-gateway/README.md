@@ -8,15 +8,15 @@ The IPNS names are w3name keys (Protocol Labs). Public gateways like `ipfs.io` c
 
 ## How it works
 
-1. Browser requests `alignment.testnet.commonality.works/some/path`.
-2. Worker extracts the subdomain (`alignment`), looks up the IPNS key from its env vars.
+1. Browser requests `tally.testnet.commonality.works/some/path`.
+2. Worker extracts the subdomain (`tally`), looks up the IPNS key from its env vars.
 3. Calls `https://name.web3.storage/name/{ipns-key}` → gets `/ipfs/{cid}`.
 4. Caches the IPNS→CID mapping in Cloudflare KV for 5 minutes.
 5. Fetches `/ipfs/{cid}/some/path` from the configured gateways. Pinata is tried first, with public CID gateways (`ipfs.io`, `w3s.link`) as fallbacks.
 6. Paths under `/test-data/` resolve `IPNS_TEST_DATA` instead of the UI bundle, so the encrypted registry is same-origin.
 7. Caches successful immutable CID responses in Cloudflare's Cache API and returns them under the original browser URL.
 
-The browser URL stays `alignment.testnet.commonality.works` throughout.
+The browser URL stays `tally.testnet.commonality.works` throughout.
 
 ## Subdomain → IPNS mapping
 
