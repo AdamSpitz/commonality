@@ -61,14 +61,6 @@ Standing index: [`workflow/testnet-working-plan.md`](workflow/testnet-working-pl
 
 - In the fake-data-generation stuff we've got a bunch of code for generating mass amounts of data - e.g. we'll want to stress-test the system's scalability and UI and so on. And soon we're going to want to generate lots of (real) statements for fleshing out the space of "here's what you might want to do in this system". Do we at least have clear APIs for doing bulk-ingest?
 
-### Role-centric UI
-
-- Direction and slices: [role-centric-ui.md](specs/product/role-centric-ui.md). Sign/Fund lenses, occupied-home inbox, and workspace chrome (Sign/Fund/Organize labels; project detail returns to Fund; landing jobs open those workspaces) are in. Remaining: whether workspace choice persists; Fund submodes vs filters; attention badges; whether Direct funds / Evaluate earn top-level nav; light gamification (stats/badges) without turning roles into brands.
-
-
-### The founder-first pivot ("causelets")
-
-- Improve the [pitch for Christians](docs/founder/christian-pitch.md). Come up with other ones along those lines.
 
 ### Stuff I want to think through
 
