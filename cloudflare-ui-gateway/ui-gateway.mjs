@@ -231,7 +231,7 @@ async function fetchFromGateways({ request, requestUrl, upstreamUrls, env, force
 async function fetchFromGateway({ request, requestUrl, upstreamUrl, env, forceGet = false }) {
   // Forward only the headers that matter for static content. In particular, do
   // not forward the browser Host/X-Forwarded-Host headers to public IPFS gateways:
-  // if they receive alignment.testnet.commonality.works as the forwarded host,
+  // if they receive tally.testnet.commonality.works as the forwarded host,
   // they try DNSLink/IPNS for that host instead of serving the /ipfs/{cid} path
   // we constructed.
   const fetchUrl = new URL(upstreamUrl)

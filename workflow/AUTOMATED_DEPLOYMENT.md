@@ -132,15 +132,13 @@ Then watch:
 - Opens a PR into `dev` for updated addresses and `render.yaml`
 
 ### UI (if changed)
-All 8 domains to IPFS/IPNS:
+Configured testnet domains published to IPFS/IPNS:
 - testnet.commonality.works
-- aligning.works (alignment)
 - lazygiving.testnet.commonality.works
 - tally.testnet.commonality.works
 - content-funding.testnet.commonality.works
 - civility.testnet.commonality.works
 - common-sense-majority.testnet.commonality.works
-- conceptspace.testnet.commonality.works
 
 ### Render Services
 Auto-deploys from master:

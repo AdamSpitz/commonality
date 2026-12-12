@@ -317,9 +317,9 @@ Do this once for testnet, again for mainnet. It costs a few mainnet-ENS transact
    The Worker resolves each configured w3name IPNS value to a CID, caches IPNS→CID in KV, fetches immutable CID paths through IPFS gateways, and caches successful CID responses at Cloudflare.
 5. **DNS records:** each UI hostname needs a proxied Cloudflare DNS record so the Worker route can receive traffic. The current records are proxied CNAMEs; their target is not semantically important because the Worker intercepts before origin. The old DNSLink TXT records are harmless but no longer the browser-serving mechanism.
 
-After this, `alignment.testnet.commonality.works` serves whatever the IPNS record currently points at, subject to the Worker's short CID cache TTL.
+After this, `tally.testnet.commonality.works` serves whatever the IPNS record currently points at, subject to the Worker's short CID cache TTL.
 
-**Known eth.limo limitation for nested testnet subdomains:** despite eth.limo's documentation saying nested ENS gateway names should work when the exact subdomain has a resolver and contenthash, `https://alignment.testnet.commonality.eth.limo/` currently fails during the TLS handshake with `SSL_ERROR_INTERNAL_ERROR_ALERT`. We verified on 2026-06-01 that:
+**Known eth.limo limitation for nested testnet subdomains:** despite eth.limo's documentation saying nested ENS gateway names should work when the exact subdomain has a resolver and contenthash, `https://alignment.testnet.commonality.eth.limo/` failed during the TLS handshake with `SSL_ERROR_INTERNAL_ERROR_ALERT`. We verified on 2026-06-01 that:
 
 - `alignment.testnet.commonality.eth` exists, has a resolver, and has a valid contenthash.
 - Its IPNS name resolves to a pinned IPFS CID.
@@ -334,22 +334,22 @@ Do **not** repeat that mainnet ENS transaction experiment unless there is new ev
 ./scripts/deploy-testnet.sh
 ```
 
-This builds each UI for `base-sepolia`, pins it to Pinata, and publishes a new IPNS revision under the matching key. No on-chain transaction, no DNS change. Total wall time: a couple of minutes for all eight UIs.
+This builds each UI for `base-sepolia`, pins it to Pinata, and publishes a new IPNS revision under the matching key. No on-chain transaction, no DNS change. Total wall time: a couple of minutes for all configured UIs.
 
 To deploy a subset:
 
 ```bash
-DOMAINS="alignment lazygiving" ./scripts/deploy-testnet.sh
+DOMAINS="tally lazygiving" ./scripts/deploy-testnet.sh
 ```
 
 To deploy a single UI by hand (for debugging):
 
 ```bash
-./scripts/deploy-ui.sh base-sepolia alignment    # → prints CID
+./scripts/deploy-ui.sh base-sepolia tally    # → prints CID
 ./scripts/publish-ipns.sh IPNS_PRIVATE_KEY_TESTNET_TALLY <cid>
 ```
 
-Visit `https://alignment.testnet.commonality.works` to verify. Do not use `https://alignment.testnet.commonality.eth.limo` as the testnet browser smoke target unless the known nested-subdomain TLS limitation above has been resolved.
+Visit `https://tally.testnet.commonality.works` to verify. Use the `.works` hostname for the browser smoke check.
 
 After the deployed services/UI are reachable, run the configured testnet verifier smoke and refresh the dashboard:
 
@@ -357,7 +357,7 @@ After the deployed services/UI are reachable, run the configured testnet verifie
 COMMONALITY_VERIFIER_ENABLE_TESTNET_SMOKE=1 \
   COMMONALITY_TESTNET_RPC_URL=https://... \
   COMMONALITY_TESTNET_GRAPHQL_URL=https://... \
-  COMMONALITY_TESTNET_APP_URL=https://alignment.testnet.commonality.works \
+  COMMONALITY_TESTNET_APP_URL=https://tally.testnet.commonality.works \
   verifier-run env.testnet-smoke
 npm run verifier:stand -- --all
 ```
