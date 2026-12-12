@@ -36,5 +36,5 @@ You can later [claim the website](../commonality/vision-and-strategy/ease-of-ado
 ## On other sites
 
 - **[Get your own project funded](get-your-project-funded.md)** when you are the one who will receive the money.
-- **[Help connect things](../alignment/help-connect-things.md)** if you only want to vouch that an existing project fits a cause.
+- **[Help connect things](../commonality/roles/connect.md)** if you only want to vouch that an existing project fits a cause.
 - Cause boards use **Propose a project for this cause**; LazyGiving browse still has a create link that opens the same form.

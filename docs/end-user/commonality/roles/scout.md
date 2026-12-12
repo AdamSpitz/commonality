@@ -32,6 +32,6 @@ both future capital and retrospective evaluation easier to attract.
 
 Sign the statements you mean so your Commonality home shows relevant projects, or
 open a circulated cause board’s **Not yet funded** list. Direct your own pledge or
-[become a delegate](../../alignment/become-a-delegate.md).
+[become a delegate](./fund.md).
 
 See all the **[separable roles](./index.md)**.

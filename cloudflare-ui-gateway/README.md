@@ -24,12 +24,10 @@ The browser URL stays `alignment.testnet.commonality.works` throughout.
 | --- | --- |
 | `testnet.commonality.works` | `IPNS_COMMONALITY` |
 | `lazygiving.testnet.commonality.works` | `IPNS_LAZYGIVING` |
-| `alignment.testnet.commonality.works` | `IPNS_ALIGNMENT` |
 | `tally.testnet.commonality.works` | `IPNS_TALLY` |
 | `content-funding.testnet.commonality.works` | `IPNS_CONTENT_FUNDING` |
 | `civility.testnet.commonality.works` | `IPNS_CIVILITY` |
 | `common-sense-majority.testnet.commonality.works` | `IPNS_COMMON_SENSE_MAJORITY` |
-| `conceptspace.testnet.commonality.works` | `IPNS_CONCEPTSPACE` |
 | `*.testnet.commonality.works/test-data/*` | `IPNS_TEST_DATA` |
 
 IPNS key values are in `wrangler.testnet.toml` (sourced from `deployments/testnet-ipns.env`).
@@ -52,7 +50,7 @@ echo "$PINATA_GATEWAY_KEY" | npx wrangler secret put PINATA_GATEWAY_KEY \
 npx wrangler deploy -c cloudflare-ui-gateway/wrangler.testnet.toml
 ```
 
-Deploy mainnet (fill in IPNS names in `wrangler.mainnet.toml` first):
+Deploy the mainnet worker only while those hostnames are unpublished. Empty `IPNS_*` values are required: the worker then serves a holding page that points at `https://testnet.commonality.works`. Do not fill them in. A published mainnet hostname is DNSLink plus ENS, not this worker; remove that hostname from `routes` in the same change. See [deployment](../workflow/deployment.md#where-a-site-goes).
 ```bash
 source .env.secrets
 echo "$PINATA_GATEWAY_KEY" | npx wrangler secret put PINATA_GATEWAY_KEY \

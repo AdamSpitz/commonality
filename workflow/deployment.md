@@ -16,6 +16,26 @@ Commonality deploys to three independent targets:
 
 Each target has its own cadence and its own blast radius. Don't try to unify them behind one megascript — the separation is the feature.
 
+## Where a site goes
+
+Read this before publishing or repointing any public URL. Testnet and mainnet are the same repo and the same UI code. They are not the same hostname, chain, or pointer. Never point a mainnet hostname at testnet contracts, testnet IPNS, or the testnet site.
+
+| | Testnet | Mainnet, not published yet | Mainnet, published |
+| --- | --- | --- | --- |
+| Browser URL | `https://testnet.commonality.works` and `https://<slug>.testnet.commonality.works` | `https://commonality.works` and `https://<slug>.commonality.works` | same production hostnames |
+| What a browser should see | the app, on Base Sepolia | a holding page that links to the testnet site. Not the app. | the app, on mainnet, for that hostname only |
+| Chain file | `deployments/base-sepolia.env` | none | `deployments/mainnet.env` |
+| How the hostname is served | Cloudflare UI worker, `cloudflare-ui-gateway/wrangler.testnet.toml`, resolving that UI's IPNS name | same worker code, `wrangler.mainnet.toml`, with empty `IPNS_*`. Empty is the holding page. | DNSLink TXT to the release `ipfs://<cid>`, same CID as the ENS contenthash ([ADR 0029](../specs/decisions/0029-mainnet-works-dnslink.md)). Not this worker, and not IPNS. |
+| Command | `./scripts/deploy-testnet.sh` | `npx wrangler deploy -c cloudflare-ui-gateway/wrangler.mainnet.toml` | `./scripts/deploy-ui.sh mainnet <domain>`, then `./scripts/update-ens.sh`, then the DNSLink TXT update. `scripts/deploy-mainnet.sh` does not exist yet. |
+
+`<slug>` is `lazygiving`, `tally`, `content-funding`, `civility`, or `common-sense-majority`. The apex name is the Commonality UI, not a slug. Aligning and Conceptspace are not sites anymore.
+
+Services follow the same split: `https://services.testnet.commonality.works` and `https://services.commonality.works`. See [`cloudflare-service-gateway/`](../cloudflare-service-gateway/).
+
+Partial mainnet is per hostname. Publish one slug when that piece is ready; leave the others on the holding page. Publishing means taking that hostname out of `wrangler.mainnet.toml` `routes` in the same change. A worker route intercepts the hostname, so DNSLink does nothing while the route remains. Do not put an IPNS name in the mainnet worker. It will refuse to serve it.
+
+Operator notes for the zone itself are in [commonality-works-setup.md](./commonality-works-setup.md).
+
 ## Infrastructure-as-code
 
 - [`render.yaml`](../render.yaml) is the Render blueprint — but it is **generated**. The source of truth is [`render.yaml.template`](../render.yaml.template) (service structure) plus [`deployments/<network>.env`](../deployments/) (non-secret values). A gitignored `.env.render` file may contain the Render API key for script/API operations; treat it as a secret. After editing either file, regenerate and commit:
@@ -407,7 +427,7 @@ So a full mainnet release is eight on-chain transactions. At typical gas this is
 - A contenthash is immutable; no concept of "the IPNS service returned stale data."
 - The transaction record is an auditable deploy log.
 
-The `*.commonality.works` mainnet subdomains use DNSLink TXT records updated per release to the same `ipfs://<cid>` as the ENS contenthash ([ADR 0029](../specs/decisions/0029-mainnet-works-dnslink.md)). They are not Cloudflare-proxied CNAMEs to `*.commonality.eth.limo`, and they do not use the testnet IPNS Worker. A zone edit can change the live `.works` site without an L1 transaction; that weaker gate is accepted for the normal hostname. ENS remains the auditable pointer.
+Once a hostname is published, the `*.commonality.works` mainnet subdomains use DNSLink TXT records updated per release to the same `ipfs://<cid>` as the ENS contenthash ([ADR 0029](../specs/decisions/0029-mainnet-works-dnslink.md)). They are not Cloudflare-proxied CNAMEs to `*.commonality.eth.limo`, and they do not use the IPNS worker. Until that publish, the hostname stays on the holding page in [Where a site goes](#where-a-site-goes). A zone edit can change the live `.works` site without an L1 transaction; that weaker gate is accepted for the normal hostname. ENS remains the auditable pointer.
 
 A dedicated `scripts/deploy-mainnet.sh` wrapper doesn't exist yet — write it as part of pre-mainnet prep, modeled on `deploy-testnet.sh` but calling `update-ens.sh` and updating those DNSLink TXT records instead of `publish-ipns.sh`.
 

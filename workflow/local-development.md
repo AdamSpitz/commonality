@@ -34,7 +34,7 @@ Restart `npm run commonality:dev` after that switch: Vite bakes `VITE_*` at
 process start, so a leftover server will keep calling the previous network
 (for example Base Sepolia indexer from a localhost profile).
 
-**Which UI bundles get built:** local start currently publishes **Commonality only**. The eight legacy `ui` domains (commonality, lazyGiving, alignment, tally, content-funding, civility, common-sense-majority, conceptspace) each run a full Docker Vite build sequentially and were a major part of `--start` time. This is a temporary, reversible default — the compose services and source trees are still there.
+**Which UI bundles get built:** local start currently publishes **Commonality only**. `LOCAL_UI_DOMAINS=all` also builds LazyGiving, Tally, and Content Funding. Aligning and Conceptspace are no longer sites.
 
 - Default: `LOCAL_UI_DOMAINS=commonality` (implicit)
 - Restore every local IPFS SPA: `LOCAL_UI_DOMAINS=all ./scripts/services.sh --start`

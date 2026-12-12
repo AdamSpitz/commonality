@@ -22,12 +22,10 @@ const docModules: Record<string, string> = docModulesByRelativePath
 const DOMAIN_FOLDERS: ReadonlySet<string> = new Set([
   'commonality',
   'lazyGiving',
-  'alignment',
   'tally',
   'content-funding',
   'civility',
   'common-sense-majority',
-  'conceptspace',
 ])
 
 function currentDomain(): string {
@@ -52,9 +50,7 @@ function getDefaultDocPath(): string {
   const domain = import.meta.env.VITE_DOMAIN
   if (domain === 'civility') return 'civility'
   if (
-    domain === 'alignment' ||
     domain === 'commonality' ||
-    domain === 'conceptspace' ||
     domain === 'content-funding' ||
     domain === 'common-sense-majority' ||
     domain === 'lazyGiving' ||
@@ -80,9 +76,9 @@ const ROLE_HOMES: Record<string, string> = {
   'express-what-you-care-about': 'tally',
   'fund-something': 'lazyGiving',
   'get-your-project-funded': 'lazyGiving',
-  'pledge-to-a-cause': 'alignment',
-  'become-a-delegate': 'alignment',
-  'help-connect-things': 'alignment',
+  'pledge-to-a-cause': 'commonality',
+  'become-a-delegate': 'commonality',
+  'help-connect-things': 'commonality',
   'get-your-content-funded': 'content-funding',
 }
 

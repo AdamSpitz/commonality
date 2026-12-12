@@ -21,7 +21,7 @@ source "$ROOT/scripts/lib/secrets.sh"
 if [ -z "$NETWORK" ]; then
   echo "Usage: $0 <network> [domain]"
   echo "  network: base-sepolia, mainnet"
-  echo "  domain: commonality, lazyGiving, alignment, tally, content-funding, conceptspace, commonality-ui"
+  echo "  domain: commonality, lazyGiving, tally, content-funding, commonality-ui"
   exit 1
 fi
 
@@ -39,11 +39,11 @@ case "$DOMAIN" in
     echo "Error: $DOMAIN is no longer built from this repo. Deploy it from the common-sense-politics repo."
     exit 1
     ;;
-  commonality|lazyGiving|alignment|tally|content-funding|conceptspace|commonality-ui)
+  commonality|lazyGiving|tally|content-funding|commonality-ui)
     ;;
   *)
     echo "Error: unknown UI domain '$DOMAIN'."
-    echo "Expected one of: commonality, lazyGiving, alignment, tally, content-funding, conceptspace, commonality-ui."
+    echo "Expected one of: commonality, lazyGiving, tally, content-funding, commonality-ui."
     exit 1
     ;;
 esac

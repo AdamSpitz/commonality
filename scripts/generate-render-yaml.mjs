@@ -35,21 +35,17 @@ function yamlDoubleQuoteEscape(value) {
 const domainSlugs = [
   'commonality',
   'lazygiving',
-  'alignment',
   'tally',
   'content-funding',
-  'conceptspace',
 ]
 
 const domainUrlVars = [
   'VITE_COMMONALITY_URL',
   'VITE_LAZYGIVING_URL',
-  'VITE_ALIGNMENT_URL',
   'VITE_TALLY_URL',
   'VITE_CONTENT_FUNDING_URL',
   'VITE_CIVILITY_URL',
   'VITE_COMMON_SENSE_MAJORITY_URL',
-  'VITE_CONCEPTSPACE_URL',
 ]
 
 function uiDomainOrigin(slug, rootDomain, environmentLabel, scheme = 'https') {

@@ -108,12 +108,10 @@ function sdkSourceAliases(): Record<string, string> {
 const DOMAIN_TITLES: Record<string, string> = {
   commonality: 'Commonality',
   lazyGiving: 'LazyGiving',
-  alignment: 'Aligning',
   tally: 'Tally',
   'content-funding': 'Content Funding',
   civility: 'Civility',
   'common-sense-majority': 'Common Sense Majority',
-  conceptspace: 'Conceptspace',
 }
 
 function sendStaticFile(root: string, urlPath: string, res: ServerResponse, next: () => void) {
@@ -279,10 +277,8 @@ function resolveDomain(value: string | undefined) {
       throw new Error(`${value} is owned by common-sense-politics; build it from that repository.`)
     case 'commonality':
     case 'lazyGiving':
-    case 'alignment':
     case 'tally':
     case 'content-funding':
-    case 'conceptspace':
       return value
     default:
       return 'commonality'

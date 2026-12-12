@@ -249,16 +249,6 @@ describe('DocsPage', () => {
     }
   })
 
-  it('renders Conceptspace developer docs', () => {
-    mockUseParams.mockReturnValue({ '*': 'conceptspace' })
-
-    renderDocsPage()
-
-    expect(screen.queryByRole('heading', { name: 'We could not find that guide.' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /conceptspace developer docs/i })).toBeInTheDocument()
-    expect(screen.getByText(/generated TypeScript SDK reference/i)).toBeInTheDocument()
-  })
-
   it('renders every bundled public doc route', () => {
     for (const modulePath of Object.keys(bundledDocModules)) {
       expectDocRouteToRender(bundledDocRoute(modulePath))

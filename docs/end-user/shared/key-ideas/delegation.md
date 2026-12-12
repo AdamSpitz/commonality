@@ -24,7 +24,7 @@ This is the same trade the whole system makes: encourage the crowd to centralize
 
 ## Earmarking funds for a purpose
 
-The base idea is the same everywhere, but on Aligning you can go a step further and mark a note as explicitly meant for a particular cause — so a delegate knows not just that you trusted them, but what you wanted the money to advance. See [earmarking a note for a purpose](../../alignment/note-purposes.md).
+The base idea is the same everywhere, but on Aligning you can go a step further and mark a note as explicitly meant for a particular cause — so a delegate knows not just that you trusted them, but what you wanted the money to advance. See [earmarking a note for a purpose](./delegation.md).
 
 ## How this shows up in practice
 

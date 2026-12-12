@@ -2,7 +2,6 @@ import type { ReactElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import { AlignmentLandingPage } from './alignment/LandingPage'
 import { TallyLandingPage } from './tally/LandingPage'
 
 function renderDomainLanding(page: ReactElement) {
@@ -31,24 +30,4 @@ describe('domain landing explanatory affordances', () => {
     })
   })
 
-  describe('Aligning', () => {
-    it('distinguishes delegated giving from direct project picking', () => {
-      renderDomainLanding(<AlignmentLandingPage />)
-
-      expect(screen.getByRole('heading', { name: /hand your giving to a friend/i })).toBeInTheDocument()
-      expect(screen.getByText(/delegate to a friend instead/i)).toBeInTheDocument()
-      expect(screen.getByText(/prefer the hands-on path/i)).toBeInTheDocument()
-      expect(screen.getByText(/aligning does not keep a directory of causes/i)).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: /explore causes/i })).not.toBeInTheDocument()
-    })
-
-    it('explains why cause boards include differently worded but related causes', () => {
-      renderDomainLanding(<AlignmentLandingPage />)
-
-      expect(screen.getByRole('heading', { name: /causes don't need exact wording/i })).toBeInTheDocument()
-      expect(screen.getByText(/a cause is just a Conceptspace statement/i)).toBeInTheDocument()
-      expect(screen.getByText(/implication graph connects statements that mean similar things/i)).toBeInTheDocument()
-      expect(screen.getByText(/curated by your trust network, not a gatekeeper/i)).toBeInTheDocument()
-    })
-  })
 })

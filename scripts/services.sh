@@ -64,7 +64,7 @@ show_usage() {
 }
 
 # Which UI IPFS publishers to run on --start. Default: Commonality only.
-# LOCAL_UI_DOMAINS=all restores the eight legacy domains + Commonality.
+# LOCAL_UI_DOMAINS=all also publishes LazyGiving, Tally, and Content Funding.
 # Comma/space list also works, e.g. LOCAL_UI_DOMAINS=commonality,tally
 load_local_ui_domains_from_env_file() {
     if [ -n "${LOCAL_UI_DOMAINS:-}" ] || [ ! -f .env ]; then

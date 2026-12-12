@@ -12,9 +12,11 @@ It is **not** the source of truth for landing-page copy, CTA wording, spotlight 
 
 ## Current shape
 
-Civility and Common Sense Majority are no longer Commonality builds. They live in the sibling repo `common-sense-politics` (separate DNS names, same political-operator repo) and consume `@commonality/ui`. The other six branded builds remain in this repo.
+Civility and Common Sense Majority are no longer Commonality builds. They live in the sibling repo `common-sense-politics` (separate DNS names, same political-operator repo) and consume `@commonality/ui`. Aligning and Conceptspace are retired as sites: cause boards live on Commonality, and statement signing lives on Tally. The branded builds that remain in this repo are Commonality, LazyGiving, Tally, and Content Funding.
 
 ## Previous shape: eight sites
+
+Historical. Do not recreate Aligning or Conceptspace as sites. Cause boards are Commonality. Signing is Tally. The workflow notes below describe the old split.
 
 Four product sites for funding (LazyGiving, Aligning, Content Funding, Civility), one product site for signing (Tally), two movement sites (Commonality, CSM), and one mostly developer-facing infrastructure site (Conceptspace).
 

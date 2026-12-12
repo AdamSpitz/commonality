@@ -14,6 +14,7 @@ Operator notes for the `commonality.works` zone. The from-scratch move is done. 
   - `https://services.testnet.commonality.works/platform-api/health`
 - `/cause-assist` is not in the live Worker route table (404). `VITE_CAUSE_ASSIST_URL` still points at the Render host until that route is deployed.
 - DNSLink is partial. `./scripts/setup-testnet-naming.sh --dns` is the way to finish it. Do not create those records by hand.
+- Unpublished production hostnames (`commonality.works`, `*.commonality.works`) are a holding page, not the app. The page is `cloudflare-ui-gateway` deployed from `wrangler.mainnet.toml`. Do not point those names at testnet. Which hostname uses which pointer is in [deployment.md](./deployment.md#where-a-site-goes).
 
 [hostinger-dns-setup.md](hostinger-dns-setup.md) is historical. The zone is not on Hostinger.
 

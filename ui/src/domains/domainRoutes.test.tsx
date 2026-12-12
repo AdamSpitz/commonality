@@ -80,13 +80,6 @@ describe('domain manifest home routes', () => {
     expectLinkToHref('/projects')
   })
 
-  it('renders the Aligning landing page at the root route', () => {
-    renderDomainRoute('alignment')
-
-    expectRoutePageRendered()
-    expectLinkToHref('/docs/alignment/how-alignment-works')
-  })
-
   it('lazyGiving redirects /delegation to /delegation/notes', () => {
     const lazyGivingRoutes = extractRoutePaths(domainManifests.lazyGiving.routes)
     expect(lazyGivingRoutes).toContain('/delegation')
@@ -104,19 +97,6 @@ describe('domain manifest home routes', () => {
 
     expectRoutePageRendered()
     expectLinkToHref('/content')
-  })
-
-  it('renders the Conceptspace landing page at the root route', () => {
-    renderDomainRoute('conceptspace')
-
-    expectRoutePageRendered()
-    expectLinkToHref('/docs/conceptspace')
-  })
-
-  it('renders Conceptspace developer docs at /docs/conceptspace', async () => {
-    renderDomainRoute('conceptspace', '/docs/conceptspace')
-
-    await expectLazyRoutePageRendered()
   })
 
   it('renders the Content Funding about page at /about', async () => {

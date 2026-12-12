@@ -337,12 +337,10 @@ ensure_local_tool_stack() {
   # Stable defaults used by Commonality runtime config.json tool cards.
   export VITE_COMMONALITY_URL="${VITE_COMMONALITY_URL:-http://commonality.localhost:8088/#/}"
   export VITE_LAZYGIVING_URL="${VITE_LAZYGIVING_URL:-http://lazygiving.localhost:8088/#/}"
-  export VITE_ALIGNMENT_URL="${VITE_ALIGNMENT_URL:-http://alignment.localhost:8088/#/}"
   export VITE_TALLY_URL="${VITE_TALLY_URL:-http://tally.localhost:8088/#/}"
   export VITE_CONTENT_FUNDING_URL="${VITE_CONTENT_FUNDING_URL:-http://content-funding.localhost:8088/#/}"
   export VITE_CIVILITY_URL="${VITE_CIVILITY_URL:-http://civility.localhost:8088/#/}"
   export VITE_COMMON_SENSE_MAJORITY_URL="${VITE_COMMON_SENSE_MAJORITY_URL:-http://common-sense-majority.localhost:8088/#/}"
-  export VITE_CONCEPTSPACE_URL="${VITE_CONCEPTSPACE_URL:-http://conceptspace.localhost:8088/#/}"
 }
 
 echo "Building Commonality + helper service images..."
@@ -390,7 +388,6 @@ echo "  Logs:    docker compose logs -f commonality-ui"
 echo "  Stop:    ./scripts/deploy-commonality.sh --stop"
 echo ""
 echo "Tool deep-links (open from Commonality or browser):"
-echo "  Aligning / cause boards: http://alignment.localhost:8088/#/"
 echo "  LazyGiving projects:     http://lazygiving.localhost:8088/#/projects"
 echo "  LazyGiving delegation:   http://lazygiving.localhost:8088/#/delegation/notes"
 echo "  Content Funding:         http://content-funding.localhost:8088/#/"

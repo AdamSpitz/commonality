@@ -13,12 +13,10 @@ const docModules: Record<string, string> = docModulesByRelativePath
 const DOMAIN_FOLDERS: ReadonlySet<string> = new Set([
   'commonality',
   'lazyGiving',
-  'alignment',
   'tally',
   'content-funding',
   'civility',
   'common-sense-majority',
-  'conceptspace',
 ])
 
 interface LoadedDoc {

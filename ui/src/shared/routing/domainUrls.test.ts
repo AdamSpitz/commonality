@@ -37,7 +37,7 @@ describe('domain URL helpers', () => {
     ).toBe('https://tally.example/statements')
   })
 
-  it('supports LazyGiving and Aligning domain URL keys', async () => {
+  it('supports LazyGiving and Tally domain URL keys', async () => {
     const { resolveDomainUrlFromConfig } = await import('./domainUrls')
 
     expect(
@@ -49,11 +49,11 @@ describe('domain URL helpers', () => {
     ).toBe('https://lazyGiving.example/projects')
     expect(
       resolveDomainUrlFromConfig(
-        { VITE_ALIGNMENT_URL: 'https://alignment.example' },
-        'alignment',
-        '/portal/example',
+        { VITE_TALLY_URL: 'https://tally.example' },
+        'tally',
+        '/statements',
       ),
-    ).toBe('https://alignment.example/portal/example')
+    ).toBe('https://tally.example/statements')
   })
 
   it('preserves hash-router base URLs when appending paths', async () => {
@@ -80,18 +80,18 @@ describe('domain URL helpers', () => {
 
     expect(
       resolveDomainUrlFromConfig(
-        { VITE_ALIGNMENT_URL: '../alignment/#/' },
-        'alignment',
-        '/portal/example',
+        { VITE_TALLY_URL: '../tally/#/' },
+        'tally',
+        '/statements',
       ),
-    ).toBe('../alignment/#/portal/example')
+    ).toBe('../tally/#/statements')
     expect(
       resolveDomainUrlFromConfig(
-        { VITE_ALIGNMENT_URL: 'https://commonality.eth.limo/testnet/alignment/#/' },
-        'alignment',
-        '/portal/example',
+        { VITE_TALLY_URL: 'https://commonality.eth.limo/testnet/tally/#/' },
+        'tally',
+        '/statements',
       ),
-    ).toBe('https://commonality.eth.limo/testnet/alignment/#/portal/example')
+    ).toBe('https://commonality.eth.limo/testnet/tally/#/statements')
   })
 
   it('prefers a configured standalone branded domain over the commonality naming layer', async () => {
@@ -106,11 +106,11 @@ describe('domain URL helpers', () => {
 
     expect(
       resolveDomainUrlFromConfig(
-        { VITE_ALIGNMENT_URL: 'https://aligning.works' },
-        'alignment',
-        '/portal/example',
+        { VITE_TALLY_URL: 'https://tally.works' },
+        'tally',
+        '/statements',
       ),
-    ).toBe('https://aligning.works/portal/example')
+    ).toBe('https://tally.works/statements')
   })
 
   it('keeps cross-domain links on commonality.works when loaded from commonality.works', async () => {
@@ -125,18 +125,18 @@ describe('domain URL helpers', () => {
 
     expect(
       resolveDomainUrlFromConfig(
-        { VITE_ALIGNMENT_URL: 'https://alignment.testnet.commonality.eth.limo' },
-        'alignment',
-        '/portal/example',
+        { VITE_TALLY_URL: 'https://tally.testnet.commonality.eth.limo' },
+        'tally',
+        '/statements',
       ),
-    ).toBe('https://alignment.testnet.commonality.works/portal/example')
+    ).toBe('https://tally.testnet.commonality.works/statements')
   })
 
   it('keeps cross-domain links on commonality.eth.limo when loaded from commonality.eth.limo', async () => {
     vi.stubGlobal('window', {
       location: {
         protocol: 'https:',
-        hostname: 'alignment.testnet.commonality.eth.limo',
+        hostname: 'tally.testnet.commonality.eth.limo',
         port: '',
       },
     })
@@ -181,6 +181,6 @@ describe('domain URL helpers', () => {
     const { resolveDomainUrlFromConfig } = await import('./domainUrls')
 
     expect(resolveDomainUrlFromConfig({}, 'commonality', '/docs')).toBe('https://commonality.eth.limo/docs')
-    expect(resolveDomainUrlFromConfig({}, 'alignment', '/portal')).toBe('https://alignment.commonality.eth.limo/portal')
+    expect(resolveDomainUrlFromConfig({}, 'tally', '/statements')).toBe('https://tally.commonality.eth.limo/statements')
   })
 })

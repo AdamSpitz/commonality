@@ -306,7 +306,7 @@ already understands *why* in its bones.
 - **It's an entry point, not a new system.** Under the hood it's the same
   [Content Funding](/docs/end-user/content-funding/index.md) pledge-and-refund
   contracts, the same assurance contracts, and the same open, swappable
-  [AI evaluators](/docs/end-user/alignment/ai-evaluators.md). What's different is the
+  [Commonality](/docs/end-user/commonality/index.md). What's different is the
   *door*: someone shows up because their church or a Christian friend pointed them
   there, sees language and examples that fit how they already think, and finds the
   on-ramp framed as discipleship rather than as DeFi.

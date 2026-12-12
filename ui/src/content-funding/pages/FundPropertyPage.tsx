@@ -14,8 +14,8 @@ export function FundPropertyPage({ propertyId }: { propertyId: string }) {
     ? (getRuntimeConfigValue('VITE_NONINFLAMMATORY_TOPIC_CID') || '').trim()
     : ''
   const alignmentHref = statementCid
-    ? getDomainUrl('alignment', `/portal/${encodeURIComponent(statementCid)}`)
-    : getDomainUrl('alignment', '/')
+    ? getDomainUrl('commonality', `/statement/${encodeURIComponent(statementCid)}/funding`)
+    : getDomainUrl('commonality', '/causes')
   const delegateHref = statementCid
     ? getDomainUrl('content-funding', `/delegation/notes/new?statement=${encodeURIComponent(statementCid)}`)
     : getDomainUrl('content-funding', '/delegation/notes/new')
@@ -30,7 +30,7 @@ export function FundPropertyPage({ propertyId }: { propertyId: string }) {
         Put money on {property.label}
       </Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3, maxWidth: 760 }}>
-        This is a pledge toward the property itself: money for posts that pass the check, not for one channel. The pool lives on Aligning. A delegate you trust can make the individual picks. You can change either later.
+        This is a pledge toward the property itself: money for posts that pass the check, not for one channel. The pool lives on Commonality. A delegate you trust can make the individual picks. You can change either later.
       </Typography>
       {!statementCid && (
         <Alert severity="warning" sx={{ mb: 2 }}>

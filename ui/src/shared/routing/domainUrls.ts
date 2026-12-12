@@ -8,43 +8,35 @@ import { getAppUrl, isHashRouting } from './routing'
 export type DomainId =
   | 'commonality'
   | 'lazyGiving'
-  | 'alignment'
   | 'tally'
   | 'content-funding'
   | 'civility'
   | 'common-sense-majority'
-  | 'conceptspace'
 
 type DomainUrlRuntimeConfigKey =
   | 'VITE_COMMONALITY_URL'
   | 'VITE_LAZYGIVING_URL'
-  | 'VITE_ALIGNMENT_URL'
   | 'VITE_TALLY_URL'
   | 'VITE_CONTENT_FUNDING_URL'
   | 'VITE_CIVILITY_URL'
   | 'VITE_COMMON_SENSE_MAJORITY_URL'
-  | 'VITE_CONCEPTSPACE_URL'
 
 const domainUrlKeys: Record<DomainId, DomainUrlRuntimeConfigKey> = {
   commonality: 'VITE_COMMONALITY_URL',
   lazyGiving: 'VITE_LAZYGIVING_URL',
-  alignment: 'VITE_ALIGNMENT_URL',
   tally: 'VITE_TALLY_URL',
   'content-funding': 'VITE_CONTENT_FUNDING_URL',
   civility: 'VITE_CIVILITY_URL',
   'common-sense-majority': 'VITE_COMMON_SENSE_MAJORITY_URL',
-  conceptspace: 'VITE_CONCEPTSPACE_URL',
 }
 
 const domainHostLabels: Record<DomainId, string> = {
   commonality: 'commonality',
   lazyGiving: 'lazygiving',
-  alignment: 'alignment',
   tally: 'tally',
   'content-funding': 'content-funding',
   civility: 'civility',
   'common-sense-majority': 'common-sense-majority',
-  conceptspace: 'conceptspace',
 }
 
 const knownDomainHostLabels = new Set(Object.values(domainHostLabels))
