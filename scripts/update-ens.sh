@@ -57,8 +57,8 @@ if [ -z "$ENS_NAME" ] || [ -z "$TARGET" ]; then
   echo "Usage: $0 <ens-name> <target> [--network sepolia|mainnet]"
   echo ""
   echo "Examples:"
-  echo "  $0 alignment.testnet.commonality.eth k51qzi5uqu5dh..."
-  echo "  $0 alignment.testnet.commonality.eth ipns://k51qzi5uqu5dh..."
+  echo "  $0 tally.testnet.commonality.eth k51qzi5uqu5dh..."
+  echo "  $0 tally.testnet.commonality.eth ipns://k51qzi5uqu5dh..."
   echo "  $0 commonality.eth bafybeib..."
   exit 1
 fi

@@ -83,10 +83,8 @@ describe.each(domainIds)('cross-domain smoke: %s', (domainId) => {
     const expectedBrandNames: Record<BuiltDomainId, string> = {
       commonality: 'Commonality',
       lazyGiving: 'LazyGiving',
-      alignment: 'Aligning',
       tally: 'Tally',
       'content-funding': 'Content Funding',
-      conceptspace: 'Conceptspace',
     }
 
     it('has branding copy for the domain', () => {
@@ -179,12 +177,6 @@ describe('cross-domain route ownership', () => {
     expect(routePaths).toEqual(['/', '/projects', '/projects/new', '/claim', '/projects/:projectAddress/leaderboard', '/projects/:projectAddress', '/delegation', '/delegation/notes', '/delegation/notes/new', '/delegation/pledges/:pledgeId', '/delegation/notes/:noteId', '/delegates/offer', '/delegates/:address', '/docs', '/docs/*'])
   })
 
-  it('alignment owns funding-portal routes', () => {
-    const routePaths = extractRoutePaths(domainManifests.alignment.routes)
-    expect(routePaths).toEqual(['/', '/portal/:statementCid', '/portal/:statementCid/leaderboard', '/docs', '/docs/*'])
-    expect(routePaths).not.toContain('/explore')
-  })
-
   it('lazyGiving and content-funding own delegation routes', () => {
     const lazyGivingRoutes = extractRoutePaths(domainManifests.lazyGiving.routes)
     expect(lazyGivingRoutes).toContain('/delegation')
@@ -209,7 +201,7 @@ describe('cross-domain route ownership', () => {
     expect(routePaths).toContain('/user/:address')
     expect(routePaths).not.toContain('/explore')
     expect(domainManifests.tally.shell.primaryNavigation).not.toContainEqual({ label: 'Explore', path: '/explore' })
-    for (const id of ['lazyGiving', 'alignment', 'content-funding', 'conceptspace'] as const) {
+    for (const id of ['lazyGiving', 'content-funding'] as const) {
       const paths = extractRoutePaths(domainManifests[id].routes)
       expect(paths).not.toContain('/statements')
       expect(paths).not.toContain('/statement/:statementCid')
@@ -239,11 +231,6 @@ describe('cross-domain landing page rendering', () => {
     expectLandingLinkToHref('/projects')
   })
 
-  it('alignment landing does not offer a cause directory', () => {
-    renderDomainRoute('alignment')
-    expect(screen.queryByRole('link', { name: /explore causes/i })).not.toBeInTheDocument()
-  })
-
   it('lazyGiving has delegation in primary navigation, not secondary', () => {
     const lazyGivingPrimaryNav = domainManifests.lazyGiving.shell.primaryNavigation
     const delegationLink = lazyGivingPrimaryNav.find(item => item.label === 'Delegation')
@@ -261,11 +248,6 @@ describe('cross-domain landing page rendering', () => {
     expectLandingLinkToHref('/content/new')
   })
 
-  it('conceptspace landing points to developer docs', () => {
-    renderDomainRoute('conceptspace')
-    expectLandingLinkToHref('/docs/conceptspace')
-    expectLandingLinkToHref('/docs/conceptspace#api-and-contract-reference')
-  })
 })
 
 function extractAbsoluteAppLinks(markdown: string): string[] {

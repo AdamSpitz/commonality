@@ -14,14 +14,14 @@ Leftovers (mostly Adam's clicks; see [inbox.md](../inbox.md) and [testnet-prep.m
 
 - Cloudflare leftovers: `/cause-assist` is not on the live service gateway, and DNSLink is only partial (`./scripts/setup-testnet-naming.sh --dns`). The zone, operator token, and the rest of the gateway are done.
 - Redeploy v0.6 gas-tank faces to Base Sepolia, then the sponsored-gas live walk with a Base Account ([wallet-without-privy-plan.md](../specs/tech/wallet-without-privy-plan.md), [sponsored-gas-live-trace.md](./sponsored-gas-live-trace.md)).
-- Testnet redeploys waiting on landed code: `NoteIntent`; `ContentRegistry` / `ProjectFactory` / `CreatorAssuranceContractFactory` for work items ([TODO.md](../TODO.md)).
+- Testnet redeploys waiting on landed code: `NoteIntent`; `ContentRegistry` / `ProjectFactory` / `CreatorAssuranceContractFactory` for work items ([someday-maybe.md](../someday-maybe.md)).
 - Nightly `verifier:deep-cadence` exits red because the local destructive stack fails first ([TODO.md](../TODO.md)).
 
 ## 2. Big fake-data simulations on testnet
 
 **Status: mostly done.** v1 ran 10 → 25 → 100 users on Base Sepolia and reconciled 1932/1932. v2 ran and reconciled locally.
 
-Leftover: v2 step 14 (funding beyond the fixed purchase unit) is paused at 392/1508 on testnet. Resume instructions are in [TESTNET-SIMULATION-PLAN.md](../fake-data-generation/TESTNET-SIMULATION-PLAN.md) and the TODO.md item that points at the continuity handoff.
+Leftover: v2 step 14 (funding beyond the fixed purchase unit) is paused at 392/1508 on testnet. Resume instructions are in [TESTNET-SIMULATION-PLAN.md](../fake-data-generation/TESTNET-SIMULATION-PLAN.md) and [someday-maybe.md](../someday-maybe.md).
 
 1000+ user stress runs stay local ([fake-data PLAN.md](../fake-data-generation/PLAN.md) job D).
 
@@ -29,10 +29,9 @@ Leftover: v2 step 14 (funding beyond the fixed purchase unit) is paused at 392/1
 
 **Status: not yet defined.** Adam should decide what "credible enough to show a real group" means. Candidate items already filed:
 
-- Demo-seed live UI pass and local public-goods coverage (A5/E2), so the non-political story is visible ([fake-data PLAN.md](../fake-data-generation/PLAN.md) item 4, [TODO.md](../TODO.md)).
+- Demo-seed live UI pass and local public-goods coverage (A5/E2), so the non-political story is visible ([fake-data PLAN.md](../fake-data-generation/PLAN.md), [someday-maybe.md](../someday-maybe.md)).
 - Rewrite [product ui-domains.md](../specs/product/ui-domains.md) for the founder-first Commonality site ([TODO.md](../TODO.md)).
-- Landing-copy positioning findings ([inbox.md](../inbox.md)).
-- Talking to real groups about what the real version would look like ([inbox.md](../inbox.md)).
+- Landing-copy positioning findings and talking to real groups ([someday-maybe.md](../someday-maybe.md)).
 
 ## 4. Mainnet-ready
 
@@ -43,4 +42,4 @@ Leftover: v2 step 14 (funding beyond the fixed purchase unit) is paused at 392/1
 - Scoped-down external tokens (Cloudflare, Render, Pinata) and an OpenRouter spend limit ([inbox.md](../inbox.md)).
 - Beat-memory compliance with X's restricted-use rules, if beat agents ship ([TODO.md](../TODO.md)).
 - Decide when to do the Hardhat 2→3 migration, as a standalone project rather than a dependency bump.
-- Archive-RPC availability risk from pointers-only storage ([inbox.md](../inbox.md), storage/chain follow-ons).
+- Archive-RPC availability risk from pointers-only storage ([inbox.md](../inbox.md)). Chain/store swaps are in [someday-maybe.md](../someday-maybe.md).

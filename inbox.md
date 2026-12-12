@@ -15,99 +15,25 @@ Also, don't let any of the items get too long; usually there's a separate .md fi
 
 ## Main list
 
-- Think through the further delegation-narrowing ideas in [delegation-narrowing.md](specs/product/legal/delegation-narrowing.md). The three TODO.md items (one hop, one voice, optional delay) are the baseline. Still open: risk tiers based on vouches for payout addresses rather than "new project" or "address has been paid before"; signed spend rules; refunds and reimbursement returning to the donor; expiring authority; an optional watcher who can cancel but not spend; and whether the delegate should ever hold a balance. Not legal advice, and not a decision yet.
-
-### Security/recoverability human actions
-
 - Replace/scopedown external account tokens: Cloudflare scoped DNS token instead of global key; Render/Pinata scoped as narrowly as possible; OpenRouter spend limit.
 
-### Docs / UI copy
+- Create the 2-of-3 Safe for the contract-admin role (hardware wallet + phone + offline backup) and record its address in `deployments/operator-addresses.env`. Only remaining human step from the 2026-07-27 governance decision. Contract/ops work is blocked on it: [security-recoverability.md](workflow/security-recoverability.md#decision-adam-2026-07-27).
 
-- Decide whether to act on the fresh landing-copy positioning findings. The Civility grievance-first hero was reviewed and is fine; the verifier rubric was corrected so CSM’s recognition-register rule is not imposed on every vertical. Remaining findings: CSM front-loads the mediator toggle and uses “the other side’s bullshit,” Aligning repeats its main tradeoff several times, and Tally’s “Sign once, counted forever” headline presents a future goal as current capability. The umbrella Commonality landing that recruited generic end users was removed in the CauseStarter→Commonality cutover; [`specs/product/ui-domains.md`](specs/product/ui-domains.md) still describes that old site — rewrite is in [`TODO.md`](TODO.md).
+- Revisit the prospective-round claim model — it confused me, which is a bad sign. Questions are in [materialization.md § Open question](specs/tech/subsystems/content-funding/materialization.md#open-question-is-the-claim-model-too-confusing).
 
-### Features that I'm realizing would make a big difference
+- Archive availability is the live storage risk: pointers-only removed the de-facto Postgres backup, so old calldata has to stay readable at the RPC. Chain/store swaps are parked in [someday-maybe.md](someday-maybe.md).
 
-- Rethink the gas-sponsorship thingy we used. Privy is removed in code (ADR 0021). Remaining: redeploy v0.6 tank faces to Base Sepolia; confirm Onramp + the same Base Account on a vertical. [wallet-without-privy-plan.md](./specs/tech/wallet-without-privy-plan.md).
+- Gas sponsorship, after Privy removal (ADR 0021): redeploy v0.6 tank faces to Base Sepolia, confirm Onramp + the same Base Account, then the live contribute/refund walk and cap retune. [wallet-without-privy-plan.md](./specs/tech/wallet-without-privy-plan.md), [sponsored-gas-live-trace.md](workflow/sponsored-gas-live-trace.md).
 
-- Maybe try making this "statement putter-togetherer" as a more-general UI widget on the Commonality site?
+- Cloudflare leftovers on the shared lab: `/cause-assist` is missing from the live Worker, and DNSLink is only partial (`./scripts/setup-testnet-naming.sh --dns`). Zone, operator token, and the service gateway are done. [testnet-prep.md](testnet-prep.md).
 
-- Bridge-creator package is done; remaining work (CSM beat-agent stand-up, Civility-agent context source adapter, feeding signing outcomes into anchor reflection, and end-to-end rehearsal) is enumerated in [`bridge-creator-csm-next-steps.md`](workflow/bridge-creator-csm-next-steps.md). Mostly LLM-doable; the rehearsal pass needs your judgment.
+- When releasing the Aligning and Conceptspace retirement, redeploy the UI gateway routes and review the old DNS, ENS, and redirect records so retired hostnames stop serving stale bundles. The checked-in uber release manifest records the previous publish. Regenerate it with the next uber release.
 
-- [ ] Claim links for wallet-less donors: decide hosted vs. self-hosted Linkdrop relay (see [bridges.md](specs/tech/bridges.md#the-one-real-open-decision-hosted-vs-self-hosted-relay) for the full evaluation — Linkdrop SDK V3 is already the settled choice over a custom `TradFiBridgeEscrow`). Needs a small spike to confirm the relay self-hosts cleanly and check the per-claim fee/gas model.
+## Held — tell me if these should go
 
-- [ ] **(Adam)** Create the 2-of-3 Safe for the contract-admin role (hardware wallet + phone + offline backup) and record its address in `deployments/operator-addresses.env`. Only remaining human step from the 2026-07-27 governance decision; all the contract/ops work behind it is queued in [security-recoverability.md](workflow/security-recoverability.md#decision-adam-2026-07-27) and blocked on the Safe existing.
+- Claim links for wallet-less donors: hosted vs self-hosted Linkdrop relay. [bridges.md](specs/tech/bridges.md#the-one-real-open-decision-hosted-vs-self-hosted-relay).
 
-### Testnet indexer (shared lab)
-
-Standing index: [`workflow/testnet-working-plan.md`](workflow/testnet-working-plan.md). Operator checklist: [`testnet-prep.md`](testnet-prep.md). The two-person lab is up through item 6. Remaining **your** clicks (none of these are “the lab is down”):
-
-- **Sponsored-gas live UI walk** — see Testing below.
-
-- **Cloudflare leftovers:** zone, operator token, and the service gateway are done. Still open: `/cause-assist` is missing from the live Worker, and DNSLink is only partial (`./scripts/setup-testnet-naming.sh --dns`). See [`testnet-prep.md`](testnet-prep.md).
-
-- **Do not fund `VERIFIER_ADDRESS` `0xE486…` for the lab.** That is the content-funding **channel claim signer** (`VERIFIER_PRIVATE_KEY` / `CHANNEL_VERIFIER_TRUSTED_SIGNER_ADDRESS`). It signs off-chain; `fund-base-sepolia-wallets.mjs` skips it. Zero ETH is expected. The mutation canary is `COMMONALITY_TESTNET_VERIFIER_*` `0x6295d57…` (already funded; item 6 used it). `InvalidVerifierSignature` on channel create is code ([`TODO.md`](TODO.md) / working-plan item 7), not gas. `app-config` fail on 0 official implication attestations is an idle default — do not dummy-attest.
-
-
-
-### Testing/verification improvements
-
-- **Sponsored gas — human finish:** after the v0.6 tank redeploy (see "Rethink the gas-sponsorship thingy" above), contribute on an enrolled project with a Base Account, refund after the deadline, capture UserOp calldata / gas overhead, and retune placeholder caps. The old Privy email-OTP steps are obsolete (ADR 0021). Steps: [sponsored-gas-live-trace.md](workflow/sponsored-gas-live-trace.md).
-
-
-
-### Admin
-
-- Does it make sense to have some sort of "admin mode"? (Do we already?) What kinds of facilities should it have? (To some extent it might not make sense to have things like "delete the DB" or "delete this data from the DB", because a lot of the data is onchain and so we can't really delete it. What *does* make sense? Redeploying the contracts, restarting the indexer from scratch, stuff like that?)
-
-- In the fake-data-generation stuff we've got a bunch of code for generating mass amounts of data - e.g. we'll want to stress-test the system's scalability and UI and so on. And soon we're going to want to generate lots of (real) statements for fleshing out the space of "here's what you might want to do in this system". Do we at least have clear APIs for doing bulk-ingest?
-
-### Role-centric UI
-
-- Direction and slices: [role-centric-ui.md](specs/product/role-centric-ui.md). Sign/Fund lenses, occupied-home inbox, and workspace chrome (Sign/Fund/Organize labels; project detail returns to Fund; landing jobs open those workspaces) are in. Remaining: whether workspace choice persists; Fund submodes vs filters; attention badges; whether Direct funds / Evaluate earn top-level nav; light gamification (stats/badges) without turning roles into brands.
-
-
-### The founder-first pivot ("causelets")
-
-- Improve the [pitch for Christians](docs/founder/christian-pitch.md). Come up with other ones along those lines.
-
-### Stuff I want to think through
-
-- What's the difference between seed data and example data for testing? I think I may have been using the seed data mechanism for test data, which is probably not what I want.
-
-- Ultimately we want vertical founders to host their own vertical-specific services like mediators, but can we have a middle ground where we can run it for them on our infrastructure (modulo blocklist concerns) until/unless they decide to host it themselves?
-
-- Go to various groups, ask them "does this actually look useful to you? what would the real version look like?" etc. Try to model that group's actual world, not just vague/fake stuff. Point is, this is important: making that connection with real-world groups doing real stuff would be a big jump from "here's this theoretical machinery for doing public goods better."
-
-- How to eliminate Commonality’s reliance on browser `localStorage` for cause drafts / founder progress (`ui/src/commonality/lib/causeStore.ts`). Today drafts are origin-scoped (so Vite `:5174` vs Docker `:8090` don’t share them) and vanish across devices/clears. Worth thinking through durable alternatives (on-chain draft, IPFS + pointer, account-linked backend, etc.) without re-centralizing or making launch heavier.
-
-- Now that have (or at least are close to having) a proper testnet setup, can we start creating an ecosystem of simulated fake users of various types? (We can use LLMs to run the ones that need more intelligence, though ideally they'll mostly be made of conventional code, to avoid burning too many LLM tokens.)
-  - Cause founder: cares a lot about some cause, comes across Commonality, tries actually forking the repo and making a new cause, etc.
-  - Donor: cares a lot about various causes, comes across some cause, decides to donate or delegate or whatever
-  - Scammer: comes across this site, wants to scam people
-  - Delegate
-  - etc.
-
-- Have a session on the **financial-screening** side of policy lists, with simplification as the explicit goal — the framing is written up at the end of [financial-screening.md](specs/tech/subsystems/policy-lists/financial-screening.md). It's a deferred, non-normative design candidate; nothing in force depends on it, and v1 guarantees no policy list can affect anyone's money. Short version: the expensive part all descends from money actions needing a **hold** answer, so ask first whether a cruder rule would do.
-
-- How much of a founder's infrastructure should we absorb, if any? Standing up a vertical currently means five plumbing accounts plus a funded wallet, all due *at launch*. **I don't want the easy answer (we just host it)** — it re-centralizes what the founder-first pivot decentralized and makes us the takedown address again; I'd rather reduce the need. A per-item pass suggesting the launch list could shrink toward one GitHub account is in [what-a-founder-needs.md § 3.3](docs/founder/what-a-founder-needs.md#33-open-question-how-much-of-this-should-we-absorb) — progress, not a conclusion. (Caveat: pointers-only made RPC load-bearing for reads, so "no credit card" may not survive.)
-
-- **Storage/chain follow-ons to pointers-only, if and when you want them.** The `ContentResolver` seam means today's calldata recovery can be swapped for a durable store by writing one resolver, so none of this blocks anything. Open threads, all specced: EthStorage as that store ([spikes/ethstorage](spikes/ethstorage/README.md), [the-graph.md § EthStorage](specs/tech/indexer/the-graph.md#candidate-retrieval-layer-ethstorage)); whether Base is still the right chain, since EthStorage isn't on it ([l1-vs-l2.md](specs/tech/l1-vs-l2.md), [cross-chain-notes.md](specs/tech/cross-chain-notes.md), [multi-chain.md](specs/tech/multi-chain.md) — three files that could stand consolidating). Live risk on the current path is **archive availability** (RPC providers retaining old calldata), since pointers-only removed our de-facto Postgres backup.
-
-- How hard would it be to make alternate UIs, or alternate AI services, or whatever? (I don't feel the need for that myself, but Sam wants to try, and in any case I want it to be easy to do.)
-
-- Before adopting CADC as the post-MVP CAD settlement token, do the two remaining Adam-only steps: (1) one real Paytrie→Base→offramp [round trip](spikes/cad-stablecoins/paytrie-round-trip.md) with a small amount, and (2) review/send [spikes/cad-stablecoins/loon-email-draft.md](spikes/cad-stablecoins/loon-email-draft.md) asking Loon about their process for wrongly blacklisted contracts. Everything else in that evaluation is settled — see the [spike README](spikes/cad-stablecoins/README.md).
-
-- Can we think of ways to make the trust-graph thing less onerous, or (probably more importantly) to make it easier for the projects to display their credentials / bona fides in various verifiable ways (so that the system in general is less vulnerable to spam and sabotage)? See [alignment-anti-abuse.md](specs/product/alignment-anti-abuse.md).
-
-- **Use cases — one decision left: is A2/A3/A5/A6 one combinator project rather than four features?** The full inventory, with statuses verified against the live UI, is in [use-cases.md](specs/product/use-cases.md); the other three questions from that pass have since resolved themselves. Headline was that the build is further along than the specs suggested. Side note worth acting on: the demo seed is entirely political-content flavoured, so A1/A5/E2 can't be *seen* working even in principle — seeding one local-public-goods cause would make the story demonstrable.
-
-- **Revisit the prospective-round claim/entitlement model — it confused me, which is a bad sign.** Entitlement is the *current* receipt balance while `claimedAmount` is permanent, so an account can have claimed more than it now holds, and burning receipts silently reduces future claims with nothing recording what was given up. The specific questions (snapshot vs. live balance, whether unclaimed capacity survives a burn, per-item vs. per-round claiming) are written up under [materialization.md § Open question](specs/tech/subsystems/content-funding/materialization.md#open-question-is-the-claim-model-too-confusing).
-
-- It's time to switch over to GitHub Issues, now that Sam is creating some.
-
-- **Believer-set reads at 10⁵ signers — measured, not a silent wrong count.** A scalability pass over the Commonality UI capped the per-plank fan-out and caches believer sets across mounts (`ui/src/commonality/lib/concurrency.ts`, `ui/src/commonality/lib/believerSetsCache.ts`). On 2026-09-28 a local fold of 100,000 `DirectSupport` logs per plank (five planks, same addresses) finished in the browser in about 25 s with the right band-1 intersection and about 440–470 MB of JS heap. `fetchEventsComplete` pages across blocks, so the old "silent 10,000 cap" does not apply to this path. What remains is a product choice, not a broken count: each popular plank downloads on the order of 100 MB and takes a few seconds, and one block with at least 10,000 matching logs still throws instead of folding. An indexer-side aggregate would make the page fast; log pagination would close the single-block hole. Sketch constraints, including why band 1 must stay exact, are in [shaping-your-cause-statements.md § Scale](docs/founder/shaping-your-cause-statements.md#scale-the-fold-is-fine-the-transport-is-slow). Do not build either until that wait or that download is actually a problem.
-
-- **`StatementPicker` searches a top-100-by-popularity window.** `ui/src/commonality/components/StatementPicker.tsx` calls `browseStatements({ limit: 100, orderBy: 'believerCount' })` and ranks locally. As the corpus grows, the right statement to reuse increasingly falls outside that window, so the picker degrades in *suggestion quality* rather than in speed — silently, and in exactly the direction that pushes organizers to write duplicate planks instead of reusing existing ones. Wants server-side relevance ranking.
+- Before adopting CADC: one real Paytrie round trip, and send [loon-email-draft.md](spikes/cad-stablecoins/loon-email-draft.md). [Spike README](spikes/cad-stablecoins/README.md).
 
 ## Before mainnet
 

@@ -2,12 +2,10 @@ const IPNS_BY_SUBDOMAIN = {
   testnet: 'IPNS_COMMONALITY',
   commonality: 'IPNS_COMMONALITY',
   lazygiving: 'IPNS_LAZYGIVING',
-  alignment: 'IPNS_ALIGNMENT',
   tally: 'IPNS_TALLY',
   'content-funding': 'IPNS_CONTENT_FUNDING',
   civility: 'IPNS_CIVILITY',
   'common-sense-majority': 'IPNS_COMMON_SENSE_MAJORITY',
-  conceptspace: 'IPNS_CONCEPTSPACE',
 }
 
 const CID_CACHE_TTL_SECONDS = 5 * 60
@@ -41,6 +39,15 @@ export async function proxyUiRequest(request, env, ctx = undefined) {
   const servingTestData = requestUrl.pathname === '/test-data' || requestUrl.pathname.startsWith('/test-data/')
   const resolvedIpnsKey = servingTestData ? 'IPNS_TEST_DATA' : ipnsKey
   const ipnsName = env[resolvedIpnsKey]
+  if (!isTestnetHost(requestUrl.hostname)) {
+    // Production hostnames are not an IPNS deploy target. An empty pointer is
+    // the pre-publish holding page. A filled one would serve mainnet through
+    // the testnet mechanism; refuse it. See workflow/deployment.md.
+    if (ipnsName) {
+      return new Response('Mainnet UI is not served through this IPNS worker. See workflow/deployment.md.', { status: 500 })
+    }
+    return holdingPage(request)
+  }
   if (!ipnsName) {
     return new Response(`Worker misconfigured: missing binding ${resolvedIpnsKey}`, { status: 500 })
   }
@@ -62,6 +69,35 @@ export async function proxyUiRequest(request, env, ctx = undefined) {
     : requestUrl.pathname
   const upstreamUrls = gatewayOrigins.map((origin) => buildUpstreamUrl(origin, cid, requestUrl, upstreamPath))
   return fetchThroughEdgeCache({ request, requestUrl, upstreamUrls, env, ctx })
+}
+
+function isTestnetHost(hostname) {
+  return hostname === 'testnet.commonality.works' || hostname.endsWith('.testnet.commonality.works')
+}
+
+const TESTNET_SITE = 'https://testnet.commonality.works'
+
+function holdingPage(request) {
+  const body = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commonality</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.5; color: #1a1a1a; }
+  a { color: #0b57d0; }
+</style>
+<h1>Commonality is not live here yet</h1>
+<p>This address is for the real network. Nothing has been published to it yet, so there is nothing to connect a wallet to.</p>
+<p>The current site is on the test network: <a href="${TESTNET_SITE}">${TESTNET_SITE}</a></p>
+`
+  return new Response(request.method === 'HEAD' ? null : body, {
+    status: 200,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'public, max-age=60',
+    },
+  })
 }
 
 function getGatewayOrigins(env) {
@@ -195,7 +231,7 @@ async function fetchFromGateways({ request, requestUrl, upstreamUrls, env, force
 async function fetchFromGateway({ request, requestUrl, upstreamUrl, env, forceGet = false }) {
   // Forward only the headers that matter for static content. In particular, do
   // not forward the browser Host/X-Forwarded-Host headers to public IPFS gateways:
-  // if they receive alignment.testnet.commonality.works as the forwarded host,
+  // if they receive tally.testnet.commonality.works as the forwarded host,
   // they try DNSLink/IPNS for that host instead of serving the /ipfs/{cid} path
   // we constructed.
   const fetchUrl = new URL(upstreamUrl)

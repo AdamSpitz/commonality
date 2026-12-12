@@ -7,7 +7,7 @@
 #
 # Note: `*.testnet.commonality.eth.limo` is intentionally not advertised here.
 # As of 2026-06-01, eth.limo fails TLS certificate/handshake handling for our
-# nested testnet ENS names such as alignment.testnet.commonality.eth.limo, even
+# nested testnet ENS names such as tally.testnet.commonality.eth.limo, even
 # when the exact ENS subdomain has a resolver and a valid direct IPFS contenthash.
 # See workflow/deployment.md before spending mainnet gas re-testing this.
 #
@@ -21,7 +21,7 @@
 #
 # Usage:
 #   ./scripts/deploy-testnet.sh
-#   DOMAINS="alignment lazygiving" ./scripts/deploy-testnet.sh   # subset
+#   DOMAINS="tally lazygiving" ./scripts/deploy-testnet.sh   # subset
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

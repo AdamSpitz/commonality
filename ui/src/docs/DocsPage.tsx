@@ -22,12 +22,10 @@ const docModules: Record<string, string> = docModulesByRelativePath
 const DOMAIN_FOLDERS: ReadonlySet<string> = new Set([
   'commonality',
   'lazyGiving',
-  'alignment',
   'tally',
   'content-funding',
   'civility',
   'common-sense-majority',
-  'conceptspace',
 ])
 
 function currentDomain(): string {
@@ -52,9 +50,7 @@ function getDefaultDocPath(): string {
   const domain = import.meta.env.VITE_DOMAIN
   if (domain === 'civility') return 'civility'
   if (
-    domain === 'alignment' ||
     domain === 'commonality' ||
-    domain === 'conceptspace' ||
     domain === 'content-funding' ||
     domain === 'common-sense-majority' ||
     domain === 'lazyGiving' ||
@@ -76,14 +72,14 @@ const MOVED_KEY_IDEAS: Record<string, string> = {
   'how-actions-compound': 'commonality',
 }
 
-const ROLE_HOMES: Record<string, string> = {
-  'express-what-you-care-about': 'tally',
-  'fund-something': 'lazyGiving',
-  'get-your-project-funded': 'lazyGiving',
-  'pledge-to-a-cause': 'alignment',
-  'become-a-delegate': 'alignment',
-  'help-connect-things': 'alignment',
-  'get-your-content-funded': 'content-funding',
+const LEGACY_ROLE_PATHS: Record<string, string> = {
+  'express-what-you-care-about': 'tally/express-what-you-care-about',
+  'fund-something': 'lazyGiving/fund-something',
+  'get-your-project-funded': 'lazyGiving/get-your-project-funded',
+  'pledge-to-a-cause': 'commonality/roles/fund',
+  'become-a-delegate': 'shared/key-ideas/delegation',
+  'help-connect-things': 'commonality/roles/connect',
+  'get-your-content-funded': 'content-funding/get-your-content-funded',
 }
 
 function legacySharedDocPath(docPath: string): string {
@@ -96,8 +92,8 @@ function legacySharedDocPath(docPath: string): string {
   }
   if (docPath.startsWith('roles/')) {
     const slug = docPath.slice('roles/'.length)
-    const home = ROLE_HOMES[slug]
-    if (home) return `${home}/${slug}`
+    const path = LEGACY_ROLE_PATHS[slug]
+    if (path) return path
   }
   if (docPath.startsWith('key-ideas/')) {
     const slug = docPath.slice('key-ideas/'.length)

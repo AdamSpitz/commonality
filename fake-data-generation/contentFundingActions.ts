@@ -27,6 +27,7 @@ import {
   createProspectiveRound,
   hashCanonicalId,
 } from '@commonality/sdk/content-funding';
+import { buildCanonicalContentId } from '@commonality/sdk/content-identity';
 import { attestAlignment, PROJECT_ALIGNMENT_TOPIC, toSubjectId } from '@commonality/sdk/fundingportals';
 import { type IpfsCidV1, type WriteClients } from '@commonality/sdk/utils';
 import { createIPFSConfigInNodeJSFromTheUsualEnvVars } from '@commonality/sdk/node';
@@ -80,9 +81,8 @@ function createClients(privateKey: `0x${string}`) {
 }
 
 /** Compute the content-item ID the factory will use for a given canonical pair. */
-function computeContentId(channelCanonicalId: string, contentSuffix: string, separator = ':'): bigint {
-  const canonicalId = `${channelCanonicalId}${separator}${contentSuffix}`;
-  return BigInt(keccak256(toBytes(canonicalId)));
+function computeContentId(channelCanonicalId: string, contentSuffix: string): bigint {
+  return BigInt(hashCanonicalId(buildCanonicalContentId(channelCanonicalId, contentSuffix)));
 }
 
 /** keccak256 of the channel canonical ID string — used as the on-chain bytes32 channelId. */
@@ -121,7 +121,7 @@ const TWITTER_SUFFIXES = ['1000000000000000001', '1000000000000000002'] as const
 /** Canonical IDs that receive a seed content attestation. The Twitter contract
  *  has two posts; only the first is attested so the cause board can show 1 of 2. */
 export function seedMixedContentAlignmentCanonicalIds(): string[] {
-  return [`${TWITTER_CHANNEL}:${TWITTER_SUFFIXES[0]}`];
+  return [buildCanonicalContentId(TWITTER_CHANNEL, TWITTER_SUFFIXES[0])];
 }
 
 export function buildContractMetadata(
@@ -740,7 +740,7 @@ const COMMON_TABLE_SUFFIXES = ['warming-centre-dispatch', 'unattested-draft'] as
 
 /** Mixed attested/unattested essays for the Christianity cause board. */
 export function seedChristianContentAlignmentCanonicalIds(): string[] {
-  return [`${COMMON_TABLE_CHANNEL}:${COMMON_TABLE_SUFFIXES[0]}`];
+  return [buildCanonicalContentId(COMMON_TABLE_CHANNEL, COMMON_TABLE_SUFFIXES[0])];
 }
 
 /**

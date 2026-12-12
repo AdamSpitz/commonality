@@ -4,7 +4,7 @@
 # assemble them into one path-hosted IPFS directory, and pin that root bundle.
 #
 # The resulting root bundle is intended for names like:
-#   https://commonality.eth.limo/testnet/alignment/#/
+#   https://commonality.eth.limo/testnet/tally/#/
 #
 # It deliberately keeps individual app CIDs in the release metadata so any app
 # can still be pointed at a separate top-level/subdomain name later.
@@ -53,10 +53,8 @@ url_base_for_slug() {
 export_path_hosted_urls() {
   export VITE_COMMONALITY_URL="$(url_base_for_slug commonality)"
   export VITE_LAZYGIVING_URL="$(url_base_for_slug lazygiving)"
-  export VITE_ALIGNMENT_URL="$(url_base_for_slug alignment)"
   export VITE_TALLY_URL="$(url_base_for_slug tally)"
   export VITE_CONTENT_FUNDING_URL="$(url_base_for_slug content-funding)"
-  export VITE_CONCEPTSPACE_URL="$(url_base_for_slug conceptspace)"
 }
 
 upload_directory_to_pinata() {
@@ -199,10 +197,8 @@ cat > "$ASSEMBLY_ROOT/$ENVIRONMENT_PATH/index.html" <<'HTML'
 <ul>
   <li><a href="./commonality/#/">Commonality</a></li>
   <li><a href="./lazygiving/#/">LazyGiving</a></li>
-  <li><a href="./alignment/#/">Alignment</a></li>
   <li><a href="./tally/#/">Tally</a></li>
   <li><a href="./content-funding/#/">Content Funding</a></li>
-  <li><a href="./conceptspace/#/">Conceptspace</a></li>
 </ul>
 HTML
 

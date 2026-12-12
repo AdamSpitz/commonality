@@ -14,7 +14,7 @@ services:
     container_name: commonality-hardhat-node
     user: "${UID:-1000}:${GID:-1000}"
     ports:
-      - "8545:8545"
+      - "127.0.0.1:8545:8545"
     volumes:
       # Persist chain data - set COMMONALITY_DATA_DIR to configure location
       - ${COMMONALITY_DATA_DIR:-./data}/hardhat:/data
@@ -216,39 +216,6 @@ services:
     networks:
       - commonality
 
-  ui-ipfs-publisher-alignment:
-    image: commonality-ui-ipfs-publisher:dev
-    build:
-      context: .
-      additional_contexts:
-        localverifier: ../verifier
-      dockerfile: ui/Dockerfile
-    container_name: commonality-ui-ipfs-publisher-alignment
-    user: "${UID:-1000}:${GID:-1000}"
-    command: ["node", "scripts/publish-ui-to-ipfs.mjs"]
-    working_dir: /workspace
-    volumes:
-      - ./.env:/workspace/.env:ro
-      - ./ui/.env:/workspace/ui/.env:ro
-      - ./data/ui-ipfs/alignment:/artifacts
-    depends_on:
-      ipfs:
-        condition: service_healthy
-      hardhat-deploy:
-        condition: service_completed_successfully
-    environment:
-      - VITE_DOMAIN=alignment
-      - UI_IPFS_API_URL=http://ipfs:5001
-      - UI_IPFS_GATEWAY_URL=http://localhost:8080/ipfs
-      - VITE_ROUTER_MODE=hash
-      - VITE_IPFS_GATEWAY=http://localhost:8080/ipfs
-      - VITE_PLATFORM_API_URL=http://localhost:3001
-      - VITE_ETH_RPC_URL=http://127.0.0.1:8545
-      - UI_IPFS_ARTIFACT_DIR=/artifacts
-      - HOME=/tmp
-    networks:
-      - commonality
-
   ui-ipfs-publisher-content-funding:
     image: commonality-ui-ipfs-publisher:dev
     build:
@@ -304,39 +271,6 @@ services:
         condition: service_completed_successfully
     environment:
       - VITE_DOMAIN=tally
-      - UI_IPFS_API_URL=http://ipfs:5001
-      - UI_IPFS_GATEWAY_URL=http://localhost:8080/ipfs
-      - VITE_ROUTER_MODE=hash
-      - VITE_IPFS_GATEWAY=http://localhost:8080/ipfs
-      - VITE_PLATFORM_API_URL=http://localhost:3001
-      - VITE_ETH_RPC_URL=http://127.0.0.1:8545
-      - UI_IPFS_ARTIFACT_DIR=/artifacts
-      - HOME=/tmp
-    networks:
-      - commonality
-
-  ui-ipfs-publisher-conceptspace:
-    image: commonality-ui-ipfs-publisher:dev
-    build:
-      context: .
-      additional_contexts:
-        localverifier: ../verifier
-      dockerfile: ui/Dockerfile
-    container_name: commonality-ui-ipfs-publisher-conceptspace
-    user: "${UID:-1000}:${GID:-1000}"
-    command: ["node", "scripts/publish-ui-to-ipfs.mjs"]
-    working_dir: /workspace
-    volumes:
-      - ./.env:/workspace/.env:ro
-      - ./ui/.env:/workspace/ui/.env:ro
-      - ./data/ui-ipfs/conceptspace:/artifacts
-    depends_on:
-      ipfs:
-        condition: service_healthy
-      hardhat-deploy:
-        condition: service_completed_successfully
-    environment:
-      - VITE_DOMAIN=conceptspace
       - UI_IPFS_API_URL=http://ipfs:5001
       - UI_IPFS_GATEWAY_URL=http://localhost:8080/ipfs
       - VITE_ROUTER_MODE=hash
@@ -560,12 +494,10 @@ services:
       VITE_PAYMENT_TOKEN_DECIMALS: ${VITE_PAYMENT_TOKEN_DECIMALS:-}
       VITE_COMMONALITY_URL: ${VITE_COMMONALITY_URL:-http://commonality.localhost:8088/#/}
       VITE_LAZYGIVING_URL: ${VITE_LAZYGIVING_URL:-http://lazygiving.localhost:8088/#/}
-      VITE_ALIGNMENT_URL: ${VITE_ALIGNMENT_URL:-http://alignment.localhost:8088/#/}
       VITE_TALLY_URL: ${VITE_TALLY_URL:-http://tally.localhost:8088/#/}
       VITE_CONTENT_FUNDING_URL: ${VITE_CONTENT_FUNDING_URL:-http://content-funding.localhost:8088/#/}
       VITE_CIVILITY_URL: ${VITE_CIVILITY_URL:-http://civility.localhost:8088/#/}
       VITE_COMMON_SENSE_MAJORITY_URL: ${VITE_COMMON_SENSE_MAJORITY_URL:-http://common-sense-majority.localhost:8088/#/}
-      VITE_CONCEPTSPACE_URL: ${VITE_CONCEPTSPACE_URL:-http://conceptspace.localhost:8088/#/}
     depends_on:
       cause-assist:
         condition: service_healthy

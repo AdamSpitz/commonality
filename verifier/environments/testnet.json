@@ -17,10 +17,8 @@
   "optionalHosts": [
     "testnet.commonality.works",
     "lazygiving.testnet.commonality.works",
-    "alignment.testnet.commonality.works",
     "tally.testnet.commonality.works",
-    "content-funding.testnet.commonality.works",
-    "conceptspace.testnet.commonality.works"
+    "content-funding.testnet.commonality.works"
   ],
   "appUrls": [
     "https://testnet.commonality.works"

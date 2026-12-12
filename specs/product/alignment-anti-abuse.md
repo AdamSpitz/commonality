@@ -88,6 +88,6 @@ These two attack the cheapest abuse vectors with the least design overhead. The 
 
 ## Related
 
-- [end-user/alignment/how-alignment-works.md](../../docs/end-user/alignment/how-alignment-works.md) — the user-facing "where abuse comes in" section that this spec backs.
+- Cause boards now live on Commonality. The old Aligning user guide was removed with that site.
 - [end-user/shared/key-ideas/trust-networks.md](../../docs/end-user/shared/key-ideas/trust-networks.md) — the trust-graph mechanism this is layered on.
 - [nudger-immune-system.md](nudger-immune-system.md) — analogous anti-abuse thinking for the nudger surface.

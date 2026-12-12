@@ -36,7 +36,7 @@ export {
 // Note on pages: the route components (StatementFundingPortalPage,
 // CauseLeaderboardPage, ExplorerPage) are intentionally NOT re-exported here.
 // Domain route wrappers load them directly via dynamic `import()` (see
-// domains/alignment/manifest.tsx and domains/tally/manifest.tsx) so each route
+// domain manifests) so each route
 // stays in its own code-split chunk; re-exporting them from this eager barrel
 // would collapse those chunks. Those deep page imports are the second half of
 // this module's public API and map to package *subpath* exports (e.g.

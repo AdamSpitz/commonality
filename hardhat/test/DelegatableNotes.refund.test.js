@@ -202,15 +202,40 @@ describe("DelegatableNotes - Refund Into Note", function () {
     ).to.be.revertedWithCustomError(notes, "NotController");
   });
 
-  it("reverts for an unauthorized primary market", async function () {
+  it("reverts for a market other than the one recorded on the receipt", async function () {
     const receiptNoteId = await setUpDelegatedReceiptNote();
     await failTheContract();
     await expect(
       notes.connect(bob).refundIntoNote(
         receiptNoteId,
-        seller.address // not an authorized primary market
+        seller.address
       )
-    ).to.be.revertedWithCustomError(notes, "UnauthorizedMarket");
+    ).to.be.revertedWithCustomError(notes, "WrongPrimaryMarket");
+  });
+
+  it("blocks new purchases after factory deauthorization and still refunds existing receipts", async function () {
+    const receiptNoteId = await setUpDelegatedReceiptNote();
+    const paymentNoteId = await depositPaymentNote(alice, COST);
+    const market = await assuranceContract.getAddress();
+    await notes.connect(alice).setPrimaryMarketFactoryAuthorization(await assuranceFactory.getAddress(), false);
+
+    await expect(notes.connect(alice).purchaseFromPrimaryMarket(
+      [{ noteId: paymentNoteId, shares: COUNT }],
+      market,
+      await erc1155Token.getAddress(),
+      TOKEN_ID,
+      COUNT
+    )).to.be.revertedWithCustomError(notes, "UnauthorizedMarket");
+
+    await failTheContract();
+    const tx = await notes.connect(bob).refundIntoNote(receiptNoteId, market);
+    const receipt = await tx.wait();
+    const refundEvent = receipt.logs.find(log => log.fragment?.name === "RefundedIntoNote");
+    const refundNote = await notes.notes(refundEvent.args.outputNoteId);
+    expect(refundNote.amount).to.equal(COST);
+    expect(refundNote.donor).to.equal(alice.address);
+    expect(refundNote.delegate).to.equal(bob.address);
+    expect((await notes.notes(receiptNoteId)).donor).to.equal(ethers.ZeroAddress);
   });
 
   it("copies the payment note's rules onto the receipt and the receipt's current rules onto the refund", async function () {

@@ -184,20 +184,7 @@ function assertFileMentions(relativePath, requiredConcepts) {
 }
 
 function assertConceptspaceDocsInventory() {
-  assertFileMentions('docs/end-user/conceptspace/index.md', [
-    'IPFS CID',
-    'belief signatures',
-    'implication attestations',
-    'nudgers',
-    'trust settings',
-    'SDK API docs',
-    'Implementation packages',
-  ])
-  // Same treatment as every other end-user doc below: absolute hrefs are app
-  // routes or deployed file trees, not repo paths. assertEndUserLinksAreDeployable
-  // is what vets them.
-  assertMarkdownLinksExist('docs/end-user/conceptspace/index.md', { allowAbsoluteAppRoutes: true })
-
+  // Conceptspace is no longer a site. These are the statement/trust specs Tally and Commonality still use.
   const conceptspaceSpecs = [
     'specs/tech/subsystems/conceptspace/statements.md',
     'specs/tech/subsystems/conceptspace/displayable-documents.md',
@@ -230,12 +217,10 @@ for (const file of roleRoutingFiles) {
 const publicDomainDocs = [
   'commonality',
   'lazyGiving',
-  'alignment',
   'tally',
   'content-funding',
   'civility',
   'common-sense-majority',
-  'conceptspace',
 ]
 
 for (const domain of publicDomainDocs) {

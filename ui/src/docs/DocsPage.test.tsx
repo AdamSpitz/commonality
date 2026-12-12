@@ -181,6 +181,17 @@ describe('DocsPage', () => {
     expect(headings.length).toBeGreaterThan(0)
   })
 
+  it.each(['pledge-to-a-cause', 'become-a-delegate', 'help-connect-things'])(
+    'renders a current guide for the legacy %s role URL',
+    (slug) => {
+      mockUseParams.mockReturnValue({ '*': `roles/${slug}` })
+
+      renderDocsPage()
+
+      expect(screen.queryByRole('heading', { name: 'We could not find that guide.' })).not.toBeInTheDocument()
+    },
+  )
+
   it('renders README docs in subdirectories', () => {
     mockUseParams.mockReturnValue({ '*': 'key-ideas/README' })
 
@@ -247,16 +258,6 @@ describe('DocsPage', () => {
     for (const link of screen.getAllByRole('link', { name: 'walkthrough' })) {
       expect(link).toHaveAttribute('href', '/docs/use-case-walkthroughs/defunding')
     }
-  })
-
-  it('renders Conceptspace developer docs', () => {
-    mockUseParams.mockReturnValue({ '*': 'conceptspace' })
-
-    renderDocsPage()
-
-    expect(screen.queryByRole('heading', { name: 'We could not find that guide.' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /conceptspace developer docs/i })).toBeInTheDocument()
-    expect(screen.getByText(/generated TypeScript SDK reference/i)).toBeInTheDocument()
   })
 
   it('renders every bundled public doc route', () => {

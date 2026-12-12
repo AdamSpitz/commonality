@@ -791,7 +791,7 @@ contract DelegatableNotes is Context, Ownable, ReentrancyGuard, ERC1155Holder {
    */
   // slither-disable-next-line reentrancy-no-eth
   function refundIntoNote(uint256 noteId, address primaryMarket) external nonReentrant returns (uint256 refundNoteId) {
-    if (!isAuthorizedPrimaryMarket(primaryMarket)) revert UnauthorizedMarket();
+    // Factory authorization gates new purchases. Existing receipts stay bound to their market.
     Note memory receipt = _requireReceiptController(noteId, primaryMarket);
 
     (address paymentToken, uint256 refundValue) = _refundReceipt(

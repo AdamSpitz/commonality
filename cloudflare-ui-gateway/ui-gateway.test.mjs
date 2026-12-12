@@ -10,6 +10,46 @@ afterEach(() => {
   globalThis.caches = originalCaches
 })
 
+test('serves a holding page on an unpublished production hostname', async () => {
+  globalThis.fetch = async () => {
+    throw new Error('unpublished production host should not resolve IPNS')
+  }
+
+  const response = await proxyUiRequest(new Request('https://commonality.works/'), {
+    IPNS_COMMONALITY: '',
+    PINATA_GATEWAY_ORIGIN: 'https://gateway.pinata.cloud',
+  })
+
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('content-type'), /text\/html/)
+  const html = await response.text()
+  assert.match(html, /not live here yet/)
+  assert.match(html, /testnet\.commonality\.works/)
+})
+
+test('serves the holding page per unpublished production subdomain', async () => {
+  const response = await proxyUiRequest(new Request('https://lazygiving.commonality.works/anything'), {})
+  assert.equal(response.status, 200)
+  assert.match(await response.text(), /testnet\.commonality\.works/)
+})
+
+test('refuses to serve a production hostname through an IPNS pointer', async () => {
+  globalThis.fetch = async () => {
+    throw new Error('production host should not resolve IPNS')
+  }
+  const response = await proxyUiRequest(new Request('https://commonality.works/'), {
+    IPNS_COMMONALITY: 'k51-should-not-be-used',
+  })
+  assert.equal(response.status, 500)
+  assert.match(await response.text(), /not served through this IPNS worker/)
+})
+
+test('still treats a missing testnet release pointer as a bad deploy', async () => {
+  const response = await proxyUiRequest(new Request('https://tally.testnet.commonality.works/'), {})
+  assert.equal(response.status, 500)
+  assert.match(await response.text(), /missing binding IPNS_TALLY/)
+})
+
 test('resolves IPNS through KV and caches immutable CID responses at the edge', async () => {
   const cacheStore = new Map()
   const kvStore = new Map()
@@ -37,7 +77,7 @@ test('resolves IPNS through KV and caches immutable CID responses at the edge', 
   }
 
   const env = {
-    IPNS_ALIGNMENT: 'k51-test-edge-cache',
+    IPNS_TALLY: 'k51-test-edge-cache',
     PINATA_GATEWAY_ORIGIN: 'https://gateway.pinata.cloud',
     PINATA_GATEWAY_KEY: 'secret',
     CID_CACHE: {
@@ -50,7 +90,7 @@ test('resolves IPNS through KV and caches immutable CID responses at the edge', 
     },
   }
 
-  const request = new Request('https://alignment.testnet.commonality.works/', {
+  const request = new Request('https://tally.testnet.commonality.works/', {
     headers: { Accept: 'text/html' },
   })
 
@@ -100,11 +140,11 @@ test('falls back from a rate-limited gateway to a public CID gateway', async () 
   }
 
   const response = await proxyUiRequest(
-    new Request('https://alignment.testnet.commonality.works/', {
+    new Request('https://tally.testnet.commonality.works/', {
       headers: { Accept: 'text/html' },
     }),
     {
-      IPNS_ALIGNMENT: 'k51-test-rate-limit-fallback',
+      IPNS_TALLY: 'k51-test-rate-limit-fallback',
       PINATA_GATEWAY_ORIGIN: 'https://gateway.pinata.cloud',
     },
   )
@@ -149,11 +189,11 @@ test('falls back to index.html for browser navigation routes', async () => {
   }
 
   const response = await proxyUiRequest(
-    new Request('https://alignment.testnet.commonality.works/settings', {
+    new Request('https://tally.testnet.commonality.works/settings', {
       headers: { Accept: 'text/html' },
     }),
     {
-      IPNS_ALIGNMENT: 'k51-test-spa-fallback',
+      IPNS_TALLY: 'k51-test-spa-fallback',
       PINATA_GATEWAY_ORIGIN: 'https://gateway.pinata.cloud',
     },
   )

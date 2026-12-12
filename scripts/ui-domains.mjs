@@ -8,10 +8,8 @@ import { fileURLToPath } from 'node:url'
 export const uiDomains = [
   'commonality',
   'lazyGiving',
-  'alignment',
   'tally',
   'content-funding',
-  'conceptspace',
 ]
 
 const DEFAULT_LOCAL_PUBLISH_DOMAINS = ['commonality']
@@ -35,12 +33,10 @@ export function resolveLocalPublishDomains(env = process.env) {
 const localHostnames = {
   commonality: 'commonality.localhost',
   lazyGiving: 'lazygiving.localhost',
-  alignment: 'alignment.localhost',
   tally: 'tally.localhost',
   'content-funding': 'content-funding.localhost',
   civility: 'civility.localhost',
   'common-sense-majority': 'common-sense-majority.localhost',
-  conceptspace: 'conceptspace.localhost',
   noninflammatory: 'civility.localhost',
   csm: 'common-sense-majority.localhost',
 }

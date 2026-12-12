@@ -38,7 +38,7 @@ The water-infrastructure scenario has each town run its own contract that feeds 
 
 ### 4. Recurring / standing pledges
 
-The scenarios are denominated in $/month with ongoing thresholds, not one-shot goals. Aligning's [pledge-to-a-cause.md](/docs/end-user/alignment/pledge-to-a-cause.md) already involves monthly pledges, so this may be largely covered on the Aligning side — but it should be confirmed that standing pledges with an ongoing (not one-time) threshold are actually supported by the contract layer, since the credible-threat scenarios depend on it.
+The scenarios are denominated in $/month with ongoing thresholds, not one-shot goals. Commonality already involves monthly pledges, so this may be largely covered on the Aligning side — but it should be confirmed that standing pledges with an ongoing (not one-time) threshold are actually supported by the contract layer, since the credible-threat scenarios depend on it.
 
 ### 5. Credible-threat *presentation* layer
 

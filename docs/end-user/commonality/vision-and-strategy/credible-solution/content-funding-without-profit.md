@@ -33,7 +33,7 @@ The hard question was never the profit cap. It's whether creators believe paymen
 
 - **How big the pools look.** A large, visible pool pulls in supply. "Someone might tip you" doesn't.
 - **How predictable payouts are.** A committed budget per period (for example, "$X a month split among qualifying pieces") reads like a prize, and creators understand prizes. A finite pool spread thinly over a lot of qualifying content feels like a lottery.
-- **Whether the evaluators can be gamed.** Once money follows an evaluator's verdict, creators will write to the evaluator instead of to readers. [Open, swappable evaluators](../../../alignment/ai-evaluators.md) help, but this needs ongoing attention.
+- **Whether the evaluators can be gamed.** Once money follows an evaluator's verdict, creators will write to the evaluator instead of to readers. [Open, swappable evaluators](../../index.md) help, but this needs ongoing attention.
 
 ## The framing that works
 

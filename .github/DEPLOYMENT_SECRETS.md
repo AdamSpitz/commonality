@@ -45,9 +45,6 @@ These secrets must be configured in your GitHub repository settings:
 ### `IPNS_PRIVATE_KEY_TESTNET_LAZYGIVING`
 Same as above, for lazygiving.testnet.commonality.works
 
-### `IPNS_PRIVATE_KEY_TESTNET_ALIGNMENT`
-Same as above, for alignment.testnet.commonality.works (redirects to aligning.works)
-
 ### `IPNS_PRIVATE_KEY_TESTNET_TALLY`
 Same as above, for tally.testnet.commonality.works
 
@@ -59,9 +56,6 @@ Same as above, for civility.testnet.commonality.works
 
 ### `IPNS_PRIVATE_KEY_TESTNET_COMMON_SENSE_MAJORITY`
 Same as above, for common-sense-majority.testnet.commonality.works
-
-### `IPNS_PRIVATE_KEY_TESTNET_CONCEPTSPACE`
-Same as above, for conceptspace.testnet.commonality.works
 
 ### `IPNS_PRIVATE_KEY_TESTNET_CAUSESTARTER`
 Same as above, for causestarter.testnet.commonality.works
