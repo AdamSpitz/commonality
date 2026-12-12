@@ -4,7 +4,7 @@ Thinking notes, 2026-09-25. Not a decision, not legal advice, and not a plan to 
 
 The discussion follow-up and priority list at the end capture the latest direction. Earlier sections retain the original candidates for context; mandatory expiry, a separate cancellation watcher, and automatic termination on contribution are not the preferred first version.
 
-Three items already in [TODO.md](/TODO.md) are the working baseline, and this file does not reopen them:
+Three items are the working baseline. They are recorded here, not as open to-dos, and this file does not reopen them:
 
 - One hop. The delegate cannot pass spending authority onward unless the donor approves that next person.
 - One voice. The donor is authorizing a spend. The delegate promises nothing. Intent is public and does not bind. Commonality does not choose or supervise the delegate. "Scout" remains the word for an early contributor who may be reimbursed at cost, not a manager of other people's money.

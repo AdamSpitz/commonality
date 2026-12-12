@@ -32,7 +32,7 @@ Job C is statements only. Jobs A/B/D create on-chain activity. Tiny (A) **does n
 
 ### B — Demo
 
-Implemented. `data/seed-worker-outputs.json` replayed on `seed=demo`. **Never fully walked in the UI** after the Riverside garden storyline. Local public-goods use cases A5/E2 still thin. See root `TODO.md`.
+Implemented. `data/seed-worker-outputs.json` replayed on `seed=demo`. **Never fully walked in the UI** after the Riverside garden storyline. Local public-goods use cases A5/E2 still thin. Parked in root `someday-maybe.md`.
 
 ### C — Real statements
 
@@ -95,5 +95,5 @@ Batch 2 keeps those four families and adds the accepted abortion bridge, the acc
 ## Pointers
 
 - Kinds of data also summarized in [`README.md`](./README.md), [seed-content rationale](/specs/tech/subsystems/conceptspace/seed-content/README.md), [local development](/workflow/local-development.md).
-- One-shot engineering leftovers stay in root [`TODO.md`](/TODO.md) (demo UI pass, implication-regression refresh, funding-portal seed tests).
+- Demo UI pass and implication-regression refresh are parked in root [`someday-maybe.md`](/someday-maybe.md), not the active inbox.
 - Do not file a second Christianity, a second abortion wording, or random `universe.json` statements into tiny.

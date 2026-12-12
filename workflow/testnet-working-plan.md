@@ -153,9 +153,9 @@ Item 9 is on in `scripts/verifier-nightly-deep-cadence.sh`. Item 10 is the LLM o
 
 - Mainnet, ENS spend beyond what deployment.md already documents, Hardhat 2→3.
 - Fake-data job D at 1000+ users; graphs; indexer deep-compare (PLAN.md).
-- Commonality believer-set indexer aggregate and StatementPicker top-100 window (inbox; scale, not “lab is down”).
-- Product messaging / founder-first copy (verifier `facet.product`).
-- Admin-mode design, GitHub Issues migration, alternate UIs for Sam (inbox).
+- Commonality believer-set indexer aggregate and StatementPicker top-100 window ([someday-maybe.md](../someday-maybe.md); scale, not “lab is down”).
+- Product messaging / founder-first copy (verifier `facet.product`). The stale ui-domains rewrite is still on root [TODO.md](../TODO.md).
+- Admin-mode design and alternate UIs for Sam are dropped or parked. GitHub Issues migration is still an open call in [inbox.md](../inbox.md).
 - Replacing the eight sites with Commonality-only on testnet without an Ask.
 
 ## How to work
@@ -177,4 +177,4 @@ Item 9 is on in `scripts/verifier-nightly-deep-cadence.sh`. Item 10 is the LLM o
 - [privy-pimlico-setup.md](./privy-pimlico-setup.md), [sponsored-gas-live-trace.md](./sponsored-gas-live-trace.md).
 - `verifier/environments/testnet.json` — hosts and required config the smoke actually checks.
 - [../fake-data-generation/PLAN.md](../fake-data-generation/PLAN.md) — do not mix with this plan.
-- Root [../TODO.md](../TODO.md) — one-shot leftovers (verifier signature, portal `0n`, demo-seed UI pass).
+- Root [../TODO.md](../TODO.md) — active one-shots. Parked notes: [../someday-maybe.md](../someday-maybe.md).
