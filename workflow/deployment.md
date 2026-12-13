@@ -561,7 +561,7 @@ The old `verifier:full-launch` supervisor and the `root` apex have been retired.
 
 - [ ] Testnet indexer has been running stably for at least a week
 - [ ] Paid RPC endpoint (Alchemy/Infura) configured — public endpoints will rate-limit the indexer
-- [ ] Render services moved off `plan: standard` only if load requires it (standard is fine to start)
+- [ ] Render instance sizes match load. Testnet platform API, attester host, and worker host stay on `starter` unless they run out of memory. Do not put a service on `standard` "to start."
 - [ ] `autoDeploy: false` on mainnet services; deploy from tagged releases
 - [ ] Postgres add-on has automated backups enabled
 - [ ] Monitoring: at least Sentry (or similar) on the AI services

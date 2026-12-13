@@ -114,6 +114,8 @@ services:
         sync: false  # Secret: dedicated funded hot wallet
       - key: START_BLOCK
         value: "${START_BLOCK}"
+      # Includes the alignment contract prefix so a redeploy does not reuse a
+      # cursor written for the previous contract. The old file stays on the disk.
       - key: STATE_FILE
         value: /data/alignment-trust-bootstrap.base-sepolia.c9c51851.json
       - key: DENYLIST_FILE
@@ -418,7 +420,7 @@ services:
         value: "false"
     healthCheckPath: /health
     autoDeploy: true
-    plan: standard
+    plan: starter
     disk:
       name: commonality-attester-data
       mountPath: /data
@@ -486,7 +488,7 @@ services:
         value: "https://ipfs.io/ipfs"
     healthCheckPath: /health
     autoDeploy: true
-    plan: standard
+    plan: starter
 
   # Bundled AI service host (Bundle B — Workers)
   - type: web
@@ -616,4 +618,4 @@ services:
         value: "false"
     healthCheckPath: /health
     autoDeploy: true
-    plan: standard
+    plan: starter

@@ -417,7 +417,7 @@ services:
         value: "false"
     healthCheckPath: /health
     autoDeploy: true
-    plan: standard
+    plan: starter
     disk:
       name: commonality-attester-data
       mountPath: /data
@@ -485,7 +485,7 @@ services:
         value: "https://ipfs.io/ipfs"
     healthCheckPath: /health
     autoDeploy: true
-    plan: standard
+    plan: starter
 
   # Bundled AI service host (Bundle B — Workers)
   - type: web
@@ -615,4 +615,4 @@ services:
         value: "false"
     healthCheckPath: /health
     autoDeploy: true
-    plan: standard
+    plan: starter
