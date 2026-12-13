@@ -15,6 +15,8 @@ Also, don't let any of the items get too long; usually there's a separate .md fi
 
 ## Main list
 
+- Deploy Render `commonality-platform-api` so public browser routes allow any origin. Do not add `civility.works` to `CORS_ALLOWED_ORIGINS`; that list now gates `/onramp/*` only. A restart does not ship the code.
+
 - Replace/scopedown external account tokens: Cloudflare scoped DNS token instead of global key; Render/Pinata scoped as narrowly as possible; OpenRouter spend limit.
 
 - Create the 2-of-3 Safe for the contract-admin role (hardware wallet + phone + offline backup) and record its address in `deployments/operator-addresses.env`. Only remaining human step from the 2026-07-27 governance decision. Contract/ops work is blocked on it: [security-recoverability.md](workflow/security-recoverability.md#decision-adam-2026-07-27).

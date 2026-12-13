@@ -33,7 +33,7 @@ CORS_ALLOWED_ORIGINS=https://testnet.commonality.works,https://lazygiving.testne
 CLAIM_PAGE_BASE_URL=https://content-funding.testnet.commonality.works/#/claim
 ```
 
-`CORS_ALLOWED_ORIGINS` must be either `*` or explicit bare origins. The current platform API parser does not support `https://*.testnet.commonality.works`.
+`CORS_ALLOWED_ORIGINS` must be either `*` or explicit bare origins. The parser does not support `https://*.testnet.commonality.works`. After the public-surface CORS change, that list gates `/onramp/*` only. Do not append a vertical hostname such as `https://civility.works` so its browser can call resolve or sponsored gas; those routes allow any origin. A restart does not pick up env, and this CORS change itself needs a deploy of `commonality-platform-api`.
 
 The nested `*.testnet.commonality.eth.limo` origins are not operational browser URLs and are not in this allowlist. As of 2026-06-01, eth.limo fails TLS handshakes for our nested testnet ENS names even with valid resolver/contenthash records; see `workflow/deployment.md` before spending mainnet gas re-testing this.
 

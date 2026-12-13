@@ -46,7 +46,7 @@ describe('createApp CORS', () => {
     }
   });
 
-  it('responds to allowed preflight requests for configured origins', async () => {
+  it('allows any origin on public vertical routes even when an allowlist is set', async () => {
     const server = await startTestServer({
       configOverrides: {
         corsAllowedOrigins: ['https://ui.example'],
@@ -54,7 +54,32 @@ describe('createApp CORS', () => {
     });
 
     try {
-      const response = await fetch(`${server.baseUrl}/resolve/channel`, {
+      const response = await fetch(`${server.baseUrl}/sponsored-gas/paymaster`, {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'https://civility.works',
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'content-type',
+        },
+      });
+
+      assert.strictEqual(response.status, 204);
+      assert.strictEqual(response.headers.get('access-control-allow-origin'), '*');
+      assert.strictEqual(response.headers.get('vary'), 'Access-Control-Request-Headers');
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('responds to allowed onramp preflight requests for configured origins', async () => {
+    const server = await startTestServer({
+      configOverrides: {
+        corsAllowedOrigins: ['https://ui.example'],
+      },
+    });
+
+    try {
+      const response = await fetch(`${server.baseUrl}/onramp/coinbase/session`, {
         method: 'OPTIONS',
         headers: {
           Origin: 'https://ui.example',
@@ -79,7 +104,7 @@ describe('createApp CORS', () => {
     }
   });
 
-  it('rejects disallowed preflight origins', async () => {
+  it('rejects disallowed onramp preflight origins', async () => {
     const server = await startTestServer({
       configOverrides: {
         corsAllowedOrigins: ['https://ui.example'],
@@ -87,7 +112,7 @@ describe('createApp CORS', () => {
     });
 
     try {
-      const response = await fetch(`${server.baseUrl}/resolve/channel`, {
+      const response = await fetch(`${server.baseUrl}/onramp/coinbase/session`, {
         method: 'OPTIONS',
         headers: {
           Origin: 'https://evil.example',
