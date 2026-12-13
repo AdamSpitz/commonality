@@ -45,7 +45,7 @@ All configuration is via environment variables.
 ### Core
 
 - `PORT` default `3001`
-- `CORS_ALLOWED_ORIGINS` default `*`; either `*` for wildcard CORS or a comma-separated list of bare origins like `https://app.example.com,http://localhost:5173`
+- `CORS_ALLOWED_ORIGINS` default `*`. `*` opens every route. A comma-separated list of bare origins (like `https://app.example.com,http://localhost:5173`) gates only `/onramp/*`, which creates Coinbase sessions with operator credentials. Resolve, policy content, verification, claim relay, and sponsored gas allow any browser origin so a vertical site does not have to be registered.
 - `COMMONALITY_TWITTER_HANDLE` default `@commonality`
 - `CLAIM_PAGE_BASE_URL` optional public base URL used in challenge tweet templates
 - `CONTENT_SUBMISSIONS_FILE_PATH` default `./platform-api-content-submissions.json`
@@ -106,7 +106,7 @@ All configuration is via environment variables.
 npm run dev --workspace=@commonality/platform-api-service
 ```
 
-Cross-origin browser requests are enabled by default. Set `CORS_ALLOWED_ORIGINS` to a comma-separated allowlist if you want the service to echo only specific origins instead of `*`.
+Cross-origin browser requests are enabled for the public vertical surface. Set `CORS_ALLOWED_ORIGINS` to a comma-separated allowlist only to restrict Coinbase onramp to operator sites. Do not add a third-party vertical hostname to that list.
 
 The local docker-compose stack also starts this service and exposes it at `http://localhost:3001`:
 

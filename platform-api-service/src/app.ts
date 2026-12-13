@@ -265,6 +265,10 @@ export function createApp(
   return app;
 }
 
+function isOperatorOnlyCorsPath(path: string): boolean {
+  return path === '/onramp' || path.startsWith('/onramp/');
+}
+
 function createCorsMiddleware(config: PlatformApiServiceConfig) {
   const allowAnyOrigin = config.corsAllowedOrigins === '*';
   const allowedOrigins = allowAnyOrigin ? undefined : new Set(config.corsAllowedOrigins);
@@ -272,11 +276,16 @@ function createCorsMiddleware(config: PlatformApiServiceConfig) {
   return (req: Request, res: Response, next: NextFunction) => {
     const origin = req.headers.origin;
     const requestHeaders = req.headers['access-control-request-headers'];
+    // Vertical sites call resolve, policy, verify, claim relay, and sponsored gas
+    // from hostnames this operator does not control. The allowlist only gates
+    // Coinbase onramp, which uses operator credentials. Other abuse limits are
+    // rate limits and the paymaster's call restrictions, not Origin.
+    const unrestricted = allowAnyOrigin || !isOperatorOnlyCorsPath(req.path);
     const isAllowedOrigin = typeof origin === 'string' &&
-      (allowAnyOrigin || allowedOrigins?.has(origin) === true);
+      (unrestricted || allowedOrigins?.has(origin) === true);
 
     if (isAllowedOrigin && typeof origin === 'string') {
-      res.setHeader('Access-Control-Allow-Origin', allowAnyOrigin ? '*' : origin);
+      res.setHeader('Access-Control-Allow-Origin', unrestricted ? '*' : origin);
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
@@ -290,7 +299,7 @@ function createCorsMiddleware(config: PlatformApiServiceConfig) {
         'x-commonality-policy-digest, x-commonality-policy-status',
       );
 
-      if (!allowAnyOrigin) {
+      if (!unrestricted) {
         res.setHeader('Vary', appendVaryHeader(res.getHeader('Vary'), 'Origin'));
       }
       if (typeof requestHeaders === 'string' && requestHeaders.trim()) {
