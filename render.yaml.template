@@ -115,7 +115,7 @@ services:
       - key: START_BLOCK
         value: "${START_BLOCK}"
       - key: STATE_FILE
-        value: /data/alignment-trust-bootstrap.base-sepolia.json
+        value: /data/alignment-trust-bootstrap.base-sepolia.c9c51851.json
       - key: DENYLIST_FILE
         value: /data/denylist.txt
       - key: PAUSE_FILE
