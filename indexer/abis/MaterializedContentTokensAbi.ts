@@ -210,6 +210,11 @@ export const MaterializedContentTokensAbi = [
   },
   {
     "inputs": [],
+    "name": "InvalidContentIdSeparator",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "NoProspectiveBalance",
     "type": "error"
   },

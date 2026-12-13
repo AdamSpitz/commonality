@@ -35,6 +35,7 @@ export function FundingPortalSummary({
   const [totalRaised, setTotalRaised] = useState<Awaited<ReturnType<typeof getTotalFundingForCause>>['totalRaisedAcrossProjects']>([])
   const [remainingToThreshold, setRemainingToThreshold] = useState<Awaited<ReturnType<typeof getTotalFundingForCause>>['remainingToThreshold']>([])
   const [totalUnreimbursed, setTotalUnreimbursed] = useState<Awaited<ReturnType<typeof getTotalFundingForCause>>['totalUnreimbursed']>([])
+  const [unknownUnreimbursed, setUnknownUnreimbursed] = useState(0)
   const [earmarked, setEarmarked] = useState<Awaited<ReturnType<typeof getTotalFundingForCause>>['totalAvailableFromNotes']>([])
   const [earmarkContributors, setEarmarkContributors] = useState(0)
   const [monthlyPledged, setMonthlyPledged] = useState<bigint>(0n)
@@ -59,6 +60,7 @@ export function FundingPortalSummary({
         setTotalRaised(fundingMetrics.totalRaisedAcrossProjects)
         setRemainingToThreshold(fundingMetrics.remainingToThreshold)
         setTotalUnreimbursed(fundingMetrics.totalUnreimbursed)
+        setUnknownUnreimbursed(fundingMetrics.projectsWithUnknownReimbursement ?? 0)
         setEarmarked(fundingMetrics.totalAvailableFromNotes)
         setEarmarkContributors(fundingMetrics.noteContributorCount ?? 0)
         setProjectCount(fundingMetrics.projectCount)
@@ -177,6 +179,11 @@ export function FundingPortalSummary({
               Unreimbursed (Succeeded)
             </Typography>
             <Typography variant="h6">{formatCurrencyTotals(totalUnreimbursed, portalCurrency)}</Typography>
+            {unknownUnreimbursed > 0 && (
+              <Typography variant="caption" color="warning.main" display="block">
+                {unknownUnreimbursed} project{unknownUnreimbursed === 1 ? '' : 's'} could not be read and {unknownUnreimbursed === 1 ? 'is' : 'are'} not included
+              </Typography>
+            )}
           </Box>
 
           <Box>

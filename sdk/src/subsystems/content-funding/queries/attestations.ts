@@ -1,7 +1,7 @@
 import { keccak256, stringToBytes } from 'viem';
 import type { SDKMachinery } from '../../../machinery.js';
-import { fetchEvents } from '../../../utils/eventCacheClient.js';
 import { decodeAlignmentAttestationEvent } from '../../../utils/eventDecoder.js';
+import { fetchDecodedAlignmentLifecycleEvents } from '../../alignment-attestations/queries.js';
 import { cidToBytes32, type IpfsCidV1 } from '../../../utils/cid-types.js';
 import type { ContentItem } from '../folds.js';
 import type { ContentAttestationRecord } from './views.js';
@@ -9,6 +9,33 @@ import { uniqueContentItems } from './views.js';
 import { fetchAndFoldContentFundingState } from './fetch-state.js';
 
 type DecodedAlignmentAttestationEvent = NonNullable<ReturnType<typeof decodeAlignmentAttestationEvent>>;
+type LifecycleEvent = Awaited<ReturnType<typeof fetchDecodedAlignmentLifecycleEvents>>[number];
+
+/**
+ * Attestation events still in force: any attestation followed (in chain order) by a
+ * revocation for the same attester, subject, statement and topic is dropped.
+ */
+function unrevokedAttestations(events: LifecycleEvent[]): DecodedAlignmentAttestationEvent[] {
+  const ordered = [...events].sort((a, b) => {
+    if (a.blockNumber !== b.blockNumber) return a.blockNumber < b.blockNumber ? -1 : 1;
+    return a.logIndex - b.logIndex;
+  });
+  const live = new Map<string, DecodedAlignmentAttestationEvent>();
+  for (const event of ordered) {
+    const key = [event.attester, event.subjectId, event.statementId, event.topicStatementId ?? '']
+      .join('-').toLowerCase();
+    if ('revoked' in event && event.revoked === true) live.delete(key);
+    else live.set(key, event);
+  }
+  return [...live.values()];
+}
+
+async function fetchUnrevokedAttestations(
+  machinery: SDKMachinery,
+  params: Parameters<typeof fetchDecodedAlignmentLifecycleEvents>[1],
+): Promise<DecodedAlignmentAttestationEvent[]> {
+  return unrevokedAttestations(await fetchDecodedAlignmentLifecycleEvents(machinery, params));
+}
 
 /**
  * Compute the keccak256 hash of a canonical content ID for use as an AlignmentAttestation subjectId.
@@ -95,15 +122,7 @@ export async function getContentAttestations(
 
   const subjectId = getContentSubjectId(canonicalContentId);
 
-  const events = await fetchEvents(machinery, {
-    eventName: 'AlignmentAttestation',
-    topic2: subjectId,
-    limit: 100,
-  });
-
-  const decodedEvents = events
-    .map(e => decodeAlignmentAttestationEvent(e))
-    .filter((e): e is DecodedAlignmentAttestationEvent => e !== null);
+  const decodedEvents = await fetchUnrevokedAttestations(machinery, { topic2: subjectId });
 
   if (decodedEvents.length === 0) {
     return [];
@@ -151,7 +170,6 @@ export interface StatementSupportingContentRecord {
 export interface StatementSupportingContentOptions {
   noninflammatoryTopicCid?: IpfsCidV1;
   trustedAttesters?: Iterable<string>;
-  limit?: number;
 }
 
 function filterAttestationsByTrustedAttesters(
@@ -217,15 +235,7 @@ export async function getStatementSupportingContent(
   const contracts = machinery.contractAddresses;
   if (!contracts?.alignmentAttestations) return [];
 
-  const events = await fetchEvents(machinery, {
-    eventName: 'AlignmentAttestation',
-    topic3: cidToBytes32(statementCid),
-    limit: options.limit ?? 500,
-  });
-
-  let supportEvents = events
-    .map(e => decodeAlignmentAttestationEvent(e))
-    .filter((e): e is DecodedAlignmentAttestationEvent => e !== null);
+  let supportEvents = await fetchUnrevokedAttestations(machinery, { topic3: cidToBytes32(statementCid) });
 
   if (options.noninflammatoryTopicCid) {
     supportEvents = supportEvents.filter(event => event.topicStatementId === options.noninflammatoryTopicCid);
@@ -249,14 +259,7 @@ export async function getStatementSupportingContent(
   await Promise.all(candidateSubjects.map(async (subject) => {
     const item = contentBySubject.get(subject);
     if (!item) return;
-    const subjectEvents = await fetchEvents(machinery, {
-      eventName: 'AlignmentAttestation',
-      topic2: getContentSubjectId(item.canonicalId),
-      limit: 100,
-    });
-    let decoded = subjectEvents
-      .map(e => decodeAlignmentAttestationEvent(e))
-      .filter((e): e is DecodedAlignmentAttestationEvent => e !== null);
+    let decoded = await fetchUnrevokedAttestations(machinery, { topic2: getContentSubjectId(item.canonicalId) });
     if (options.noninflammatoryTopicCid) {
       decoded = decoded.filter(event => (
         event.statementId === options.noninflammatoryTopicCid &&

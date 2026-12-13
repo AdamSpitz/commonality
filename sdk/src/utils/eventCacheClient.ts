@@ -679,7 +679,7 @@ export async function fetchLazyGivingProjectEvents(
       limit: 10,
     }),
     fetchEvents(machinery, {
-      eventName: 'CreatorContractCreated',
+      eventName: 'CreatorContractCreatedV2',
       topic1: paddedAddress,
       limit: 10,
     }),

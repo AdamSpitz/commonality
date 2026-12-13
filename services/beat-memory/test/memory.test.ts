@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -1337,6 +1337,62 @@ describe("beat context memory", () => {
 			const allKeywords = groups.flatMap((g) => g.keywords);
 			assert.ok(allKeywords.includes("border") || allKeywords.includes("wall"));
 			assert.ok(allKeywords.includes("climate") || allKeywords.includes("tax"));
+		});
+	});
+});
+
+describe("beat memory file load/save", () => {
+	it("treats a missing file as empty", async () => {
+		await withTempDir(async (dir) => {
+			const state = await loadBeatContextMemoryState(join(dir, "missing.json"));
+			assert.deepEqual(state.observations, []);
+		});
+	});
+
+	it("refuses to treat a corrupt file as empty, and leaves it untouched", async () => {
+		await withTempDir(async (dir) => {
+			const filePath = join(dir, "memory.json");
+			await writeFile(filePath, '{"observations": [', "utf-8");
+			await assert.rejects(loadBeatContextMemoryState(filePath), /not valid JSON/);
+			assert.equal(await readFile(filePath, "utf-8"), '{"observations": [');
+		});
+	});
+
+	it("rethrows read errors other than a missing file", async () => {
+		await withTempDir(async (dir) => {
+			// Reading a directory fails with EISDIR, not ENOENT.
+			await assert.rejects(loadBeatContextMemoryState(dir), { code: "EISDIR" });
+		});
+	});
+
+	it("rejects valid JSON with an invalid memory shape", async () => {
+		await withTempDir(async (dir) => {
+			const filePath = join(dir, "memory.json");
+			for (const raw of ["[]", '{"observations":[],"sourceAssessments":{}}']) {
+				await writeFile(filePath, raw, "utf-8");
+				await assert.rejects(loadBeatContextMemoryState(filePath), /invalid/);
+				assert.equal(await readFile(filePath, "utf-8"), raw);
+			}
+		});
+	});
+
+	it("loads older memory files that omit optional fields", async () => {
+		await withTempDir(async (dir) => {
+			const filePath = join(dir, "memory.json");
+			await writeFile(filePath, '{"observations":[]}', "utf-8");
+			const state = await loadBeatContextMemoryState(filePath);
+			assert.deepEqual(state.observations, []);
+			assert.deepEqual(state.sourceAssessments, []);
+		});
+	});
+
+	it("saves via rename, leaving no temp file behind", async () => {
+		await withTempDir(async (dir) => {
+			const filePath = join(dir, "memory.json");
+			const empty = await loadBeatContextMemoryState(filePath);
+			await saveBeatContextMemoryState(filePath, empty);
+			assert.deepEqual(await readdir(dir), ["memory.json"]);
+			assert.deepEqual((await loadBeatContextMemoryState(filePath)).observations, []);
 		});
 	});
 });

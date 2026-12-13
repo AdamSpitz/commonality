@@ -148,21 +148,15 @@ services:
         value: production
       - key: PONDER_SCRIPT
         value: start
-      # Ponder 0.15 builds through Vite even in start mode. Render's native file
-      # watcher limit can otherwise crash startup with EMFILE while watching /app.
-      - key: CHOKIDAR_USEPOLLING
-        value: "true"
       - key: DATABASE_URL
         fromDatabase:
           name: commonality-indexer-db
           property: connectionString
-      # Changing this name wipes the event cache and forces a full historical
-      # resync (Alchemy CUs). Bump only with INDEXER_ALLOW_SCHEMA_BUMP=1 after
-      # an incompatible onchainTable change — never as a schema-lock workaround.
-      - key: DATABASE_SCHEMA
-        value: commonality_base_sepolia_v6
-      - key: PONDER_EXPERIMENTAL_DB
-        value: platform
+      # Postgres schema holding the raw-log event cache. Changing it replays all
+      # history against the RPC (Alchemy CUs). Bump only with
+      # INDEXER_ALLOW_SCHEMA_BUMP=1 (checked by scripts/smoke-check-render.mjs).
+      - key: INDEXER_PROTOTYPE_SCHEMA
+        value: raw_log
       - key: PONDER_CHAIN
         sync: false  # Set in Render dashboard: base-sepolia or mainnet
       - key: PONDER_RPC_URL_84532
@@ -171,10 +165,9 @@ services:
         sync: false  # Secret: RPC provider URL (contains API key)
       - key: PONDER_ETH_GET_LOGS_BLOCK_RANGE
         value: 10000
-      - key: PONDER_POLL_INTERVAL_MS
-        value: "4000"
-      - key: PONDER_RPC_MAX_RESPONSE_BODY_SIZE
-        value: 0
+      # Hosted poll interval. indexer/start.sh maps this onto the engine.
+      - key: INDEXER_POLL_INTERVAL_MS
+        value: "12000"
       - key: INDEXER_DEPLOYMENT_MANIFEST
         value: "{\"chains\":{\"base-sepolia\":{\"Beliefs\":[{\"address\":\"0x2034bE564f99802A993FAD81cfd00DA2a45412f6\",\"startBlock\":70954752}],\"Implications\":[{\"address\":\"0x168f341aBFf7Db051d43A2d865544682eE026F52\",\"startBlock\":70954756}],\"TrustRegistry\":[{\"address\":\"0x3a93BAB464Cc20333076b83490DE40357094355E\",\"startBlock\":42768673}],\"AccountAssertions\":[{\"address\":\"0x3991162F03F888f52FB2C655024Ba787F39A1367\",\"startBlock\":42768673}],\"SuggestedNames\":[{\"address\":\"0x87bceD5419859Fa41cFfc75a4FCF25030d53856a\",\"startBlock\":53602087}],\"AlignmentAttestations\":[{\"address\":\"0xC9c51851f25A62683441e06e9034B9d1dD952EB8\",\"startBlock\":70954760}],\"MutableRefUpdater\":[{\"address\":\"0x472f9A996546bcc7572692B002B63483F3cDB70e\",\"startBlock\":42768673}],\"NudgePublications\":[{\"address\":\"0x97b249bB021D530f66e6DEdc7fb042c2c3DC01D6\",\"startBlock\":70954950}],\"StatementImages\":[{\"address\":\"0xC34A7E518d6BcAf211F340E2245b5EFC173a537f\",\"startBlock\":70954955}],\"PublishedData\":[{\"address\":\"0xC4074f563DA9E2b9751629e9A3213eB02099513e\",\"startBlock\":47467743}],\"BeneficiaryIdentity\":[{\"address\":\"0xFb59B09570476e6f70d79931C636f0d6B3323d39\",\"startBlock\":70954824}],\"NoteIntent\":[{\"address\":\"0x3eC52B95e1E53aBBA838d380551B7ab99681CA97\",\"startBlock\":53602094}],\"DelegatableNotes\":[{\"address\":\"0x53A56385339b190241Adf2b9a1e398d4Fe012AC9\",\"startBlock\":70954787}],\"RecurringPledges\":[{\"address\":\"0x687e6a394BB05C5C4bc8821E01e3fFBAaADb7e90\",\"startBlock\":70954791}],\"AssuranceContractFactory\":[{\"address\":\"0xD04bA0C93167cd739E20DA4a4729aa90A298C38D\",\"startBlock\":70954777}],\"FixedControllerFactory\":[{\"address\":\"0xC6e7a5D342ca31C21dBF0576fBcb29A7866B015B\",\"startBlock\":70954962}],\"ProjectFactory\":[{\"address\":\"0x8AfF7686D3E447f4b0D66d08b958c8F249c663a6\",\"startBlock\":70954994}],\"ERC1155Factory\":[{\"address\":\"0xcdB3D4Fa01e95052215e74B8AF3cF48740A37461\",\"startBlock\":70954782}],\"ContentRegistry\":[{\"address\":\"0xA4f5EF365dA943f7f37D7e1C8a81f388AF8B7f0B\",\"startBlock\":70954830}],\"BeneficiaryRegistry\":[{\"address\":\"0xBE6c9F4f363b5057D0d3dFe9066833AF4Bbc3668\",\"startBlock\":70954835}],\"PaymentTokenRegistry\":[{\"address\":\"0x9A8b876338A31df83dbB3906d8BB192b44317542\",\"startBlock\":70954768}],\"ReputationPointsToken\":[{\"address\":\"0xFD781070E647A2C37DCb8C1ABf84f867CEA725a0\",\"startBlock\":70954839}],\"BeneficiaryEscrow\":[{\"address\":\"0x2e54F470F13D2A79322d88A2377E73314f4Fa9b6\",\"startBlock\":70954876}],\"CreatorAssuranceDeployer\":[{\"address\":\"0x474487e935F435D327Beae8516B66C4D549C6f1e\",\"startBlock\":70954884}],\"CreatorAssuranceContractFactory\":[{\"address\":\"0xdE2963A14CeFC2633d49d0171053e6056d51637C\",\"startBlock\":70954892}],\"CreatorAssuranceVeto\":[{\"address\":\"0x9fB2f07e576Ddb3257732bdA6935Fd821A044AAf\",\"startBlock\":70954892}],\"ProspectiveContentRoundFactory\":[{\"address\":\"0x2473ea6c3970da38fa61BB0cE46e026Bd564fc66\",\"startBlock\":70954916}]}}}"
       - key: START_BLOCK

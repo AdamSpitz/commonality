@@ -1293,6 +1293,19 @@ export const ClaimTicketAssuranceContractAbi = [
   },
   {
     "inputs": [],
+    "name": "proceedsRefused",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "proceedsRegistry",
     "outputs": [
       {

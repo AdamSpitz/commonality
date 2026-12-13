@@ -12,7 +12,7 @@ export type LocalServeConfig = {
 export type HostedStoreConfig = { url: string; schema: string };
 
 /**
- * Hosted raw-log start. Uses the indexer Postgres URL but never Ponder's schema.
+ * Hosted raw-log start. Opens INDEXER_PROTOTYPE_SCHEMA (default raw_log) on the indexer Postgres URL.
  * The spend guard cannot be turned off on this path.
  */
 export function hostedStoreConfig(env: NodeJS.ProcessEnv): HostedStoreConfig {
@@ -20,9 +20,6 @@ export function hostedStoreConfig(env: NodeJS.ProcessEnv): HostedStoreConfig {
   if (!url) throw new Error("Hosted raw-log start requires DATABASE_URL; it will not adopt a snapshot file or Ponder tables");
   const schema = env.INDEXER_PROTOTYPE_SCHEMA || "raw_log";
   if (!/^[a-z][a-z0-9_]{0,62}$/.test(schema)) throw new Error("Invalid prototype schema name");
-  if (env.DATABASE_SCHEMA && schema === env.DATABASE_SCHEMA) {
-    throw new Error("Refusing to open Ponder DATABASE_SCHEMA; hosted raw-log needs its own fresh schema");
-  }
   if (env.INDEXER_SPEND_GUARD === "0") throw new Error("Hosted raw-log start cannot disable the spend guard");
   return { url, schema };
 }

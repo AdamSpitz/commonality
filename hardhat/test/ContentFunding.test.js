@@ -372,7 +372,7 @@ describe("ContentFunding", function () {
         .to.be.revertedWithCustomError(beneficiaryRegistry, "InvalidNewPayoutAddress");
     });
 
-    it("Should apply a namespace waiting period before first escrow withdrawal", async function () {
+    it("Should apply a namespace waiting period before the first withdrawal", async function () {
       await mockVerifier.setValid(true);
       const waitingPeriod = 7 * 24 * 60 * 60;
       const namespaceHash = ethers.keccak256(ethers.toUtf8Bytes("dns"));
@@ -562,7 +562,7 @@ describe("ContentFunding", function () {
         .to.be.revertedWithCustomError(beneficiaryEscrow, "DepositsClosed");
     });
 
-    it("Should allow cumulative escrow withdrawal after multiple deposits for the same channel", async function () {
+    it("Should pay a newly verified owner from each unclaimed-channel contract via claim, never the escrow", async function () {
       const escrowedChannelCanonicalId = "twitter:uid:cumulative-escrow-channel";
       const escrowedChannelId = channelIdFromCanonical(escrowedChannelCanonicalId);
       const latestBlock = await ethers.provider.getBlock("latest");
@@ -1073,7 +1073,7 @@ describe("ContentFunding", function () {
       expect(await contentRegistry.isRegistered(unclaimedContentIds[0])).to.be.true;
     });
 
-    it("Should allow a successful unclaimed contract to move funds into escrow", async function () {
+    it("Should keep a successful unclaimed contract's proceeds in the contract until the verified owner claims", async function () {
       deadline = (await ethers.provider.getBlock("latest")).timestamp + 14 * 86400;
       const unclaimedChannelCanonicalId = "twitter:uid:successful-unclaimed-channel";
       const unclaimedChannel = channelIdFromCanonical(unclaimedChannelCanonicalId);

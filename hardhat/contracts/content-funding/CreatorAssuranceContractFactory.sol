@@ -106,7 +106,6 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
     struct ChannelCreationContext {
         bool verified;
         address channelOwner;
-        address recipient;
     }
 
     /**
@@ -358,7 +357,6 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         if (msg.sender != channel.channelOwner) {
             revert OnlyChannelOwnerCanCreateCreatorContract(channelId);
         }
-        channel.recipient = channel.channelOwner;
     }
 
     function _validateThirdPartyContract(
@@ -394,7 +392,6 @@ contract CreatorAssuranceContractFactory is Ownable2Step {
         if (params.threshold <= initialPurchaseValue) {
             revert ThresholdMustExceedInitialPurchase();
         }
-        channel.recipient = channel.verified ? channel.channelOwner : address(beneficiaryEscrow);
     }
 
     function _deployContract(

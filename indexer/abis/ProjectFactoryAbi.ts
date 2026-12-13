@@ -137,6 +137,11 @@ export const ProjectFactoryAbi = [
   },
   {
     "inputs": [],
+    "name": "ThirdPartyDeadlineTooFar",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "TokenArrayLengthMismatch",
     "type": "error"
   },
@@ -205,6 +210,19 @@ export const ProjectFactoryAbi = [
     ],
     "name": "ProjectCreated",
     "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_THIRD_PARTY_PROJECT_DURATION",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
   },
   {
     "inputs": [],

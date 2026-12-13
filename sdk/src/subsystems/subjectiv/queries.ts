@@ -1,5 +1,5 @@
 import { SDKMachinery } from '../../machinery.js';
-import { fetchEvents, padAddressAsTopic } from '../../utils/eventCacheClient.js';
+import { fetchEventsComplete, padAddressAsTopic } from '../../utils/eventCacheClient.js';
 import { decodeTrustSetEvent } from '../../utils/event-decoders/subjectiv.js';
 import { foldDirectTrustMapping } from './folds.js';
 import type {
@@ -10,7 +10,7 @@ import type {
 import type { TrustSetEvent } from './events.js';
 
 function decodeTrustSetEvents(
-  rawEvents: Awaited<ReturnType<typeof fetchEvents>>
+  rawEvents: Awaited<ReturnType<typeof fetchEventsComplete>>
 ): TrustSetEvent[] {
   const events: TrustSetEvent[] = [];
 
@@ -47,10 +47,9 @@ export async function getDirectTrustMapping(
   machinery: SDKMachinery,
   trusterAddress: string
 ): Promise<DirectTrustMapping> {
-  const rawEvents = await fetchEvents(machinery, {
+  const rawEvents = await fetchEventsComplete(machinery, {
     eventName: 'TrustSet',
     topic1: padAddressAsTopic(trusterAddress),
-    limit: 10000,
   });
 
   return foldDirectTrustMapping(decodeTrustSetEvents(rawEvents));

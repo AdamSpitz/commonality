@@ -34,7 +34,7 @@ export function remainingToThresholdForProject(
 export function summarizeThresholdFunding(
   project: ThresholdFundingSnapshot & { fundingCurrency: Currency },
   nowSeconds: number,
-  reimbursement?: { outstanding: bigint },
+  reimbursement?: { outstanding: bigint | null },
 ): FundingSummary {
   const status = classifyAlignedProjectStatus(project, nowSeconds);
   return {

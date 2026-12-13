@@ -92,6 +92,8 @@ export interface CauseFundingMetrics {
   projectsNeedingFunding?: number;
   /** Succeeded projects that still have outstanding early-funder reimbursement. */
   projectsNeedingReimbursement?: number;
+  /** Succeeded projects left out of `totalUnreimbursed` because the read failed. */
+  projectsWithUnknownReimbursement?: number;
   /** Number of notes aligned to this cause. */
   noteCount: number;
   /** Distinct root owners whose currently-live notes are earmarked for this exact cause. */

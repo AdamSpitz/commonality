@@ -83,7 +83,8 @@ run_with_capacity_parking() {
 # container alive with a stub /health and wait. Do not open the old Ponder
 # schema or switch to sepolia.base.org.
 if [ "$HOSTED" = 1 ]; then
-  # Fresh schema on the same Postgres. Never the old Ponder DATABASE_SCHEMA.
+  # INDEXER_PROTOTYPE_SCHEMA names the event cache. Changing it replays all history
+  # against the RPC; scripts/smoke-check-render.mjs guards it.
   export INDEXER_SPEND_GUARD=1
   # Quiet hourly and daily ceilings are for caught-up polling. While the
   # cursor is still behind, calls draw a separate allowance and do not consume
@@ -91,12 +92,8 @@ if [ "$HOSTED" = 1 ]; then
   export INDEXER_CATCHUP="${INDEXER_CATCHUP:-1}"
   export INDEXER_PROTOTYPE_DATABASE_URL="${INDEXER_PROTOTYPE_DATABASE_URL:-${DATABASE_URL:-}}"
   export INDEXER_PROTOTYPE_SCHEMA="${INDEXER_PROTOTYPE_SCHEMA:-raw_log}"
-  if [ -n "${DATABASE_SCHEMA:-}" ] && [ "$INDEXER_PROTOTYPE_SCHEMA" = "$DATABASE_SCHEMA" ]; then
-    echo "Refusing to open Ponder DATABASE_SCHEMA; hosted raw-log needs its own fresh schema" >&2
-    exit 1
-  fi
-  # Render still sets the old 4s Ponder interval. Hosted raw-log defaults to 12s
-  # unless INDEXER_POLL_INTERVAL_MS is set.
+  # The hosted poll knob is INDEXER_POLL_INTERVAL_MS (default 12s). The engine reads
+  # PONDER_POLL_INTERVAL_MS, so it is always set from here on the hosted path.
   export PONDER_POLL_INTERVAL_MS="${INDEXER_POLL_INTERVAL_MS:-12000}"
   export INDEXER_SNAPSHOT_PATH="${INDEXER_SNAPSHOT_PATH:-/tmp/raw-log-snapshot.json}"
   mkdir -p "$(dirname "$INDEXER_SNAPSHOT_PATH")"

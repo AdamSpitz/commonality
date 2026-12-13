@@ -151,21 +151,15 @@ services:
         value: production
       - key: PONDER_SCRIPT
         value: start
-      # Ponder 0.15 builds through Vite even in start mode. Render's native file
-      # watcher limit can otherwise crash startup with EMFILE while watching /app.
-      - key: CHOKIDAR_USEPOLLING
-        value: "true"
       - key: DATABASE_URL
         fromDatabase:
           name: commonality-indexer-db
           property: connectionString
-      # Changing this name wipes the event cache and forces a full historical
-      # resync (Alchemy CUs). Bump only with INDEXER_ALLOW_SCHEMA_BUMP=1 after
-      # an incompatible onchainTable change — never as a schema-lock workaround.
-      - key: DATABASE_SCHEMA
-        value: commonality_base_sepolia_v6
-      - key: PONDER_EXPERIMENTAL_DB
-        value: platform
+      # Postgres schema holding the raw-log event cache. Changing it replays all
+      # history against the RPC (Alchemy CUs). Bump only with
+      # INDEXER_ALLOW_SCHEMA_BUMP=1 (checked by scripts/smoke-check-render.mjs).
+      - key: INDEXER_PROTOTYPE_SCHEMA
+        value: raw_log
       - key: PONDER_CHAIN
         sync: false  # Set in Render dashboard: base-sepolia or mainnet
       - key: PONDER_RPC_URL_84532
@@ -174,10 +168,9 @@ services:
         sync: false  # Secret: RPC provider URL (contains API key)
       - key: PONDER_ETH_GET_LOGS_BLOCK_RANGE
         value: 10000
-      - key: PONDER_POLL_INTERVAL_MS
-        value: "4000"
-      - key: PONDER_RPC_MAX_RESPONSE_BODY_SIZE
-        value: 0
+      # Hosted poll interval. indexer/start.sh maps this onto the engine.
+      - key: INDEXER_POLL_INTERVAL_MS
+        value: "12000"
       - key: INDEXER_DEPLOYMENT_MANIFEST
         sync: false  # from-env: INDEXER_DEPLOYMENT_MANIFEST
       - key: START_BLOCK

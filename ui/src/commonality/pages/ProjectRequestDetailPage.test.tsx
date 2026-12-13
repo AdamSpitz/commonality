@@ -67,6 +67,16 @@ describe('ProjectRequestDetailPage', () => {
     expect(mocks.acceptance.mock.calls[0][2]).toMatchObject({ responseOwner: mocks.other, responseSlug: 'response', responseVersionCid: 'response-version' })
   })
 
+  it('keeps the offer amount and the contribution amount separate', () => {
+    showPage()
+    const offer = screen.getByLabelText('Offer amount (base units)')
+    const contribution = screen.getByLabelText('Contribution amount (base units)')
+    fireEvent.change(contribution, { target: { value: '250' } })
+    expect(offer).toHaveValue('')
+    fireEvent.change(offer, { target: { value: '1000' } })
+    expect(contribution).toHaveValue('250')
+  })
+
   it('requires an explicit offer and response before reporting a contribution', () => {
     showPage()
     expect(screen.getByRole('button', { name: 'Record a contribution link' })).toBeDisabled()

@@ -1,18 +1,13 @@
-import { useEffect, useState } from 'react'
 import { Alert, Box, Button, CircularProgress, Divider, Stack, Typography } from '@mui/material'
-import { Link as RouterLink, useParams } from 'react-router-dom'
+import { Link as RouterLink } from 'react-router-dom'
 import { useAccount } from 'wagmi'
 import { BridgeDisplayBlock } from '@ui/shared'
 import { CauseMediatorCard } from '../components/CauseMediatorCard'
 import { MediatorEditor } from '../components/MediatorEditor'
 import {
-  causeEditPath, causePath, causeTitle, findCauseByStable, getCause,
-  updateCause, type CauseDraft,
+  causeEditPath, causePath, causeTitle, updateCause,
 } from '../lib/causeStore'
-import {
-  loadRosterDocument, parseCauseRouteParams, resolveRosterCid,
-} from '../lib/causeRoster'
-import { useMachinery } from '../../shared'
+import { useCauseFromRoute } from '../hooks/useCauseFromRoute'
 
 /**
  * Everything about one cause's mediator, so the cause page doesn't have to carry
@@ -24,47 +19,9 @@ import { useMachinery } from '../../shared'
  * service to point at. A human-authored bridge needs no service at all.
  */
 export function CauseMediatorPage() {
-  const params = useParams<{ causeId?: string; owner?: string; slugPart?: string }>()
   const { address } = useAccount()
-  const machinery = useMachinery()
-  const routeRef = parseCauseRouteParams(params.owner, params.slugPart)
-  const [cause, setCause] = useState<CauseDraft | undefined>(() => (
-    routeRef
-      ? findCauseByStable(routeRef.owner, routeRef.slug)
-      : params.causeId ? getCause(params.causeId) : undefined
-  ))
-  const [loading, setLoading] = useState(Boolean(routeRef) && !cause)
-
-  /** A visitor arriving from a published cause has no local copy to read. */
-  useEffect(() => {
-    if (!routeRef || cause) return
-    let cancelled = false
-    void (async () => {
-      try {
-        const rosterCid = routeRef.versionCid ?? await resolveRosterCid(machinery, routeRef.owner, routeRef.slug)
-        const loaded = rosterCid ? await loadRosterDocument(machinery, rosterCid) : null
-        if (cancelled || !loaded) return
-        setCause({
-          id: `remote:${routeRef.owner}:${routeRef.slug}`,
-          planks: [],
-          title: loaded.fields.title,
-          summary: loaded.fields.summary,
-          contactUrl: loaded.fields.contactUrl,
-          slug: routeRef.slug,
-          founderAddress: routeRef.owner,
-          rosterCid: rosterCid ?? undefined,
-          mediator: loaded.fields.mediator,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        })
-      } catch {
-        // Falls through to the "not on this device" notice below.
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-    return () => { cancelled = true }
-  }, [cause, machinery, routeRef])
+  // Pinned `@cid` links always show that version, even when this device has a local copy.
+  const { cause, setCause, loading, error, routeRef } = useCauseFromRoute()
 
   if (loading) {
     return (
@@ -78,8 +35,7 @@ export function CauseMediatorPage() {
     return (
       <Stack spacing={2} data-testid="cause-mediator-page">
         <Alert severity="info" sx={{ borderRadius: 2 }}>
-          This cause is not on this device, and no published version was found for
-          this link.
+          {error ?? 'This cause is not on this device.'}
         </Alert>
         <Button component={RouterLink} to="/causes" sx={{ textTransform: 'none', alignSelf: 'flex-start' }}>
           Back to cause boards
@@ -95,7 +51,7 @@ export function CauseMediatorPage() {
     && address.toLowerCase() === cause.founderAddress.toLowerCase(),
   )
   // A remote copy has no local record to patch; open the cause on this device first.
-  const canEdit = (!cause.founderAddress || isOrganizer) && !cause.id.startsWith('remote:')
+  const canEdit = !routeRef?.versionCid && (!cause.founderAddress || isOrganizer) && !cause.id.startsWith('remote:')
 
   return (
     <Stack spacing={2.5} data-testid="cause-mediator-page">
@@ -145,7 +101,7 @@ export function CauseMediatorPage() {
               mediator={mediator}
               onChange={(next) => {
                 const updated = updateCause(cause.id, { mediator: next })
-                if (updated) setCause(updated)
+                if (updated) setCause((current) => current && { ...current, mediator: updated.mediator })
               }}
             />
           </Box>

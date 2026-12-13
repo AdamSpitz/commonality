@@ -6,6 +6,13 @@ Severity: **P1** is a real maintenance hazard or a behavior lie. **P2** is ugly 
 
 ## Do these first
 
+**Status (2026-12-13):** all P1 items below are fixed. Deviations from the suggested fixes:
+- Reimbursement: a failed read is reported as unknown (`projectsWithUnknownReimbursement`, shown in the UI) rather than thrown, so one failed call does not blank the board. The success board drops that project.
+- Indexer: Ponder is gone, so `DATABASE_SCHEMA`, `PONDER_EXPERIMENTAL_DB`, and the body-size cap were removed outright. The cache schema is now `INDEXER_PROTOTYPE_SCHEMA` in the blueprint, and the smoke check guards it.
+- Escrow: header, unused recipient field, and test titles fixed. The contract itself is still deployed. Removing it entirely is possible (nothing ever deposited) but touches deploy scripts, indexer, SDK, and UI.
+- Cause pages: on unpinned links, published fields win over the local copy (as four of the five pages already did). Pinned `@cid` links always show that version.
+- Offer/contribution: separate state only; the three forms were not split into components.
+
 ### P1. Creator-project loads ask for an event nothing emits
 
 `fetchLazyGivingProjectEvents` filters `CreatorContractCreated` (`sdk/src/utils/eventCacheClient.ts` around line 682). The factory emits `CreatorContractCreatedV2`, and the decoder returns null for the old name. `getAllProjectAddresses` already asks for `V2`. Content-funded projects can still load from `AssuranceContractInitialized`, but with empty creation time, so they sort wrong.

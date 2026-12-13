@@ -26,20 +26,13 @@ interface IBeneficiaryEscrow {
 
 /**
  * @title BeneficiaryEscrow
- * @notice Holds settlement tokens until a beneficiary binds a payout address and withdraws
- * @dev Funds are keyed by beneficiary ID. Only the registry's payout address can withdraw.
- *      Used for public identities that are unclaimed when funds are sent, so their
- *      controller can claim them later after verification.
- *
- *      Token assumptions: each deposited token must be a standard ERC-20 with:
- *      - No transfer fees or callbacks
- *      - No rebasing behavior
- *      - Standard transfer/transferFrom/approve interface
- *
- *      Balances are keyed by (beneficiaryId, token). One channel may hold several tokens.
- *
- *      This contract uses SafeERC20 for all token transfers to handle non-standard
- *      tokens that may not return boolean success values.
+ * @notice Withdraw-only. NOT the payout path: `deposit` always reverts and nothing
+ *         else writes balances. Unclaimed-channel proceeds stay in each
+ *         CreatorAssuranceContract until the verified owner calls `claim()`.
+ * @dev Still deployed because ProjectFactory and CreatorAssuranceContractFactory take a
+ *      non-zero escrow in their constructors. `withdraw` only pays out balances that
+ *      were recorded before deposits closed; on a fresh deployment there are none.
+ *      Balances are keyed by (beneficiaryId, token). Transfers use SafeERC20.
  */
 contract BeneficiaryEscrow is IBeneficiaryEscrow {
     using SafeERC20 for IERC20;
