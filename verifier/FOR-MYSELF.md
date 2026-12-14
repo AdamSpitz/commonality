@@ -89,6 +89,20 @@ Commonality has various subsystems:
   - UI code (we can have basic UI tests, e2e tests, and also LLM-level stuff that checks to make sure the copy makes sense, the UI design is well-thought-out in various ways, etc.)
   - peripheral stuff, like AI services (needs whatever kinds of tests are appropriate for that)
 
+
+## Testnet and mainnet
+
+Now that it's time to start treating the testnet site more seriously (as we get closer to being ready for mainnet), I want to have verifier checks (and other things - notifications, dashboards, etc.) that make sure testnet is still working.
+
+What kind of overall plan would make sense?
+  - Notifications when live services go down or have unrecoverable errors. (Note that we may get notifications from Render or whatever. Though IIRC we may have done some work to try to make the services themselves stay up, but send us notification messages?)
+  - Some sort of admin dashboard UI. (We may already have this too.)
+  - Verifier checks that I can run on command, to check various aspects.
+  - No need for exhaustively testing every aspect of the testnet system if it's already covered by the local checks/tests, but do think about what *is* worth checking explicitly on testnet. That is:
+    - Maybe do a few end-to-end smoke-tests where we drive the testnet UI, just to make sure that it seems to be working at all.
+    - But don't bother end-to-end testing every single route; that's the kind of thing that's better done on the local system. If a couple of routes work on testnet, they probably all do.
+    - But also, think specifically about aspects of the system that are *different* between the local system and testnet and mainnet. e.g. Using some kind of real IPFS node rather than the Dockerized one we use locally; sponsored-gas may be meant only for mainnet rather than for the local setup; etc. Make sure we have checks for those.
+
 ## Meta checks
 
 
