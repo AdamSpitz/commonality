@@ -1,7 +1,7 @@
 {
   "id": "testnet.website-journeys",
   "name": "Do user journeys work on testnet?",
-  "description": "Guarded deployed website browser smoke journeys against configured *.testnet.commonality.works app URLs.",
+  "description": "Guarded deployed website browser smoke journeys against the Commonality site plus LazyGiving, Tally, and Content Funding. A few routes each, not every page.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -30,7 +30,7 @@
       }
     }
   ],
-  "timeoutMs": 180000,
+  "timeoutMs": 300000,
   "subsystem": "cross-cutting",
   "part": "ui",
   "briefing": "none",
