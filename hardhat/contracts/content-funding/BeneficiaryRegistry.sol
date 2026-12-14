@@ -200,7 +200,9 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
 
     /**
      * @notice Timestamp when the verified owner took identity control (zero if not yet)
-     * @dev Content factories use this to start their own veto windows.
+     * @dev Informational only, NOT a veto clock: release clears it and a retake resets it.
+     *      Veto windows anchor on `controlEpochStartedAt[id][controlEpochCount at creation]`
+     *      (see CreatorAssuranceVeto), so a later retake never moves an existing window.
      */
     function controlTakenAt(bytes32 beneficiaryId) external view returns (uint256) {
         return _controlTakenAt[beneficiaryId];
@@ -333,8 +335,8 @@ contract BeneficiaryRegistry is IBeneficiaryRegistry, Ownable {
     /**
      * @notice Take full control of a verified identity
      * @dev Transitions from Verified to BeneficiaryControlled. Only the verified payout
-     *      address can call this. Content factories may start a veto window from
-     *      `controlTakenAt`.
+     *      address can call this. Starts a new control epoch; veto windows read the
+     *      epoch start, not `controlTakenAt`.
      * @param beneficiaryId The identity to take control of
      */
     function takeBeneficiaryControl(bytes32 beneficiaryId) external {

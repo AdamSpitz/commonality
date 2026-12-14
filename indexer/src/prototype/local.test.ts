@@ -27,19 +27,12 @@ test("local serve starts at the earliest configured block and uses hardhat final
   assert.equal(hosted.intervalMs, 12000);
 });
 
-test("hosted start uses a fresh schema and refuses Ponder's schema and a disabled spend guard", () => {
-  const config = hostedStoreConfig({
-    DATABASE_URL: "postgres://indexer/db",
-    DATABASE_SCHEMA: "commonality_base_sepolia_v6",
-  });
+test("hosted start defaults to the raw_log schema and refuses a missing URL or a disabled spend guard", () => {
+  const config = hostedStoreConfig({ DATABASE_URL: "postgres://indexer/db" });
   assert.equal(config.url, "postgres://indexer/db");
   assert.equal(config.schema, "raw_log");
-  assert.throws(() => hostedStoreConfig({
-    DATABASE_URL: "postgres://indexer/db",
-    DATABASE_SCHEMA: "raw_log",
-    INDEXER_PROTOTYPE_SCHEMA: "raw_log",
-  }), /Ponder DATABASE_SCHEMA/);
-  assert.throws(() => hostedStoreConfig({ DATABASE_SCHEMA: "commonality_base_sepolia_v6" }), /DATABASE_URL/);
+  assert.equal(hostedStoreConfig({ DATABASE_URL: "postgres://indexer/db", INDEXER_PROTOTYPE_SCHEMA: "raw_log_v2" }).schema, "raw_log_v2");
+  assert.throws(() => hostedStoreConfig({}), /DATABASE_URL/);
   assert.throws(() => hostedStoreConfig({
     DATABASE_URL: "postgres://indexer/db",
     INDEXER_SPEND_GUARD: "0",

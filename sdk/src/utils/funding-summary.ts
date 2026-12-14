@@ -19,7 +19,8 @@ export interface FundingSummary {
     remainingToGoal?: bigint;
   };
   refund?: { available: boolean };
-  reimbursement?: { outstanding: bigint };
+  /** `outstanding: null` means the amount could not be read. */
+  reimbursement?: { outstanding: bigint | null };
 }
 
 export interface FundingSummaryTotals {
@@ -29,6 +30,8 @@ export interface FundingSummaryTotals {
   projectCount: number;
   projectsNeedingFunding: number;
   projectsNeedingReimbursement: number;
+  /** Projects left out of `totalUnreimbursed` because their amount could not be read. */
+  projectsWithUnknownReimbursement: number;
 }
 
 /** Pure aggregation: callers discover, deduplicate and adapt funding mechanisms
@@ -39,6 +42,7 @@ export function summarizeFunding(summaries: readonly FundingSummary[]): FundingS
   const unreimbursed = new Map<string, CurrencyAmountBigInt>();
   let projectsNeedingFunding = 0;
   let projectsNeedingReimbursement = 0;
+  let projectsWithUnknownReimbursement = 0;
 
   for (const summary of summaries) {
     addCurrencyAmount(raised, summary.fundingCurrency, summary.totalReceived);
@@ -50,8 +54,11 @@ export function summarizeFunding(summaries: readonly FundingSummary[]): FundingS
         addCurrencyAmount(remaining, summary.fundingCurrency, contribution.remainingToGoal);
       }
     }
-    const outstanding = summary.reimbursement?.outstanding ?? 0n;
-    if (outstanding > 0n) {
+    // `??` would turn an unreadable (null) amount back into zero.
+    const outstanding = summary.reimbursement === undefined ? 0n : summary.reimbursement.outstanding;
+    if (outstanding === null) {
+      projectsWithUnknownReimbursement++;
+    } else if (outstanding > 0n) {
       projectsNeedingReimbursement++;
       addCurrencyAmount(unreimbursed, summary.fundingCurrency, outstanding);
     }
@@ -64,5 +71,6 @@ export function summarizeFunding(summaries: readonly FundingSummary[]): FundingS
     projectCount: summaries.length,
     projectsNeedingFunding,
     projectsNeedingReimbursement,
+    projectsWithUnknownReimbursement,
   };
 }

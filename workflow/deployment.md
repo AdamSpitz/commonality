@@ -444,37 +444,22 @@ The Render blueprint now includes both the `commonality-indexer` web service and
 Set these indexer env vars in the Render dashboard:
 
 - `PONDER_CHAIN`: `base-sepolia` for testnet or `mainnet` for production
-- `PONDER_RPC_URL_84532` or `PONDER_RPC_URL_1`: RPC URL for the selected chain. **Do not use `https://sepolia.base.org`.** That public endpoint prunes history (as of 2026-09 earliest block ~45_000_000); with `START_BLOCK=42768673` Ponder retries `eth_getBlockByNumber` until the process exits 75 and Render 502s. Use the Alchemy (or other archive-capable) URL from `.env` / `BASE_SEPOLIA_RPC_URL`. Set it on the service (`sync: false`) via dashboard or `PUT /v1/services/{id}/env-vars/PONDER_RPC_URL_84532` using `RENDER_API_KEY` from `.env.render`, then **deploy** (`deployMode=deploy_only`) so the running container picks it up — a restart alone may keep the old env. Pass the URL through as a string (the default when `PONDER_RPC_MAX_RESPONSE_BODY_SIZE` is unset or `0`). Wrapping it in a viem `http()` transport makes Ponder treat the provider as `custom_transport` with `retryCount: 0`, which turns Alchemy “compute units per second” errors into a stalled backfill.
+- `PONDER_RPC_URL_84532` or `PONDER_RPC_URL_1`: Archive RPC URL for the selected chain. Use the Alchemy or other archive-capable URL from `.env` or `BASE_SEPOLIA_RPC_URL`. The public Base Sepolia endpoint prunes history needed by the indexer. Set the URL on the service (`sync: false`) in the dashboard or through the Render API, then deploy the service to apply it.
 - `START_BLOCK`: block where the deployed contracts start emitting relevant events
 - All contract addresses from `deployments/<network>.env`
 
 The blueprint already wires:
 
-- `PONDER_SCRIPT=start` so hosted deployments enter `start.sh`. That script runs the raw-log engine (spend guard on, schema `raw_log`, not the old Ponder `DATABASE_SCHEMA`). `INDEXER_ENGINE=ponder` is refused.
+- `PONDER_SCRIPT=start` so hosted deployments enter `start.sh`. That script runs the raw-log engine with the spend guard on. `INDEXER_ENGINE=ponder` is refused.
 - `DATABASE_URL` from the managed Postgres database
-- `DATABASE_SCHEMA=commonality_base_sepolia_v6` still names the old Ponder schema. The raw-log engine does not open it; it uses `raw_log` unless `INDEXER_PROTOTYPE_SCHEMA` is set. Do not point the raw-log schema at `DATABASE_SCHEMA`. Changing `DATABASE_SCHEMA` is still refused by `npm run smoke-check` unless `INDEXER_ALLOW_SCHEMA_BUMP=1`, because a later Ponder rollback would replay history against the RPC.
-- `PONDER_EXPERIMENTAL_DB=platform` so normal Render redeploys of a changed Ponder build can reuse the same production schema instead of failing with "previously used by a different Ponder app".
-- `PONDER_ETH_GET_LOGS_BLOCK_RANGE=10000` for Base Sepolia on the current Alchemy PAYG key (wider windows cut catch-up `eth_getLogs` count by ~1000× vs a 10-block free-tier cap). If logs show `[commonality-indexer] eth_getLogs failed because the RPC rejected the block range or response size`, lower it to `1000` then `10`, PUT the Render env, and **deploy** (not restart only). The indexer wraps `fetch` to print that hint once; do not switch the RPC to a viem `http()` transport to “see errors” — that breaks Ponder’s rate limiter.
-- `PONDER_POLL_INTERVAL_MS=4000` on hosted chains so head-following does not poll faster than Base Sepolia block time. Base Sepolia additionally replays the cached chain head for 30s while idle (`INDEXER_IDLE_HEAD_CACHE`, on unless set to `0`). Client reads and `POST /api/indexer-wake` open a 60s fast-poll window. Health checks use `GET /health` and must not hit an application read.
-- Monthly Alchemy capacity 429s: do not crash-loop and do not switch to `sepolia.base.org`. `indexer/start.sh` backs off (1m…6h) with a stub `GET /health`. Raise the dashboard usage limit, then the next retry resumes the same `DATABASE_SCHEMA`.
-- `START_BLOCK` is the fallback earliest block for contracts that do not set their own `startBlock`. Newly deployed contracts should use **their deploy block**, not a replay from the original 42768673. Do not lower global `START_BLOCK` or mint a new `DATABASE_SCHEMA` to “include more history.”
+- `INDEXER_PROTOTYPE_SCHEMA=raw_log` names the event-cache schema. The smoke check compares the generated blueprint with the template and checks the effective schema against `dev`. Set `INDEXER_SCHEMA_BASE_REF` to the running revision if it uses a different schema. A schema change requires `INDEXER_ALLOW_SCHEMA_BUMP=1` because it replays history against the RPC.
+- `PONDER_ETH_GET_LOGS_BLOCK_RANGE=10000` for Base Sepolia on the current Alchemy PAYG key (wider windows cut catch-up `eth_getLogs` count by ~1000× vs a 10-block free-tier cap). If logs show `[commonality-indexer] eth_getLogs failed because the RPC rejected the block range or response size`, lower it to `1000` then `10`, PUT the Render env, and **deploy** (not restart only).
+- `INDEXER_POLL_INTERVAL_MS=12000` sets the hosted poll (`start.sh` maps it onto the engine's `PONDER_POLL_INTERVAL_MS`). Base Sepolia additionally replays the cached chain head for 30s while idle (`INDEXER_IDLE_HEAD_CACHE`, on unless set to `0`). Client reads and `POST /api/indexer-wake` open a 60s fast-poll window. Health checks use `GET /health` and must not hit an application read.
+- Monthly Alchemy capacity 429s: do not crash-loop and do not switch to `sepolia.base.org`. `indexer/start.sh` backs off (1m…6h) with a stub `GET /health`. Raise the dashboard usage limit, then the next retry resumes the same schema.
+- `START_BLOCK` is the fallback earliest block for contracts that do not set their own `startBlock`. Newly deployed contracts should use **their deploy block**, not a replay from the original 42768673. Do not lower global `START_BLOCK` or bump `INDEXER_PROTOTYPE_SCHEMA` to “include more history.”
 - The indexer declares a small persistent disk even though it does not store application data there. This is an intentional Render workaround, not indexer storage: Render disables zero-downtime/rolling deploys for services with disks. The raw-log writer takes a Postgres advisory lock and still needs that stop-before-start behavior. Do not remove this disk just because `/data` appears unused unless another singleton deploy strategy replaces it.
 
-### Known Render indexer deployment trap: Ponder schema lock
-
-If `commonality-indexer` is healthy but a manual or automatic Render deploy fails, check the deploy logs for:
-
-```text
-MigrationError: Failed to acquire lock on schema "...". A different Ponder app is actively using this schema.
-```
-
-This happens because Render web services deploy with rolling/zero-downtime semantics: the new container starts before the old live container stops. `ponder start` needs an exclusive Postgres schema lock, so the new indexer cannot initialize while the old indexer is still running against the same `DATABASE_SCHEMA`.
-
-The intended Render fix is the persistent disk declared on `commonality-indexer` in `render.yaml.template`: Render services with disks deploy stop-before-start instead of zero-downtime, avoiding two simultaneous Ponder writers on the same schema. This is admittedly a platform-specific workaround rather than a beautiful architecture knob. The disk is operationally significant even though the indexer does not use `/data` for app state; do not delete it during cleanup/refactoring unless you replace it with another guaranteed singleton deploy strategy.
-
-Do **not** mint a fresh `DATABASE_SCHEMA` (`v7`, …) to get a green deploy. That is a wipe: Ponder replays from `START_BLOCK` and the RPC bill follows. Historical v2–v6 bumps were schema-lock workarounds from before the persistent disk forced stop-before-start. If a deploy still reports `MigrationError: Failed to acquire lock on schema`, fix the singleton writer (disk still attached?) rather than abandoning the cache.
-
-The indexer is upgradeable in place because it stores only the raw `events` table. Handler/ABI/address-list changes reuse the same schema (`PONDER_EXPERIMENTAL_DB=platform`). Wipe only when the onchainTable shape is incompatible, and then set `INDEXER_ALLOW_SCHEMA_BUMP=1` for smoke-check.
+If a deployment waits for the Postgres advisory lock, verify that Render stopped the previous indexer and that only one service writes to the schema. ABI updates, newly indexed addresses, and new indexes reuse the existing event cache.
 
 For local Docker development, the same image still defaults to `PONDER_SCRIPT=dev:no-ui` and `PONDER_CHAIN=hardhat`, and `start.sh` runs the raw-log engine. `INDEXER_ENGINE=ponder` is refused. Hosted `start` uses that same engine against schema `raw_log`. The Render service stays on the branch that contains this engine until `master` does too. Do not point it at a branch that still starts Ponder.
 
@@ -561,7 +546,7 @@ The old `verifier:full-launch` supervisor and the `root` apex have been retired.
 
 - [ ] Testnet indexer has been running stably for at least a week
 - [ ] Paid RPC endpoint (Alchemy/Infura) configured — public endpoints will rate-limit the indexer
-- [ ] Render services moved off `plan: standard` only if load requires it (standard is fine to start)
+- [ ] Render instance sizes match load. Testnet platform API, attester host, and worker host stay on `starter` unless they run out of memory. Do not put a service on `standard` "to start."
 - [ ] `autoDeploy: false` on mainnet services; deploy from tagged releases
 - [ ] Postgres add-on has automated backups enabled
 - [ ] Monitoring: at least Sentry (or similar) on the AI services

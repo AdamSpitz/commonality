@@ -36,6 +36,7 @@ export function ProjectRequestDetailPage() {
   const [selectedResponse, setSelectedResponse] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [offerAmount, setOfferAmount] = useState('')
+  const [contributionAmount, setContributionAmount] = useState('')
   const [offerToken, setOfferToken] = useState('')
   const [offerExpiry, setOfferExpiry] = useState('')
   const [offerNote, setOfferNote] = useState('')
@@ -226,7 +227,7 @@ export function ProjectRequestDetailPage() {
           <TextField select label="Response" value={selectedResponse} onChange={(event) => setSelectedResponse(event.target.value)}>
             {responses.map((response) => <MenuItem key={`${response.actor}:${response.slug}`} value={`${response.actor}:${response.slug}`}>{response.actor} · {response.slug}</MenuItem>)}
           </TextField>
-          <TextField label="Contribution amount (base units)" value={offerAmount} onChange={(event) => setOfferAmount(event.target.value)} />
+          <TextField label="Contribution amount (base units)" value={contributionAmount} onChange={(event) => setContributionAmount(event.target.value)} />
           <TextField label="Contribution transaction hash" value={contributionTx} onChange={(event) => setContributionTx(event.target.value)} />
           <TextField label="Refund transaction hash, if the contribution was later refunded" value={refundTx} onChange={(event) => setRefundTx(event.target.value)} />
           <Button variant="outlined" disabled={pending || !linkMatches} onClick={() => void run(() => publishContributionLink(clients, contracts, {
@@ -236,7 +237,7 @@ export function ProjectRequestDetailPage() {
             chainId: linkedOffer!.current!.body.chainId,
             projectAddress: linkedResponse!.current!.body.projectAddress,
             txHash: contributionTx,
-            amount: offerAmount,
+            amount: contributionAmount,
             token: linkedOffer!.current!.body.token,
             refundTxHash: refundTx || null,
             previousCid: null,

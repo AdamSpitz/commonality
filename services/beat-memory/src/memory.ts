@@ -1,4 +1,5 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { readFile, writeFile, mkdir, rename, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { BeatMemoryConfidence, BeatMemoryPurpose } from "./types.js";
 import type {
@@ -360,34 +361,59 @@ const defaultExtractor: BeatObservationExtractor = {
 	},
 };
 
+/**
+ * Load memory state. Only a missing file means "empty". Any other read or parse
+ * failure throws, so the next save can never overwrite real memory with nothing.
+ */
 export async function loadBeatContextMemoryState(
 	filePath: string,
 ): Promise<BeatContextMemoryState> {
+	let raw: string;
 	try {
-		const raw = await readFile(filePath, "utf-8");
-		const parsed = JSON.parse(raw) as Partial<BeatContextMemoryState>;
-		return {
-			schemaVersion: 1,
-			observations: Array.isArray(parsed.observations)
-				? parsed.observations.map(normalizeLoadedObservation)
-				: [],
-			purposeSummarySnapshots: Array.isArray(parsed.purposeSummarySnapshots)
-				? parsed.purposeSummarySnapshots.map(
-						normalizeLoadedPurposeSummarySnapshot,
-					)
-				: [],
-			sourceManagementReports: Array.isArray(parsed.sourceManagementReports)
-				? parsed.sourceManagementReports.map(
-						normalizeLoadedSourceManagementReport,
-					)
-				: [],
-			sourceAssessments: Array.isArray(parsed.sourceAssessments)
-				? parsed.sourceAssessments.map(normalizeLoadedSourceAssessment)
-				: [],
-		};
-	} catch {
-		return { ...emptyMemoryState, observations: [] };
+		raw = await readFile(filePath, "utf-8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+			return { ...emptyMemoryState, observations: [] };
+		}
+		throw error;
 	}
+	let parsed: Partial<BeatContextMemoryState>;
+	try {
+		parsed = JSON.parse(raw) as Partial<BeatContextMemoryState>;
+	} catch (error) {
+		throw new Error(
+			`Beat memory file ${filePath} is not valid JSON; refusing to treat it as empty. Fix or move it aside.`,
+			{ cause: error },
+		);
+	}
+	if (
+		!parsed || typeof parsed !== "object" || !Array.isArray(parsed.observations) ||
+		(parsed.schemaVersion !== undefined && parsed.schemaVersion !== 1)
+	) {
+		throw new Error(`Beat memory file ${filePath} has an invalid memory format.`);
+	}
+	for (const key of ["purposeSummarySnapshots", "sourceManagementReports", "sourceAssessments"] as const) {
+		if (parsed[key] !== undefined && !Array.isArray(parsed[key])) {
+			throw new Error(`Beat memory file ${filePath} has an invalid ${key} field.`);
+		}
+	}
+	return {
+		schemaVersion: 1,
+		observations: parsed.observations.map(normalizeLoadedObservation),
+		purposeSummarySnapshots: Array.isArray(parsed.purposeSummarySnapshots)
+			? parsed.purposeSummarySnapshots.map(
+					normalizeLoadedPurposeSummarySnapshot,
+				)
+			: [],
+		sourceManagementReports: Array.isArray(parsed.sourceManagementReports)
+			? parsed.sourceManagementReports.map(
+					normalizeLoadedSourceManagementReport,
+				)
+			: [],
+		sourceAssessments: Array.isArray(parsed.sourceAssessments)
+			? parsed.sourceAssessments.map(normalizeLoadedSourceAssessment)
+				: [],
+	};
 }
 
 export async function saveBeatContextMemoryState(
@@ -395,7 +421,17 @@ export async function saveBeatContextMemoryState(
 	state: BeatContextMemoryState,
 ): Promise<void> {
 	await mkdir(dirname(filePath), { recursive: true });
-	await writeFile(filePath, JSON.stringify(state, null, 2), "utf-8");
+	// Write a sibling temp file, then rename: a crash mid-write leaves the old file intact.
+	const tempPath = `${filePath}.${randomUUID()}.tmp`;
+	try {
+		await writeFile(tempPath, JSON.stringify(state, null, 2), { encoding: "utf-8", flag: "wx" });
+		await rename(tempPath, filePath);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+			await rm(tempPath, { force: true }).catch(() => {});
+		}
+		throw error;
+	}
 }
 
 export async function extractObservationsFromItems(

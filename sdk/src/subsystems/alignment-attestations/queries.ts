@@ -3,7 +3,7 @@
  */
 
 import {
-  fetchEvents,
+  fetchEventsComplete,
   padAddressAsTopic,
   type EventQueryParams,
 } from '../../utils/eventCacheClient.js';
@@ -35,13 +35,14 @@ export function normalizeTrustedAddresses(
   return normalized.size > 0 ? normalized : null;
 }
 
-async function fetchDecodedAlignmentLifecycleEvents(
+/** Every attestation and revocation matching `params`, never a capped page. */
+export async function fetchDecodedAlignmentLifecycleEvents(
   machinery: SDKMachinery,
-  params: Omit<EventQueryParams, 'eventName'>,
+  params: Omit<EventQueryParams, 'eventName' | 'limit' | 'blockNumber_gte' | 'blockNumber_lte'>,
 ) {
   const [attestations, revocations] = await Promise.all([
-    fetchEvents(machinery, { ...params, eventName: 'AlignmentAttestation' }),
-    fetchEvents(machinery, { ...params, eventName: 'AlignmentRevoked' }),
+    fetchEventsComplete(machinery, { ...params, eventName: 'AlignmentAttestation' }),
+    fetchEventsComplete(machinery, { ...params, eventName: 'AlignmentRevoked' }),
   ]);
   return [
     ...attestations.map(decodeAlignmentAttestationEvent).filter(
@@ -73,7 +74,6 @@ export async function getAlignedSubjects(
   // topic1=attester, topic2=subjectId, topic3=statementId (bytes32)
   const decodedEvents = await fetchDecodedAlignmentLifecycleEvents(machinery, {
     topic3: cidToBytes32(statementCid),
-    limit: 10000,
   });
 
   let attestations = foldAlignmentAttestations(decodedEvents);
@@ -114,7 +114,6 @@ export async function getSubjectStatements(
 ): Promise<AlignmentAttestation[]> {
   const decodedEvents = await fetchDecodedAlignmentLifecycleEvents(machinery, {
     topic2: normalizeSubjectIdForTopic(subjectId),
-    limit: 10000,
   });
 
   let attestations = foldAlignmentAttestations(decodedEvents);
@@ -157,7 +156,6 @@ export async function getAlignmentAttestation(
   const decodedEvents = await fetchDecodedAlignmentLifecycleEvents(machinery, {
     topic3: cidToBytes32(statementCid),
     topic2: normalizeSubjectIdForTopic(subjectId),
-    limit: 1000,
   });
 
   const attesterLower = attesterAddress.toLowerCase();
@@ -188,7 +186,6 @@ export async function getAlignmentsByAttester(
   // AlignmentAttestation: topic1=attester, topic2=subjectId, topic3=statementId
   const decodedEvents = await fetchDecodedAlignmentLifecycleEvents(machinery, {
     topic1: padAddressAsTopic(attesterAddress),
-    limit: 10000,
   });
 
   let attestations = foldAlignmentAttestations(decodedEvents);

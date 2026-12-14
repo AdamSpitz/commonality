@@ -1007,6 +1007,19 @@ export const AssuranceContractAbi = [
   },
   {
     "inputs": [],
+    "name": "proceedsRefused",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "reclaimUnclaimedShare",
     "outputs": [],
     "stateMutability": "nonpayable",

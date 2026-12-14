@@ -22,7 +22,7 @@ test("detects Alchemy monthly capacity 429 bodies", () => {
 test("operator hint forbids schema bump and public RPC as the fix", () => {
   const hint = operatorHintForMonthlyCapacity();
   assert.match(hint, /monthly capacity/i);
-  assert.match(hint, /DATABASE_SCHEMA/);
+  assert.match(hint, /INDEXER_PROTOTYPE_SCHEMA/);
   assert.match(hint, /sepolia\.base\.org/);
   assert.match(hint, /START_BLOCK/);
 });

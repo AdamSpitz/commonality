@@ -16,6 +16,7 @@ import {
   buildChannelCanonicalIdMap,
   getChannelOverview,
   getContentSubjectId,
+  getContentAttestation,
   getStatementSupportingContent,
   selectLatestContentAttestations,
   getContentItemStatus,
@@ -829,10 +830,12 @@ describe('getStatementSupportingContent', () => {
     topicStatementCid: `b${string}`;
     blockNumber: string;
     logIndex: number;
+    eventName?: 'AlignmentAttestation' | 'AlignmentRevoked';
   }): RawEventFromCache {
+    const eventName = params.eventName ?? 'AlignmentAttestation';
     const topics = encodeEventTopics({
       abi: AlignmentAttestationsAbi,
-      eventName: 'AlignmentAttestation',
+      eventName,
       args: {
         attester: params.attester,
         subjectId: getContentSubjectId(params.canonicalId) as `0x${string}`,
@@ -840,9 +843,9 @@ describe('getStatementSupportingContent', () => {
       },
     });
     return {
-      id: `${params.attester}-${params.canonicalId}-${params.statementCid}-${params.blockNumber}`,
+      id: `${eventName}-${params.attester}-${params.canonicalId}-${params.statementCid}-${params.blockNumber}`,
       contractAddress: ALIGNMENT,
-      eventName: 'AlignmentAttestation',
+      eventName,
       blockNumber: params.blockNumber,
       blockTimestamp: params.blockNumber,
       transactionHash: TX_HASH,
@@ -879,6 +882,8 @@ describe('getStatementSupportingContent', () => {
 
   // SUPPORTING_CANONICAL has both a support (statement=S) and a noninflammatory attestation;
   // SUPPORT_ONLY_CANONICAL has a support attestation but no noninflammatory attestation.
+  let revokeNoninflammatory = false;
+
   function installFetch() {
     globalThis.fetch = (async (input: string | URL | Request) => {
       const url = new URL(typeof input === 'string' ? input : (input as Request).url);
@@ -927,6 +932,18 @@ describe('getStatementSupportingContent', () => {
         ];
       } else if (eventName === 'AlignmentAttestation' && topic2 === getContentSubjectId(SUPPORT_ONLY_CANONICAL)) {
         items = []; // no noninflammatory attestation for this content
+      } else if (eventName === 'AlignmentRevoked' && revokeNoninflammatory && topic2 === getContentSubjectId(SUPPORTING_CANONICAL)) {
+        items = [
+          makeAttestationRawEvent({
+            attester: ATTESTER,
+            canonicalId: SUPPORTING_CANONICAL,
+            statementCid: NONINFLAMMATORY_TOPIC,
+            topicStatementCid: NONINFLAMMATORY_TOPIC,
+            blockNumber: '300',
+            logIndex: 0,
+            eventName: 'AlignmentRevoked',
+          }),
+        ];
       }
 
       return new Response(JSON.stringify({ items }), {
@@ -949,6 +966,22 @@ describe('getStatementSupportingContent', () => {
     assert.strictEqual(record.supportAttestations[0]?.statementCid, STATEMENT);
     assert.strictEqual(record.noninflammatoryAttestations.length, 1);
     assert.strictEqual(record.noninflammatoryAttestations[0]?.statementCid, NONINFLAMMATORY_TOPIC);
+  });
+
+  it('drops a noninflammatory attestation that was later revoked', async () => {
+    installFetch();
+    revokeNoninflammatory = true;
+    try {
+      const results = await getStatementSupportingContent(makeMachinery(), STATEMENT, {
+        noninflammatoryTopicCid: NONINFLAMMATORY_TOPIC,
+      });
+      // Without a live noninflammatory attestation the item is no longer listed.
+      assert.strictEqual(results.length, 0);
+      // Its only subject-level attestation was revoked, so it no longer reads as attested.
+      assert.strictEqual(await getContentAttestation(makeMachinery(), SUPPORTING_CANONICAL), null);
+    } finally {
+      revokeNoninflammatory = false;
+    }
   });
 
   it('drops content whose support attestation comes from an untrusted attester', async () => {

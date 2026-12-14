@@ -102,6 +102,11 @@ export const BeneficiaryRegistryAbi = [
   },
   {
     "inputs": [],
+    "name": "InvalidBeneficiaryIdentity",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "InvalidIdentityAddress",
     "type": "error"
   },

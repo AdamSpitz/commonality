@@ -6,15 +6,15 @@
  * Catches:
  * - YAML syntax errors
  * - Missing rootDir or Dockerfile references
- * - Indexer env vars declared in render.yaml but not read in ponderEnv.ts (and vice versa)
- * - DATABASE_SCHEMA renamed without INDEXER_ALLOW_SCHEMA_BUMP (that wipes the event cache)
+ * - Indexer env vars declared in render.yaml but not read by start.sh or the raw-log engine (and vice versa)
+ * - INDEXER_PROTOTYPE_SCHEMA renamed without INDEXER_ALLOW_SCHEMA_BUMP (that wipes the event cache)
  * - Cross-service URL mismatches (hardcoded URLs that don't match service names)
  *
  * Run: node scripts/smoke-check-render.mjs
  */
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,7 +26,10 @@ const rootDir = join(__dirname, '..');
 // ---------------------------------------------------------------------------
 
 function parseRenderYaml(filePath) {
-  const content = readFileSync(filePath, 'utf-8');
+  return parseRenderYamlContent(readFileSync(filePath, 'utf-8'));
+}
+
+function parseRenderYamlContent(content) {
   const result = { databases: [], services: [] };
 
   let currentSection = null;
@@ -219,17 +222,34 @@ for (const svc of render.services) {
   }
 }
 
-// 5. Indexer env var consistency with ponderEnv.ts
+// 5. Indexer env var consistency with start.sh and the raw-log engine
 process.stdout.write('\n5. Checking indexer env var consistency...\n');
 const indexerService = render.services.find(s => s.name === 'commonality-indexer');
 if (!indexerService) {
   error('No "commonality-indexer" service found in render.yaml');
 } else {
-  const indexerEnvPath = join(rootDir, 'indexer', 'src', 'indexing', 'ponderEnv.ts');
-  if (!existsSync(indexerEnvPath)) {
-    error('indexer/src/indexing/ponderEnv.ts not found');
+  // The process Render runs: start.sh, then scripts/raw-log-prototype.ts and what it imports.
+  const indexerDir = join(rootDir, 'indexer');
+  const listTs = (dir) => readdirSync(join(indexerDir, dir))
+    .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+    .map((name) => join(dir, name));
+  const indexerSources = [
+    'start.sh',
+    'scripts/raw-log-prototype.ts',
+    ...listTs('src/prototype'),
+    ...listTs('src/rpc'),
+    'src/indexing/ponderEnv.ts',
+    // Contract specs name their address/start-block vars as strings; ponderEnv reads them.
+    'src/indexing/conceptspaceContracts.ts',
+    'src/indexing/fundingContracts.ts',
+  ];
+  const missingSources = indexerSources.filter((p) => !existsSync(join(indexerDir, p)));
+  if (missingSources.length > 0) {
+    error(`Indexer sources not found: ${missingSources.join(', ')}`);
   } else {
-    const ponderContent = readFileSync(indexerEnvPath, 'utf-8');
+    const read = (p) => readFileSync(join(indexerDir, p), 'utf-8');
+    const shell = read('start.sh');
+    const tsContent = indexerSources.filter((p) => p.endsWith('.ts')).map(read).join('\n');
 
     // Extract env var keys from render.yaml for the indexer service
     const renderEnvKeys = new Set(
@@ -238,16 +258,31 @@ if (!indexerService) {
     );
 
     // Extract process.env.* references from the indexer deployment env loader.
-    const envVarRegex = /process\.env\.([A-Z_][A-Z0-9_]*)/g;
     const codeEnvKeys = new Set();
-    let match;
-    while ((match = envVarRegex.exec(ponderContent)) !== null) {
-      codeEnvKeys.add(match[1]);
-    }
+    const collect = (regex, text) => { for (const m of text.matchAll(regex)) codeEnvKeys.add(m[1]); };
+    collect(/(?:process\.env|(?<![\w.])env)\.([A-Z_][A-Z0-9_]*)/g, tsContent); // process.env.X, env.X
+    // Contract-spec names: optional on Render, which passes addresses and start
+    // blocks in INDEXER_DEPLOYMENT_MANIFEST. Counted as read, never as required.
+    const specKeys = new Set([...tsContent.matchAll(/"([A-Z][A-Z0-9_]*_(?:ADDRESS|START_BLOCK))"/g)].map((m) => m[1]));
+    for (const key of specKeys) codeEnvKeys.add(key);
+    collect(/\$\{([A-Z_][A-Z0-9_]*)/g, shell);                                   // ${X} in start.sh
+    // raw-log-prototype.ts reads PONDER_RPC_URL_${chainId}.
+    for (const key of renderEnvKeys) if (/^PONDER_RPC_URL_\d+$/.test(key)) codeEnvKeys.add(key);
+    // start.sh sets these itself before starting the engine.
+    const setByStartSh = new Set([...shell.matchAll(/export ([A-Z_][A-Z0-9_]*)=/g)].map((m) => m[1]));
 
     // Known optional/dev-only env vars that don't need to be in render.yaml
     const optionalEnvKeys = new Set([
       'PONDER_RPC_URL_31337',     // Local hardhat chain (not used in production)
+      'PORT',                      // Provided by Render
+      'INDEXER_ENGINE',            // Only checked to refuse the removed Ponder engine
+      'INDEXER_FINALITY',          // Defaults to "finalized" on hosted chains
+      'INDEXER_IDLE_HEAD_CACHE',
+      'INDEXER_IDLE_HEAD_INTERVAL_MS',
+      'INDEXER_IDLE_HEAD_WAKE_MS',
+      'INDEXER_HOURLY_CU', 'INDEXER_HOURLY_REQUESTS',     // Spend-guard ceilings have defaults
+      'INDEXER_DAILY_CU', 'INDEXER_DAILY_REQUESTS',
+      'INDEXER_CATCHUP_CU', 'INDEXER_CATCHUP_REQUESTS',
       'PONDER_EPHEMERAL',          // Docker-based test runs
       'INDEXER_CONTRACTS',         // Optional; default shared feed is "all"
       'LAZYGIVING_START_BLOCK',    // Optional override, defaults to START_BLOCK
@@ -282,61 +317,74 @@ if (!indexerService) {
     ]);
 
     // Keys in code but not in render.yaml (missing = will be undefined in production)
-    const missingInRender = [...codeEnvKeys].filter(k => !renderEnvKeys.has(k) && !optionalEnvKeys.has(k));
+    const missingInRender = [...codeEnvKeys].filter(k => !renderEnvKeys.has(k) && !optionalEnvKeys.has(k) && !setByStartSh.has(k) && !specKeys.has(k));
     // Keys in render.yaml but not in code (dead config)
     const missingInCode = [...renderEnvKeys].filter(k => !codeEnvKeys.has(k));
 
     if (missingInRender.length > 0) {
-      error(`Indexer: env vars read in ponderEnv.ts but NOT declared in render.yaml: ${missingInRender.join(', ')}`);
+      error(`Indexer: env vars read by the indexer but NOT declared in render.yaml: ${missingInRender.join(', ')}`);
     } else {
-      ok('All env vars read in ponderEnv.ts are declared in render.yaml');
+      ok('All env vars the indexer reads are declared in render.yaml');
     }
 
     if (missingInCode.length > 0) {
-      // Filter out runtime-only vars used by start.sh, not ponderEnv.ts
-      const runtimeOnlyKeys = new Set(['NODE_ENV', 'PONDER_SCRIPT', 'DATABASE_SCHEMA', 'PONDER_EXPERIMENTAL_DB', 'DATABASE_URL']);
+      // Read by npm/Node or Docker, not by our source.
+      const runtimeOnlyKeys = new Set(['NODE_ENV']);
       const actualMissingInCode = missingInCode.filter(k => !runtimeOnlyKeys.has(k));
       if (actualMissingInCode.length > 0) {
-        warn(`Indexer: env vars declared in render.yaml but NOT read in ponderEnv.ts: ${actualMissingInCode.join(', ')}`);
+        warn(`Indexer: env vars declared in render.yaml but NOT read by the indexer: ${actualMissingInCode.join(', ')}`);
       } else {
-        ok('All env vars declared in render.yaml are read in ponderEnv.ts (runtime-only vars excluded)');
+        ok('All env vars declared in render.yaml are read by the indexer (runtime-only vars excluded)');
       }
     } else {
-      ok('All env vars declared in render.yaml are read in ponderEnv.ts');
+      ok('All env vars declared in render.yaml are read by the indexer');
     }
   }
 }
 
-function extractDatabaseSchema(yamlText) {
-  const match = yamlText.match(/- key: DATABASE_SCHEMA\s*\n\s+value:\s+(\S+)/);
-  return match ? match[1].replace(/^["']|["']$/g, '') : null;
+function effectiveIndexerSchema(blueprint) {
+  const service = blueprint.services.find(s => s.name === 'commonality-indexer');
+  if (!service) throw new Error('Missing commonality-indexer service');
+  const entries = service.envVars.filter(({ key }) => key === 'INDEXER_PROTOTYPE_SCHEMA');
+  if (entries.length === 0) return 'raw_log';
+  if (entries.length !== 1 || entries[0].value === null) {
+    throw new Error('Expected one explicit INDEXER_PROTOTYPE_SCHEMA value');
+  }
+  const schema = entries[0].value.replace(/^"|"$/g, '') || 'raw_log';
+  if (!/^[a-z][a-z0-9_]{0,62}$/.test(schema)) {
+    throw new Error(`Invalid INDEXER_PROTOTYPE_SCHEMA: ${schema}`);
+  }
+  return schema;
 }
 
-process.stdout.write('\n6. Checking indexer DATABASE_SCHEMA was not bumped as a wipe...\n');
+process.stdout.write('\n6. Checking indexer INDEXER_PROTOTYPE_SCHEMA was not bumped as a wipe...\n');
+const schemaBaseRef = process.env.INDEXER_SCHEMA_BASE_REF || 'dev';
 try {
-  const committedTemplate = execFileSync('git', ['show', 'HEAD:render.yaml.template'], {
+  const baselineBlueprint = execFileSync('git', ['show', `${schemaBaseRef}:render.yaml`], {
     cwd: rootDir,
     encoding: 'utf8',
   });
-  const workingTemplate = readFileSync(join(rootDir, 'render.yaml.template'), 'utf8');
-  const committedSchema = extractDatabaseSchema(committedTemplate);
-  const workingSchema = extractDatabaseSchema(workingTemplate);
-  if (committedSchema && workingSchema && committedSchema !== workingSchema) {
+  const committedSchema = effectiveIndexerSchema(parseRenderYamlContent(baselineBlueprint));
+  const workingSchema = effectiveIndexerSchema(render);
+  const templateSchema = effectiveIndexerSchema(parseRenderYaml(join(rootDir, 'render.yaml.template')));
+  if (workingSchema !== templateSchema) {
+    error(`Indexer schema differs between render.yaml (${workingSchema}) and render.yaml.template (${templateSchema}). Regenerate render.yaml.`);
+  }
+  if (committedSchema !== workingSchema) {
     if (process.env.INDEXER_ALLOW_SCHEMA_BUMP === '1') {
-      ok(`DATABASE_SCHEMA ${committedSchema} → ${workingSchema} allowed by INDEXER_ALLOW_SCHEMA_BUMP=1`);
+      ok(`INDEXER_PROTOTYPE_SCHEMA ${committedSchema} → ${workingSchema} allowed by INDEXER_ALLOW_SCHEMA_BUMP=1`);
     } else {
       error(
-        `DATABASE_SCHEMA changed ${committedSchema} → ${workingSchema}. ` +
-          'That wipes the Ponder event cache and forces a full RPC resync. ' +
-          'Keep the name unless onchainTable is incompatible, then rerun with INDEXER_ALLOW_SCHEMA_BUMP=1. ' +
-          'Schema-lock failures are a Render rolling-deploy issue (keep the persistent disk), not a reason to bump.',
+        `INDEXER_PROTOTYPE_SCHEMA changed ${committedSchema} → ${workingSchema}. ` +
+          'That abandons the event cache and forces a full RPC replay. ' +
+          'Rerun with INDEXER_ALLOW_SCHEMA_BUMP=1 only if that is intended.',
       );
     }
   } else {
-    ok(`DATABASE_SCHEMA stable (${workingSchema || 'unset'})`);
+    ok(`INDEXER_PROTOTYPE_SCHEMA stable (${workingSchema || 'unset'})`);
   }
 } catch (e) {
-  warn(`Could not compare DATABASE_SCHEMA to HEAD (${e.message})`);
+  error(`Could not check INDEXER_PROTOTYPE_SCHEMA against ${schemaBaseRef} (${e.message})`);
 }
 
 // ---------------------------------------------------------------------------

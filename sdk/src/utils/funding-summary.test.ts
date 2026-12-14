@@ -21,6 +21,15 @@ describe('funding presentation boundaries', () => {
     assert.equal(vetoed.refund?.available, true);
   });
 
+  it('counts an unreadable reimbursement as unknown, never as zero owed', () => {
+    const owed: FundingSummary = { fundingCurrency: ETH_CURRENCY, totalReceived: 100n, reimbursement: { outstanding: 7n } };
+    const unreadable: FundingSummary = { fundingCurrency: ETH_CURRENCY, totalReceived: 100n, reimbursement: { outstanding: null } };
+    const totals = summarizeFunding([owed, unreadable]);
+    assert.equal(totals.projectsNeedingReimbursement, 1);
+    assert.equal(totals.projectsWithUnknownReimbursement, 1);
+    assert.deepEqual(totals.totalUnreimbursed.map((entry) => entry.amount), [7n]);
+  });
+
   it('combines ongoing donations and threshold funding without inventing a donation target', () => {
     const donation: FundingSummary = {
       fundingCurrency: ETH_CURRENCY,

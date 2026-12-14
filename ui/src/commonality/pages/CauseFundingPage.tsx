@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCauseFromRoute } from '../hooks/useCauseFromRoute'
+import { useState } from 'react'
 import {
   Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, Paper, Stack, Typography,
 } from '@mui/material'
-import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { formatUnits } from 'viem'
 import { useAccount } from 'wagmi'
 import { ConnectWalletHint } from '../components/ConnectWalletHint'
@@ -12,122 +13,25 @@ import { useCauseMonthlyPledges } from '../hooks/useCauseMonthlyPledges'
 import {
   bookmarkCause,
   causePath,
-  getCause,
-  listCauses,
   publishedPlanks,
   updateCause,
   withAnchor,
-  type CauseDraft,
 } from '../lib/causeStore'
 import { ensureCombinatorPublished } from '../lib/publishCombinator'
 import { useWriteClients } from '../../shared'
-import {
-  applyPlankTexts,
-  loadPlankTexts,
-  loadRosterDocument,
-  parseCauseRouteParams,
-  placeholderPlanksFromCids,
-  resolveRosterCid,
-} from '../lib/causeRoster'
 import { useMachinery } from '../../shared'
-
-function findLocalByStable(owner: string, slug: string): CauseDraft | undefined {
-  const ownerLc = owner.toLowerCase()
-  return listCauses().find(
-    (cause) => cause.slug === slug && cause.founderAddress?.toLowerCase() === ownerLc,
-  )
-}
 
 function formatMonthly(amount: bigint, decimals: number, symbol: string): string {
   return `${formatUnits(amount, decimals)} ${symbol}/month`
 }
 
 export function CauseFundingPage() {
-  const params = useParams<{ causeId?: string; owner?: string; slugPart?: string }>()
   const navigate = useNavigate()
   const machinery = useMachinery()
   const { address, isConnected } = useAccount()
   const writeClients = useWriteClients(address)
 
-  const routeRef = useMemo(
-    () => parseCauseRouteParams(params.owner, params.slugPart),
-    [params.owner, params.slugPart],
-  )
-  const localId = !routeRef ? params.causeId : undefined
-
-  const [cause, setCause] = useState<CauseDraft | undefined>(() =>
-    localId ? getCause(localId) : undefined,
-  )
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [loadingCause, setLoadingCause] = useState(Boolean(routeRef))
-
-  useEffect(() => {
-    if (!localId) return
-    setCause(getCause(localId))
-    setLoadingCause(false)
-    setLoadError(null)
-  }, [localId])
-
-  useEffect(() => {
-    if (!routeRef) return
-    let cancelled = false
-    void (async () => {
-      setLoadingCause(true)
-      setLoadError(null)
-      try {
-        const local = findLocalByStable(routeRef.owner, routeRef.slug)
-        const tipCid = await resolveRosterCid(machinery, routeRef.owner, routeRef.slug)
-        const rosterCid = routeRef.versionCid || tipCid
-        if (!rosterCid) {
-          if (local) {
-            if (!cancelled) setCause(local)
-            return
-          }
-          throw new Error('No published cause found for this link.')
-        }
-        const loaded = await loadRosterDocument(machinery, rosterCid)
-        if (!loaded) throw new Error('Could not load the published cause for this link.')
-
-        const causeId = local?.id ?? `remote:${routeRef.owner}:${routeRef.slug}`
-        if (cancelled) return
-        setCause({
-          id: causeId,
-          planks: placeholderPlanksFromCids(loaded.fields.plankCids),
-          title: loaded.fields.title,
-          summary: loaded.fields.summary,
-          contactUrl: loaded.fields.contactUrl,
-          slug: routeRef.slug,
-          founderAddress: routeRef.owner,
-          rosterCid,
-          anchors: loaded.fields.anchors ?? local?.anchors,
-          createdAt: local?.createdAt ?? new Date().toISOString(),
-          updatedAt: local?.updatedAt ?? new Date().toISOString(),
-        })
-        setLoadingCause(false)
-
-        try {
-          const texts = await loadPlankTexts(machinery, loaded.fields.plankCids)
-          if (cancelled) return
-          setCause((current) => {
-            if (!current || current.id !== causeId) return current
-            return { ...current, planks: applyPlankTexts(current.planks, texts) }
-          })
-        } catch {
-          // Roster already painted; missing statement bodies stay as CID stubs.
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setCause(undefined)
-          setLoadError(err instanceof Error ? err.message : 'Failed to load cause')
-        }
-      } finally {
-        if (!cancelled) setLoadingCause(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [routeRef, machinery])
+  const { cause, setCause, loading: loadingCause, error: loadError } = useCauseFromRoute()
 
   const [selectedCids, setSelectedCids] = useState<Set<string>>(new Set())
   const [creatingCombination, setCreatingCombination] = useState(false)
@@ -163,16 +67,16 @@ export function CauseFundingPage() {
         combinator: 'all',
         // NoteIntent only needs the CID. Implication arrows are a separate job.
         payAttester: false,
-      })
+})
       if (cause) {
         const nextAnchors = withAnchor(cause.anchors, {
           combinator: 'all',
           cid: result.cid,
           operandCids,
-        })
+})
         const updated = updateCause(cause.id, { anchors: nextAnchors })
-        if (updated) setCause(updated)
-        else setCause(bookmarkCause({ ...cause, anchors: nextAnchors }))
+        const saved = updated ?? bookmarkCause({ ...cause, anchors: nextAnchors })
+        setCause((current) => current && { ...current, id: saved.id, anchors: nextAnchors })
       }
       navigate(`/delegation/notes/new?statement=${encodeURIComponent(result.cid)}`)
     } catch (err) {
@@ -305,7 +209,7 @@ export function CauseFundingPage() {
                             color: 'text.primary',
                             textDecoration: 'none',
                             '&:hover': { textDecoration: 'underline' },
-                          }}
+}}
                         >
                           {plank.text}
                         </Typography>

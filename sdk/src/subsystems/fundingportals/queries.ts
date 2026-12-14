@@ -6,6 +6,7 @@
 
 import {
   fetchEvents,
+  fetchEventsComplete,
   padAddressAsTopic,
   type EventQueryParams,
 } from '../../utils/eventCacheClient.js';
@@ -129,11 +130,11 @@ export {
 
 async function fetchDecodedSuccessLifecycleEvents(
   machinery: SDKMachinery,
-  params: Omit<EventQueryParams, 'eventName'>,
+  params: Omit<EventQueryParams, 'eventName' | 'limit' | 'blockNumber_gte' | 'blockNumber_lte'>,
 ) {
   const [attestations, revocations] = await Promise.all([
-    fetchEvents(machinery, { ...params, eventName: 'SuccessAttestation' }),
-    fetchEvents(machinery, { ...params, eventName: 'SuccessRevoked' }),
+    fetchEventsComplete(machinery, { ...params, eventName: 'SuccessAttestation' }),
+    fetchEventsComplete(machinery, { ...params, eventName: 'SuccessRevoked' }),
   ]);
   return [
     ...attestations.map(decodeSuccessAttestationEvent).filter(
@@ -281,7 +282,6 @@ export async function getSuccessfulSubjects(
 ): Promise<SuccessAttestation[]> {
   const decodedEvents = await fetchDecodedSuccessLifecycleEvents(machinery, {
     topic3: cidToBytes32(statementCid),
-    limit: 10000,
   });
 
   let attestations = foldAlignmentAttestations(decodedEvents);
@@ -318,7 +318,6 @@ export async function getSubjectSuccessStatements(
 
   const decodedEvents = await fetchDecodedSuccessLifecycleEvents(machinery, {
     topic2: subjectId as `0x${string}`,
-    limit: 10000,
   });
 
   let attestations = foldAlignmentAttestations(decodedEvents);
@@ -546,9 +545,10 @@ async function listSuccessVouchedProjectsForCause(
   const rows = await Promise.all(projects.map(async ({ projectAddress, attestedWorkId, success }) => {
     const [project, reimbursement] = await Promise.all([
       getProject(machinery, projectAddress).catch(() => null),
-      getReceiptReimbursementSnapshot(machinery, projectAddress).catch(() => ({ outstandingReceipts: 0n, outstandingUnreimbursedAmount: 0n, scoutRecords: [] })),
+      // A failed read is not "nothing owed": leave the project off the board instead.
+      getReceiptReimbursementSnapshot(machinery, projectAddress).catch(() => null),
     ]);
-    if (!project) return null;
+    if (!project || !reimbursement) return null;
     return {
       projectAddress: project.id,
       successType: success.successType,
@@ -636,22 +636,20 @@ export async function getFullyReimbursedProjectsForCause(
 // Aggregated Funding Metrics (E2) - Event Cache + Chain Reads
 // ============================================================================
 
+/** Outstanding reimbursement, or `null` when it could not be read (never a fake zero). */
 async function readUnreimbursedForProject(
   machinery: SDKMachinery,
   projectAddress: string,
-): Promise<bigint> {
-  if (machinery.publicClient) {
-    try {
-      return await readOutstandingReimbursementTotal(machinery, projectAddress as Address);
-    } catch {
-      return 0n;
-    }
-  }
+): Promise<bigint | null> {
   try {
+    if (machinery.publicClient) {
+      return await readOutstandingReimbursementTotal(machinery, projectAddress as Address);
+    }
     const state = await getProjectReimbursementState(machinery, projectAddress);
     return BigInt(state.outstandingReimbursement || '0');
-  } catch {
-    return 0n;
+  } catch (err) {
+    console.warn(`Could not read reimbursement for ${projectAddress}:`, err);
+    return null;
   }
 }
 
@@ -668,7 +666,7 @@ export interface AlignedProjectFunding {
 /** The per-project portion of {@link CauseFundingMetrics} (everything but notes). */
 export type AlignedProjectFundingTotals = Pick<
   CauseFundingMetrics,
-  'totalRaisedAcrossProjects' | 'remainingToThreshold' | 'totalUnreimbursed' | 'projectCount' | 'projectsNeedingFunding' | 'projectsNeedingReimbursement'
+  'totalRaisedAcrossProjects' | 'remainingToThreshold' | 'totalUnreimbursed' | 'projectCount' | 'projectsNeedingFunding' | 'projectsNeedingReimbursement' | 'projectsWithUnknownReimbursement'
 >;
 
 /**

@@ -278,7 +278,9 @@ export function StatementSetFollowCard({
     ? 'unavailable'
     : `${formatCurrencyAmount(pledges.totalMonthly, pledgeCurrency)}/month`
   const fundingLeft = formatAmountList(totals?.remainingToThreshold, moneyCurrency)
+  const unknownRepay = totals?.projectsWithUnknownReimbursement ?? 0
   const repayLeft = formatAmountList(totals?.totalUnreimbursed, moneyCurrency)
+    + (unknownRepay > 0 ? ` (+${unknownRepay} unreadable)` : '')
   const liveReady = !projectDataPending && !projectsError && work != null && projectRequests != null && !pledges.loading
   useEffect(() => {
     if (!liveReady || !snapshotOptions) return
@@ -427,14 +429,14 @@ export function ProjectFollowCard({
   const succeeded = isFunded(project.project)
   const open = !succeeded && Number(deadline) > nowSec
   const remaining = open ? BigInt(threshold) - BigInt(totalReceived) : 0n
-  const [owed, setOwed] = useState<bigint | null>(succeeded ? null : 0n)
+  const [owed, setOwed] = useState<bigint | 'unavailable' | null>(succeeded ? null : 0n)
   useEffect(() => {
     if (!succeeded) return
     let cancelled = false
     void getProjectReimbursementState(machinery, project.project.id).then((state) => {
       if (!cancelled) setOwed(BigInt(state.outstandingReimbursement || '0'))
     }).catch(() => {
-      if (!cancelled) setOwed(0n)
+      if (!cancelled) setOwed('unavailable')
     })
     return () => { cancelled = true }
   }, [succeeded, machinery, project.project.id])
@@ -456,7 +458,7 @@ export function ProjectFollowCard({
         contributed,
         remainingLabel: formatCurrencyAmount(remaining > 0n ? remaining : 0n, fundingCurrency),
         deadlineDate,
-        owedLabel: owed === null ? null : formatCurrencyAmount(owed, fundingCurrency),
+        owedLabel: owed === null ? null : owed === 'unavailable' ? 'unavailable' : formatCurrencyAmount(owed, fundingCurrency),
         projectPath: `/projects/${project.project.id}`,
       })}
     />
