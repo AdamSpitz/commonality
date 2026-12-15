@@ -31,7 +31,7 @@ Still not done from the July "before mainnet" list: incorporate, a securities la
 
 - **Fix:** incorporate (a Canadian corporation is the obvious default; a lawyer can say whether a US entity or a non-profit form fits better). Have the company, not Adam, own the domains, deploy keys, service accounts, and any LazyGiving project that pays for Adam's time.
 - Doesn't compromise the vision at all.
-- **Decision (2026-12-11):** not blocked on anything. Adam will incorporate soon.
+- **Decision (2026-12-11):** not blocked on anything. Adam will incorporate soon. Practical steps: [incorporation.md](../incorporation.md).
 
 ### 2. Securities (early funders getting paid back)
 
@@ -123,7 +123,7 @@ These look fine to keep building as planned:
 
 ## Things to do, in order
 
-1. Incorporate. Move domains, keys, and accounts into the company. Not blocked; do it soon.
+1. Incorporate. Move domains, keys, and accounts into the company. Not blocked; do it soon. Steps: [incorporation.md](../incorporation.md).
 2. Book one securities consultation (Canada, ideally with a US referral) with the [four questions already written up](../retroactive-funding-redesign.md#open-questions-for-the-securities-lawyer), plus the delegation question and the "fund in someone else's name" question (including the collection analogy below). Narrow questions are much cheaper than "is this legal?"
 3. Rename sale words in the repayment docs (below). Done 2026-12-11 in the living spec and in ADR 0025's narrative. [ADR 0034](/specs/decisions/0034-repayment-not-a-sale.md) records why an accepted ADR was reworded. Code names can follow when convenient.
 4. Sanctions, as an operator duty, not a contract freeze. Get a usable list: a vendor feed for wallet addresses, plus a person matching listed names to domains or channels when that is not mechanical. Apply it everywhere we operate (sites, project creation, indexer, identity verifier). That stops our services from showing or helping a listed party. It does not, and must not, make the contract freeze a pot. Ask counsel whether that covers an operator who never holds the funds. Today's hand-maintained `BLOCKED_CHANNEL_IDS` is not this list.
