@@ -7,8 +7,6 @@ routes = [
   { pattern = "lazygiving.commonality.works/*", zone_name = "commonality.works" },
   { pattern = "tally.commonality.works/*", zone_name = "commonality.works" },
   { pattern = "content-funding.commonality.works/*", zone_name = "commonality.works" },
-  { pattern = "civility.commonality.works/*", zone_name = "commonality.works" },
-  { pattern = "common-sense-majority.commonality.works/*", zone_name = "commonality.works" },
 ]
 
 [[kv_namespaces]]
@@ -24,5 +22,3 @@ IPNS_COMMONALITY = ""
 IPNS_LAZYGIVING = ""
 IPNS_TALLY = ""
 IPNS_CONTENT_FUNDING = ""
-IPNS_CIVILITY = ""
-IPNS_COMMON_SENSE_MAJORITY = ""

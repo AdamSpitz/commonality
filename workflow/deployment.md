@@ -28,7 +28,7 @@ Read this before publishing or repointing any public URL. Testnet and mainnet ar
 | How the hostname is served | Cloudflare UI worker, `cloudflare-ui-gateway/wrangler.testnet.toml`, resolving that UI's IPNS name | same worker code, `wrangler.mainnet.toml`, with empty `IPNS_*`. Empty is the holding page. | DNSLink TXT to the release `ipfs://<cid>`, same CID as the ENS contenthash ([ADR 0029](../specs/decisions/0029-mainnet-works-dnslink.md)). Not this worker, and not IPNS. |
 | Command | `./scripts/deploy-testnet.sh` | `npx wrangler deploy -c cloudflare-ui-gateway/wrangler.mainnet.toml` | `./scripts/deploy-ui.sh mainnet <domain>`, then `./scripts/update-ens.sh`, then the DNSLink TXT update. `scripts/deploy-mainnet.sh` does not exist yet. |
 
-`<slug>` is `lazygiving`, `tally`, `content-funding`, `civility`, or `common-sense-majority`. The apex name is the Commonality UI, not a slug. Aligning and Conceptspace are not sites anymore.
+`<slug>` is `lazygiving`, `tally`, or `content-funding`. Civility and Common Sense Majority are verticals on their own domains (`civility.works`), not `commonality.works` hostnames; their `*.testnet.commonality.works` names are leftovers to remove ([TODO.md](../TODO.md)). The apex name is the Commonality UI, not a slug. Aligning and Conceptspace are not sites anymore.
 
 Services follow the same split: `https://services.testnet.commonality.works` and `https://services.commonality.works`. See [`cloudflare-service-gateway/`](../cloudflare-service-gateway/).
 

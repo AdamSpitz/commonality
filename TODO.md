@@ -18,6 +18,12 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 ----
 
+- Remove Civility and Common Sense Majority from `*.testnet.commonality.works` (decided in [testnet-and-mainnet.md](testnet-and-mainnet.md); the mainnet routes are already gone). Covers the `wrangler.testnet.toml` routes and `IPNS_*` vars, the slug map in `ui-gateway.mjs`, the testnet `CORS_ALLOWED_ORIGINS` in [testnet-render-env.md](workflow/testnet-render-env.md), `DOMAIN_SLUGS` in `scripts/setup-env.sh`, the IPNS secrets in `.github/DEPLOYMENT_SECRETS.md`, the list in `workflow/AUTOMATED_DEPLOYMENT.md`, the gateway README table, and the `common-sense-politics` verifier's `testnet.json`. Civility can go now (it is on `civility.works`). CSM has to wait until it has its own domain. Redeploy the testnet worker and delete the DNS records afterward; that is Adam's step.
+
+- Make the switch from testnet to mainnet safe for anyone holding old links. Projects, pledges, and other onchain items from testnet will not exist on mainnet. Not-found pages for onchain items should say the item may have been a testnet item and link to the testnet site. Anything the UI saves in the browser (drafts, cached ids, recent items) should be kept separate per chain, so testnet leftovers never show up against mainnet contracts.
+
+- After mainnet launches, keep testnet running and monitored. Verticals that are not ready for mainnet still use it. Keep the testnet verifier checks and paging on, and budget for running two sets of backend services.
+
 - Verify that the operator hide list covers every project discovery and funding screen before mainnet. Exercise a blocklist update against an already-open site and an indexer client with previously synced events. Decide how those clients should refresh their copies and document how the operator verifies a takedown.
 
 - Add payment-token guardian setup to the deployment runbook and admin handoff. Appoint the guardian on `PaymentTokenRegistry` before transferring ownership to the timelock, then verify that the configured guardian can disallow a token immediately. Coordinate this with the [governance deployment checklist](workflow/security-recoverability.md).
