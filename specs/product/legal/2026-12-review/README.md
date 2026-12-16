@@ -32,6 +32,7 @@ Still not done from the July "before mainnet" list: incorporate, a securities la
 - **Fix:** incorporate (a Canadian corporation is the obvious default; a lawyer can say whether a US entity or a non-profit form fits better). Have the company, not Adam, own the domains, deploy keys, service accounts, and any LazyGiving project that pays for Adam's time.
 - Doesn't compromise the vision at all.
 - **Decision (2026-12-11):** not blocked on anything. Adam will incorporate soon. Practical steps: [incorporation.md](../incorporation.md).
+- **Update (2026-12-15):** filed as 18448311 CANADA INC. Ontario OCN/BIN 1001849878. See [incorporation.md](../incorporation.md#status).
 
 ### 2. Securities (early funders getting paid back)
 
@@ -123,7 +124,7 @@ These look fine to keep building as planned:
 
 ## Things to do, in order
 
-1. Incorporate. Move domains, keys, and accounts into the company. Not blocked; do it soon. Steps: [incorporation.md](../incorporation.md).
+1. Incorporate. Move domains, keys, and accounts into the company. Filed 2026-12-15 as 18448311 CANADA INC. (Ontario OCN/BIN 1001849878). Steps and status: [incorporation.md](../incorporation.md).
 2. Book one securities consultation (Canada, ideally with a US referral) with the [four questions already written up](../retroactive-funding-redesign.md#open-questions-for-the-securities-lawyer), plus the delegation question and the "fund in someone else's name" question (including the collection analogy below). Narrow questions are much cheaper than "is this legal?"
 3. Rename sale words in the repayment docs (below). Done 2026-12-11 in the living spec and in ADR 0025's narrative. [ADR 0034](/specs/decisions/0034-repayment-not-a-sale.md) records why an accepted ADR was reworded. Code names can follow when convenient.
 4. Sanctions, as an operator duty, not a contract freeze. Get a usable list: a vendor feed for wallet addresses, plus a person matching listed names to domains or channels when that is not mechanical. Apply it everywhere we operate (sites, project creation, indexer, identity verifier). That stops our services from showing or helping a listed party. It does not, and must not, make the contract freeze a pot. Ask counsel whether that covers an operator who never holds the funds. Today's hand-maintained `BLOCKED_CHANNEL_IDS` is not this list.
@@ -153,3 +154,4 @@ Settled, so they are not open questions: on-chain "never collect" is the existin
 - **2026-12-11** — Hat question filed in [lawyer-questions.md](../lawyer-questions.md). Off-chain copies that are not "just the chain": indexer Postgres (public event cache, including wallet addresses); platform-api content-submission file (URL, statement id, optional perspective); published-data mirror (statement bytes plus a cursor file); host and Cloudflare logs (typically IP addresses). No user accounts and no email store in those paths.
 - **2026-12-11** — Sanctions clarified. The missing piece is a usable list, and that list is before-mainnet work. Policy lists are composable for display: a site subscribes to someone else's list and mixes it in. Money actions (refuse a claim, refuse gas) were deliberately left out of that mix. Hiding a sanctioned name, and refusing to create a project for one, can use the list once it exists. Today's hand block list is not a sanctions feed. The compliance job is stopping our own services from helping, not making the contract refuse the money. Whether that is enough is a counsel question.
 - **2026-12-11** — Coding slice, not counsel. Repayment docs recast off sale words. Operator runbook drafted. UI hide list can name a project address or beneficiary domain; browse, project detail, and the Commonality project list honor it. Indexer can refuse to serve named addresses and content ids; it does not delete raw logs. Fake-data writes refuse mainnet.
+- **2026-12-15** — Adam submitted the federal incorporation online and paid the $200 fee. For-profit, numbered name, one share class. Legal name: 18448311 CANADA INC. Ontario OCN/BIN: 1001849878. Remaining: minute book, bank account, move domains and accounts. Details in [incorporation.md](../incorporation.md).

@@ -2,6 +2,18 @@
 
 Recorded from a planning conversation. This is a practical map, not legal advice. It matches the December 2026 decision in [the legal review](2026-12-review/README.md): form a Canadian for-profit corporation, put the operated stuff in the company's name, and leave nonprofit and US-entity questions for a lawyer.
 
+## Status
+
+**2026-12-15:** Adam finished the online federal filing and paid the $200 fee. Choices made in that sitting: business corporation (not a not-for-profit); numbered name ending in Inc., shown in upper case on the certificate; one class of common shares; incorporate on the first available date rather than waiting for January. Ontario extra-provincial screens were filled in the same pass (activity: software publishing or computer systems design, not charity or finance; Adam as the chief officer or manager in Ontario if he lives there).
+
+**Legal name:** 18448311 CANADA INC.
+
+**Corporation number:** 1844831-1
+
+**Ontario Corporation Number / Business Identification Number (OCN/BIN):** 1001849878
+
+The minute book lives in the private repo `~/Projects/commonality-inc` (bare remote `~/git/commonality-inc.git`), not in this product repo. It is drafted, not signed, and the blanks are not filled. CRA business number not yet found. Company email, bank account, and asset transfers are still to do.
+
 ## Where to go
 
 **Federal corporation, filed yourself:** [Corporations Canada online filing](https://ised-isde.canada.ca/cc/lgcy/hm.html). That is the usual path for a solo founder running an internet business. A lawyer is not required for the filing itself if the company is simple (one person, one class of shares, no investors).
