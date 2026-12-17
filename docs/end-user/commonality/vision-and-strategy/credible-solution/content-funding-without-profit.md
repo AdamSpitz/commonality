@@ -1,6 +1,6 @@
 # Content funding still works with at-cost reimbursement
 
-The original pitch for [content funding](../../../content-funding/index.md) (and [Civility](../../../civility/index.md) in particular) was that creators could make money producing content with a characteristic people are willing to fund, such as being noninflammatory. Since then, [retroactive funding](../why-its-better/retroactive-funding.md) has been capped at reimbursement: later donors repay early contributors exactly what they put in, never more. The cap keeps the system clear of anything resembling a security. Does it break the pitch?
+The original pitch for [content funding](../../../content-funding/index.md) was that creators could make money producing content with a characteristic people are willing to fund, such as being noninflammatory. Since then, [retroactive funding](../why-its-better/retroactive-funding.md) has been capped at reimbursement: later donors repay early contributors exactly what they put in, never more. The cap keeps the system clear of anything resembling a security. Does it break the pitch?
 
 Mostly not. The cap removes a different layer from the one content funding relies on.
 

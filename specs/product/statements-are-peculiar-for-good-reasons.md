@@ -10,7 +10,7 @@ The core reason we have to write statements in this peculiar way is that we're f
 So:
   - We have this implication system, where an AI "implication attester" says "if you believe S1, you almost certainly believe S2 also". It's meant to be extremely conservative; it should reject anything ambiguous. The system does try to display a clean distinction between "M people signed this directly" and "N people signed other statements that imply this one", but still, we're putting words in people's mouths; we should only do that when the statements imply each other so clearly that nobody is likely to object. We're doing this for the sake of reducing the need to coordinate on exact wordings, and also for the sake of allowing [organic coalitions](/docs/end-user/commonality/vision-and-strategy/why-its-better/organic-coalitions.md) where people who have signed significantly-different statements can still be shown to be allied in some way. (You might wonder: "if two statements are similar but worded differently, are they *really* similar enough that we can be sure people won't object to the asserted implication?" First, we do allow people to explicitly say "nope, I *don't* believe that" if they really must. And second, we don't need to be *so* strict that we end up with nothing but formal logical implication; there's an in-between space where people will say "maybe that's not exactly how I would have phrased it, but yes, that's what I believe.")
   - We have the [nudger/suggester](/docs/end-user/tally/suggestions-and-nudges.md) system, where we *don't* put words in people's mouths, but we do offer than a way to opt in to suggestions: "Since you signed S1, maybe you'd be willing to sign S2?"
-  - And we have various [patterns](/docs/end-user/common-sense-majority/hidden-majority-patterns.md) that should be helpful in writing statements that play nicely with the implication attester and with the suggester system.
+  - And we have various patterns (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`) that should be helpful in writing statements that play nicely with the implication attester and with the suggester system.
 
 One point that might help us clarify what the rules ought to be regarding implications vs suggestions is: if a human has signed S1 and would reasonably be annoyed at having S2 suggested to him as something he might want to explicitly sign, because "yes obviously I believe S2, I already signed S1", then S2 should be an implication rather than a suggestion. (Of course a human might be *unreasonably* annoyed, maybe because he doesn't realize that there are important differences that a different human might *not* consider obviously implied. So this is a judgment call. But still, that's roughly the standard we're aiming for: we don't want to piss people off by putting words in their mouth, but we also don't want to piss people off by requiring them to explicitly sign stuff that they obviously already agree with.)
 
@@ -55,7 +55,7 @@ It is easier to *check* a pair than to draft it. Run both checks; neither is eno
 
 Typical triple: **natural → modified** is a nudge (extra belief content). **Modified → commonality** is an implication (they should already have said it). Full standard: the paragraph above in this file’s opening.
 
-The bilateral / conditional structure is why the attester’s job can be legitimate: the modified statement already contains both sides of the deal (with the signer’s priority); the commonality statement is the same contents without the priority. See [conditional support (design)](/docs/founder/csm/conditional-support-design.md).
+The bilateral / conditional structure is why the attester’s job can be legitimate: the modified statement already contains both sides of the deal (with the signer’s priority); the commonality statement is the same contents without the priority. See the conditional-support design notes in `common-sense-politics` (`docs/founder/csm/conditional-support-design.md`).
 
 ## Roles a piece of text can play
 
@@ -72,7 +72,7 @@ These are *roles*, not types in the database. Every one is just a statement CID.
 
 The needle the mediator has to thread: **smallest modification that (1) the implication attester will bless as modified → commonality, and (2) a person on that side would still sign.** Fail either test and the cluster is decorative.
 
-Worked abortion wording lives in [hidden-majority-patterns.md](/docs/end-user/common-sense-majority/hidden-majority-patterns.md) (same example is restated in [bridge-creator.md](./bridge-creator.md)). Do not invent a second canonical abortion triple; update those files if the wording changes.
+Worked abortion wording lives in hidden-majority-patterns.md (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`) (same example is restated in [bridge-creator.md](./bridge-creator.md)). Do not invent a second canonical abortion triple; update those files if the wording changes.
 
 ## Two products that share the same atom
 
@@ -102,7 +102,7 @@ The implication attester is conservative on **subset / entailment**. That tempts
 
 Write in this order:
 
-1. **Name the gap**, using the [hidden-majority patterns](/docs/end-user/common-sense-majority/hidden-majority-patterns.md). The pattern decides the *shape* of the commonality (deal in the overlap; obvious consensus; “if X then Y”; corrective; unbundled piece; policy with neither *why*). If you cannot name the gap, you are not ready to write the triple.
+1. **Name the gap**, using the hidden-majority patterns (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`). The pattern decides the *shape* of the commonality (deal in the overlap; obvious consensus; “if X then Y”; corrective; unbundled piece; policy with neither *why*). If you cannot name the gap, you are not ready to write the triple.
 2. **Write the naturals as speech.** How would this person actually talk? Do not withhold a sentence from the natural just so the modified can “add” it and win a bless. If the natural already implies the commonality, that is a fact about the issue (often “no major controversy”) — maybe you do not need a triple, or the modified’s job is a *limiting principle*, not extra slogans.
 3. **Write each modified as a person still on that side**, with the smallest change in **belief content** that makes the commonality already true in their mouth. String-diff can be small while the belief jump is huge (a Christian natural about marriage-as-sin that suddenly lists Drag Queen Story Hour, Pride, and the youth medical pipeline is not a small modification).
 4. **Write the commonality last**, as something both modifieds already said, with camp *whys* stripped. Then **check** containment. If you can only get a bless by copy-pasting identical clauses, the commonality is too slogan-like or the modifieds are too vague — rewrite the prose, do not glue.
@@ -159,11 +159,11 @@ Read these; do not copy them into this file.
 
 **Why / product**
 
-- [Hidden-majority patterns](/docs/end-user/common-sense-majority/hidden-majority-patterns.md) — catalog of gap types and statement *shapes*; working instructions for the mediator.
-- [CSM mediator](/docs/end-user/common-sense-majority/mediator.md) — opinionated nudger; not a neutral authority.
+- Hidden-majority patterns (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`) — catalog of gap types and statement *shapes*; working instructions for the mediator.
+- CSM mediator (`common-sense-politics` `docs/end-user/common-sense-majority/mediator.md`) — opinionated nudger; not a neutral authority.
 - [Bridge creator](./bridge-creator.md) — statement-level engine and LLM runtime (anchors, featured set, propose-bridge).
 - [Bridge causes](./bridge-causes.md) — same triple as ordinary causes (natural / modified / bridge).
-- [Conditional support](/docs/end-user/common-sense-majority/conditional-support.md) and [design notes](/docs/founder/csm/conditional-support-design.md) — why the wording is bilateral.
+- Conditional support, and the design notes in `common-sense-politics` (`docs/founder/csm/conditional-support-design.md`) — why the wording is bilateral.
 - [Organic coalitions](/docs/end-user/commonality/vision-and-strategy/why-its-better/organic-coalitions.md) — why implication exists at all.
 - [Statements and the implication graph](/docs/end-user/tally/statements-and-implication-graph.md) — user-facing implication story.
 - [Suggestions and nudges](/docs/end-user/tally/suggestions-and-nudges.md) — opt-in, never auto-sign.

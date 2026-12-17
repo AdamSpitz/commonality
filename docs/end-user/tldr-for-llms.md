@@ -11,8 +11,8 @@ Each entry follows the same shape:
 
 [Full page](commonality/vision-and-strategy/why-its-better/what-its-better-for.md)
 
-- **What it is:** Early priorities are shared infrastructure for overlapping network-society populations, specific organic coalitions, and Civility content scoped to individual bridges. The broader seven-category framework explains fit rather than equal launch priority.
-- **When a user encounters it:** Choosing an initial use case, proposing a bridge, or explaining what Common Sense Majority could become.
+- **What it is:** Early priorities are shared infrastructure for overlapping network-society populations, specific organic coalitions, and content scoped to individual bridges. The broader seven-category framework explains fit rather than equal launch priority.
+- **When a user encounters it:** Choosing an initial use case, proposing a bridge, or explaining a collection of independently supportable bridges.
 - **What they might want help with:** Finding a concrete shared deliverable; presenting independently supportable bridges as a collection; distinguishing proposed agreement, actual endorsement, and willingness to fund work. Support for one bridge does not endorse the collection, and respectful communication does not guarantee agreement.
 
 ## Cooperation without a shared platform
@@ -28,7 +28,7 @@ Each entry follows the same shape:
 [Full page](commonality/vision-and-strategy/why-its-better/why-benefits-fail-to-become-incentives.md)
 
 - **What it is:** A strategy catalogue of why dispersed beneficiaries cannot reward better decisions. Two breaks come before ordinary commissioning: a desired kind of value may never have been imagined as fundable or given a concrete funding destination; and many contributors may need to fund qualifying work from many independent producers, without choosing all recipients in advance. Shared funding purposes connect both sides, with explicit criteria, actual money, and allocation decisions.
-- **When a user encounters it:** Evaluating a vertical, or explaining Civility's missing reward.
+- **When a user encounters it:** Evaluating a cause, or explaining why a kind of writing lacks a reward.
 - **What they might want help with:** Turning a vague wish into a fundable opportunity; distinguishing support for a producer from funding a kind of value; identifying whose choice changes and why. A pool does not guarantee payment to every qualifying submission, and evidence of work is not proof of its benefit. Examples beyond content are possible extensions, not implemented verification capabilities. Synthetic scenarios that would illustrate those breaks live in `fake-data-generation/incentive-demonstrations.md`, not on this page.
 
 ## Commonality API map (jobs → SDK / HTTP)

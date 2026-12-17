@@ -85,8 +85,8 @@ else
 fi
 load_env_file "$DEPLOYMENT_FILE"
 
-DOMAIN_SLUGS=(commonality lazygiving tally content-funding civility common-sense-majority)
-DOMAIN_URL_VARS=(VITE_COMMONALITY_URL VITE_LAZYGIVING_URL VITE_TALLY_URL VITE_CONTENT_FUNDING_URL VITE_CIVILITY_URL VITE_COMMON_SENSE_MAJORITY_URL)
+DOMAIN_SLUGS=(commonality lazygiving tally content-funding)
+DOMAIN_URL_VARS=(VITE_COMMONALITY_URL VITE_LAZYGIVING_URL VITE_TALLY_URL VITE_CONTENT_FUNDING_URL)
 
 set_if_missing() {
 	local key="$1"

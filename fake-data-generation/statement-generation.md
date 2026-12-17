@@ -43,7 +43,7 @@ Generate in this order. Do not skip ahead to mass triples.
 3. **Real-gap bridges, one hidden-majority pattern at a time.** Compromise in
    the middle (canonical left/right abortion and immigration are accepted, plus crime and LGBT-schools fact-conditionals;
    remaining optional: LGB-vs-T unbundling — reuse
-   [hidden-majority-patterns](/docs/end-user/common-sense-majority/hidden-majority-patterns.md),
+   hidden-majority-patterns (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`),
    do not fork a second wording of an accepted topic); costly unbundling; fact-conditionals;
    different-problems-same-solution with first-person limits, not mediator-meta.
    Remaining work: [`PLAN.md`](./PLAN.md).

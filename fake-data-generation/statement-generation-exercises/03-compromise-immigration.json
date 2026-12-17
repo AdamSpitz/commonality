@@ -2,7 +2,7 @@
   "format": "commonality-seed-content-v1",
   "id": "statement-generation-exercise-03",
   "title": "Exercise — left/right compromise in the middle (immigration)",
-  "description": "Gold copy of the accepted left/right enforcement-overlap triple using the canonical wording from docs/end-user/common-sense-majority/hidden-majority-patterns.md. The live copy is seed-content/compromise-immigration.json; this exercises directory is not loaded by loadSeedCollections. Do not fork a second immigration overlap zone: if wording must change, change all three copies together.",
+  "description": "Gold copy of the accepted left/right enforcement-overlap triple using the canonical wording from `common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`. The live copy is seed-content/compromise-immigration.json; this exercises directory is not loaded by loadSeedCollections. Do not fork a second immigration overlap zone: if wording must change, change all three copies together.",
   "notes": [
     "Curriculum step 3 in statement-generation.md (real-gap bridges, one pattern). Abortion remains the canonical gestational-cutoff example; this is the next topic, not a second abortion wording.",
     "Pattern: compromise in the middle. Overlap zone is: deport people here illegally who have committed other crimes; accept that some peaceful ones get deported and some do not.",

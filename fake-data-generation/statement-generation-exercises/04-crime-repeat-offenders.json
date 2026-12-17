@@ -2,7 +2,7 @@
   "format": "commonality-seed-content-v1",
   "id": "statement-generation-exercise-04",
   "title": "Exercise — left/right fact-conditional (crime / repeat offenders)",
-  "description": "Gold copy of the accepted left/right same-values-different-beliefs triple using the canonical wording from docs/end-user/common-sense-majority/hidden-majority-patterns.md. The live copy is seed-content/crime-repeat-offenders.json; this exercises directory is not loaded by loadSeedCollections. Do not fork a second repeat-offender concentration wording: if wording must change, change all three copies together.",
+  "description": "Gold copy of the accepted left/right same-values-different-beliefs triple using the canonical wording from `common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`. The live copy is seed-content/crime-repeat-offenders.json; this exercises directory is not loaded by loadSeedCollections. Do not fork a second repeat-offender concentration wording: if wording must change, change all three copies together.",
   "notes": [
     "Curriculum step 3 in statement-generation.md (real-gap bridges, one pattern). Abortion and immigration remain the canonical compromise-in-the-middle examples.",
     "Pattern: same values, different beliefs (fact-conditional). Shared value: dangerous career violent criminals should not be cycling through catch-and-release. Disputed fact: whether a small number of repeat offenders actually account for a disproportionate share of violent crime (right treats this as familiar; left often does not).",

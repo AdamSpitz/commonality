@@ -17,7 +17,7 @@ church, the organ, the four thousand people who can't find each other) does the
 argument. The board is corroboration.
 
 **Three: recognition over persuasion** — per the
-[CSM copy-voice principle](../docs/founder/csm/pitching-reference.md).
+the copy-voice note in `common-sense-politics` (`docs/founder/csm/pitching-reference.md`).
 
 Structure:
 
@@ -53,7 +53,7 @@ is in [the founder doc](../docs/founder/christian-pitch.md#the-landing-page).
   essay. Good material, preserved in the founder doc's
   [appendix](../docs/founder/christian-pitch.md#appendix-the-persuade-column-and-civility)
   — but on the page it swamped the board and made a broad giving pitch look like a narrow
-  [Civility](../docs/end-user/civility/index.md) pitch. The page keeps exactly two verses,
+  Civility (`common-sense-politics` `docs/end-user/civility/index.md`) pitch. The page keeps exactly two verses,
   top and bottom.
 - **The three-cities section** — founder-facing evidence that the cause generator
   produces real variation; reads as filler to a first-time reader.

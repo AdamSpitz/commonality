@@ -18,7 +18,7 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 ----
 
-- Remove Civility and Common Sense Majority from `*.testnet.commonality.works` (decided in [testnet-and-mainnet.md](testnet-and-mainnet.md); the mainnet routes are already gone). Covers the `wrangler.testnet.toml` routes and `IPNS_*` vars, the slug map in `ui-gateway.mjs`, the testnet `CORS_ALLOWED_ORIGINS` in [testnet-render-env.md](workflow/testnet-render-env.md), `DOMAIN_SLUGS` in `scripts/setup-env.sh`, the IPNS secrets in `.github/DEPLOYMENT_SECRETS.md`, the list in `workflow/AUTOMATED_DEPLOYMENT.md`, the gateway README table, and the `common-sense-politics` verifier's `testnet.json`. Civility can go now (it is on `civility.works`). CSM has to wait until it has its own domain. Redeploy the testnet worker and delete the DNS records afterward; that is Adam's step.
+- Redeploy the testnet UI worker (`npx wrangler deploy -c cloudflare-ui-gateway/wrangler.testnet.toml`) and delete the Cloudflare DNS records for `civility.testnet.commonality.works` and `common-sense-majority.testnet.commonality.works`. Those hostnames are no longer in this repo. Also drop them from the live platform-api `CORS_ALLOWED_ORIGINS` if they are still there, then redeploy that service. That is Adam's step.
 
 - Make the switch from testnet to mainnet safe for anyone holding old links. Projects, pledges, and other onchain items from testnet will not exist on mainnet. Not-found pages for onchain items should say the item may have been a testnet item and link to the testnet site. Anything the UI saves in the browser (drafts, cached ids, recent items) should be kept separate per chain, so testnet leftovers never show up against mainnet contracts.
 

@@ -90,8 +90,6 @@ set_secret IPNS_PRIVATE_KEY_TESTNET_COMMONALITY
 set_secret IPNS_PRIVATE_KEY_TESTNET_LAZYGIVING
 set_secret IPNS_PRIVATE_KEY_TESTNET_TALLY
 set_secret IPNS_PRIVATE_KEY_TESTNET_CONTENT_FUNDING
-set_secret IPNS_PRIVATE_KEY_TESTNET_CIVILITY
-set_secret IPNS_PRIVATE_KEY_TESTNET_COMMON_SENSE_MAJORITY
 
 echo ""
 echo "═══════════════════════════════════════════════════════════════"

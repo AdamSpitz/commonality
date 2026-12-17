@@ -10,7 +10,7 @@ funding as a tool.
 engine, not a parallel implementation.** It threads the same needle as the mediator (a
 statement crisp enough for the implication attester and natural enough that someone will
 sign it), so it shares the engine and the
-[hidden-majority pattern catalog](/docs/end-user/common-sense-majority/hidden-majority-patterns.md)
+hidden-majority pattern catalog (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`)
 — but never a strategy prompt, since a cause founder mobilizes a side where the mediator
 de-polarizes one. The reasoning is in
 [shaping-your-cause-statements.md](/docs/founder/shaping-your-cause-statements.md).

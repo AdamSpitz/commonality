@@ -12,7 +12,7 @@ Live prompt files:
 
 End-user explanation:
 
-- [The evaluator prompts](/docs/end-user/civility/evaluator-prompts.md)
+- The evaluator prompts (`common-sense-politics` `docs/end-user/civility/evaluator-prompts.md`)
 
 Do **not** paste full prompt bodies into this spec. Prompt copies drift quickly; the service files above are the source of truth.
 

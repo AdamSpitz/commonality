@@ -7,11 +7,10 @@ represented fairly, and everyone who would prefer a less hostile public
 conversation. But those benefits do not necessarily pay the writer. If engagement
 rewards the dunk, producing the dunk may be the individually sensible choice.
 
-[Civility](../../../civility/index.md) tries to supply the missing reward. People
-who want better discourse can fund the kind of writing they want to exist,
-including writing addressed to someone else. The writer can respond to that
-demand without first persuading a social-media platform to change its business
-model.
+A content cause can supply the missing reward. People who want better discourse
+can fund the kind of writing they want to exist, including writing addressed to
+someone else. The writer can respond to that demand without first persuading a
+social-media platform to change its business model.
 
 This is an instance of a much broader problem:
 
@@ -161,11 +160,11 @@ proposed payment, lacks authority to change the practice, or faces a legal
 barrier. A fundable implementation project or independent alternative may help;
 a generic offer to pay for a better decision is not sufficient.
 
-## Why Civility is a particularly useful example
+## Why a content cause is a particularly useful example
 
-Civility illustrates **a missing funding destination**, **many producers serving
+Funding a kind of writing illustrates **a missing funding destination**, **many producers serving
 a shared funding purpose**, and **competing rewards**, beyond merely collecting enough money
-for an otherwise uncontroversial project. Its hypothesis is that a constituency
+for an otherwise uncontroversial project. The hypothesis is that a constituency
 for better discourse can finance a different mix of content from the mix that
 engagement rewards alone would produce.
 

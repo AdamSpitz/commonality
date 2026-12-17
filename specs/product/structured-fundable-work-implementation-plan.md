@@ -173,6 +173,6 @@ Deliver the shared identity, once-funded lifecycle, metadata, history, and
 item-level discovery first. Sequence/group attestations and richer domain creation
 templates remain follow-ups unless explicitly included in the implementation task;
 track them rather than implying they shipped. Follow the boundary in
-[cooperation without trust](../../docs/end-user/common-sense-majority/cooperation-without-trust.md):
+cooperation without trust (`common-sense-politics` `docs/end-user/common-sense-majority/cooperation-without-trust.md`):
 this work does not implement its separate cooperation mechanisms or redesign money
 flows, beneficiary proofs, or delivery judgments.

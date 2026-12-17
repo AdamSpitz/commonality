@@ -229,14 +229,12 @@ describe('DocsPage', () => {
     expect(screen.getByRole('heading', { name: /why commonality/i })).toBeInTheDocument()
   })
 
-  it('points Common Sense Majority docs at the sibling repo', () => {
+  it('does not serve Common Sense Majority docs from this repo', () => {
     mockUseParams.mockReturnValue({ '*': 'common-sense-majority' })
 
     renderDocsPage()
 
-    expect(screen.queryByRole('heading', { name: 'We could not find that guide.' })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /common sense majority/i })).toBeInTheDocument()
-    expect(screen.getByText(/common-sense-politics repo/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'We could not find that guide.' })).toBeInTheDocument()
   })
 
   it('resolves relative links from README docs in subdirectories', () => {

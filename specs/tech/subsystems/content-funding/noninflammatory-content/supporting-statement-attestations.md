@@ -120,7 +120,7 @@ No contract, event, or indexer-schema change. The indexer already caches
 ### 5. Specs/docs to update
 
 - `content-attesters.md`, this directory's `README.md`, `attester-prompts.md`, and
-  `docs/end-user/civility/evaluator-prompts.md` — describe the two-claim model (today they
+  the evaluator prompts in `common-sense-politics` (`docs/end-user/civility/evaluator-prompts.md`) — describe the two-claim model (today they
   describe noninflammatory-only).
 
 ## Open questions to settle before implementing

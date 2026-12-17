@@ -39,6 +39,15 @@ const domainHostLabels: Record<DomainId, string> = {
   'common-sense-majority': 'common-sense-majority',
 }
 
+// Civility and Common Sense Majority are not Commonality hostnames. Do not invent
+// civility.testnet.commonality.works (or the CSM equivalent) from the current host.
+const sameNamingLayerDomainIds = new Set<DomainId>([
+  'commonality',
+  'lazyGiving',
+  'tally',
+  'content-funding',
+])
+
 const knownDomainHostLabels = new Set(Object.values(domainHostLabels))
 const commonalityHostSuffixes = ['commonality.works', 'commonality.eth.limo']
 
@@ -105,6 +114,7 @@ function shouldPreferConfiguredDomainUrl(baseUrl: string): boolean {
 }
 
 function getSameNamingLayerDomainBaseUrl(domainId: DomainId): string | undefined {
+  if (!sameNamingLayerDomainIds.has(domainId)) return undefined
   if (typeof window === 'undefined') return undefined
 
   const hostname = window.location.hostname.toLowerCase()

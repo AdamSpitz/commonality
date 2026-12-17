@@ -51,12 +51,6 @@ Same as above, for tally.testnet.commonality.works
 ### `IPNS_PRIVATE_KEY_TESTNET_CONTENT_FUNDING`
 Same as above, for content-funding.testnet.commonality.works
 
-### `IPNS_PRIVATE_KEY_TESTNET_CIVILITY`
-Same as above, for civility.testnet.commonality.works
-
-### `IPNS_PRIVATE_KEY_TESTNET_COMMON_SENSE_MAJORITY`
-Same as above, for common-sense-majority.testnet.commonality.works
-
 ### `IPNS_PRIVATE_KEY_TESTNET_CAUSESTARTER`
 Same as above, for causestarter.testnet.commonality.works
 
