@@ -10,7 +10,7 @@ Securities questions already written up: [retroactive-funding-redesign.md](retro
 
 ## Running a political vertical while operating the platform
 
-1. Adam runs the Commonality contracts and services, and also runs Civility and Common Sense Majority, which are political sites built on Commonality. If those sites launch on mainnet at the same time as Commonality, does that undercut the position that Commonality is neutral infrastructure and verticals are separate operators? Should Civility/CSM sit in a separate legal entity, or wait until after Commonality launches? Does the political subject matter bring in election or campaign-finance rules for the platform itself? (US and Canada.)
+1. Adam runs the Commonality contracts and services, and also runs Civility and Common Sense Majority, which are political sites built on Commonality. Working decision, not a legal conclusion: those verticals stay in the same company, operated as the company, and are not spun into corporations Adam still controls. See [ADR 0035](/specs/decisions/0035-one-company-operates-reference-verticals.md). Still ask counsel: if those sites launch on mainnet at the same time as Commonality, does that undercut the position that Commonality is neutral infrastructure? Does the political subject matter bring in election or campaign-finance rules for the platform itself, and does that change once the company (not Adam personally) is the operator? (US and Canada.) In particular: the company may run the sites, but should not spend on election advertising until this is answered.
 
 ## Not yet written as questions
 

@@ -82,3 +82,4 @@ instance most needs answered and can't get anywhere else.
 | [0021](./0021-portable-wallets-not-privy.md) | Portable wallets (Base Account) instead of Privy | Accepted |
 | [0022](./0022-statement-families.md) | Statement families describe generated statements, outside the core | Proposed |
 | [0023](./0023-no-gasless-family-long-tail.md) | Do not gaslessly sponsor a statement family's long tail | Accepted |
+| [0035](./0035-one-company-operates-reference-verticals.md) | One company operates the infrastructure and the reference verticals | Accepted |

@@ -72,7 +72,7 @@ It limits personal liability for ordinary business debts and for a lot of operat
 - Replace Terms, a privacy policy, or a lawyer's look at securities, sanctions, or charity-fundraising rules. Those stay on the before-mainnet list in [the legal risks map](README.md).
 - Shield anyone from personal liability for their own fraud, sanctions violations, or some director duties.
 - Make the project a charity, or let anyone issue tax receipts. See [tax](tax.md).
-- Decide whether Civility or CSM should be a separate entity. That is an open question in [lawyer-questions.md](lawyer-questions.md). One company is the right first step. Do not incorporate three things while that is unanswered.
+- Decide whether Civility or CSM should be a separate entity. Working decision, pending counsel on the election-law part only: [ADR 0035](/specs/decisions/0035-one-company-operates-reference-verticals.md). One company operates the infrastructure and the reference verticals. Do not incorporate a company per vertical while the same person runs them.
 
 ## Sensible order
 
@@ -80,4 +80,4 @@ It limits personal liability for ordinary business debts and for a lot of operat
 2. Extra-provincial registration and business number.
 3. Minute book and bank account.
 4. Assign domains, accounts, and IP. Start paying costs from the company.
-5. Book a short consult with a Canadian business lawyer (and a tax accountant if salary versus dividends needs explaining). Bring the questions already written in [lawyer-questions.md](lawyer-questions.md). Ask them to confirm the for-profit choice and whether Civility/CSM should stay in the same company for now.
+5. Book a short consult with a Canadian business lawyer (and a tax accountant if salary versus dividends needs explaining). Bring the questions already written in [lawyer-questions.md](lawyer-questions.md). Ask them to confirm the for-profit choice. The working decision is that Civility/CSM stay in this company ([ADR 0035](/specs/decisions/0035-one-company-operates-reference-verticals.md)); ask them whether the political subject matter changes that before those sites launch or before any election-period spending.
