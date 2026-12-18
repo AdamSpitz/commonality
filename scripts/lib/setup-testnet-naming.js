@@ -141,7 +141,10 @@ if (doDns) {
   if (!token || !zone) throw new Error(`CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID are required in ${operatorSecretsPath} for --dns.`);
   for (const r of rows) {
     for (const rec of [
-      { type: 'CNAME', name: r.dnsName, content: 'cloudflare-ipfs.com', proxied: false },
+      // Orange-cloud so the UI worker route intercepts. Grey-cloud CNAMEs to
+      // cloudflare-ipfs.com do not resolve w3name IPNS keys. The apex
+      // (testnet.commonality.works) is a separate record, not this slug.
+      { type: 'CNAME', name: r.dnsName, content: 'cloudflare-ipfs.com', proxied: r.slug !== 'commonality' },
       { type: 'TXT', name: `_dnslink.${r.dnsName}`, content: `dnslink=/ipns/${r.ipnsName}` },
     ]) {
       const found = await cf(`/zones/${zone}/dns_records?type=${rec.type}&name=${encodeURIComponent(rec.name)}`);
