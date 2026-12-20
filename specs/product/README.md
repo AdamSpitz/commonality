@@ -42,5 +42,5 @@ Product-manager-level planning documents. These describe *what* to build and *wh
 - **[fund-now-claim-later.md](fund-now-claim-later.md)** — Generalize unclaimed-channel escrow: third parties pool money for a public identity (MVP: a website) before the beneficiary is on the system; they cannot take it; we are not the intermediary. Tech: [claimable-beneficiaries.md](/specs/tech/subsystems/claimable-beneficiaries.md). Current [focus](/focus.md).
 - **[claim-ticket.md](claim-ticket.md)** — Commit a project to a bearer claim code before the doer has a wallet. Not an email beneficiary and not a public-identity claim. Product shape only.
 - **[ux.md](./ux.md)**
-- **[legal/](legal/README.md)** — Legal-risk analysis, one file per risk area (securities, operator posture, money transmission, sanctions, content/speech, political funding, and smaller items).
+- **[legal/](legal/README.md)** — Legal-risk map. Start at the [December 2026 analysis](legal/2026-12-review/README.md); topic files (securities, operator posture, sanctions, and the rest) are the detail.
 - **[ui-operator-posture.md](./ui-operator-posture.md)** — Let's rethink (for legal reasons) the question of which UIs we operate and which ones we don't.

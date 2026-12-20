@@ -11,7 +11,7 @@ written) before doing anything.
 ## The decision this implements
 
 Source of truth: [`specs/product/legal/retroactive-funding-redesign.md`](/specs/product/legal/retroactive-funding-redesign.md)
-(and the ranking in [`specs/product/legal/README.md`](/specs/product/legal/README.md)).
+(and the ranking in [`specs/product/legal/2026-12-review/README.md`](/specs/product/legal/2026-12-review/README.md)).
 
 The securities risk came from rewarding scouts via **appreciation on a
 transferable, platform-promoted instrument**. The chosen posture removes that

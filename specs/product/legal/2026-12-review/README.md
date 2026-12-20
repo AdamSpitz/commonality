@@ -1,12 +1,41 @@
-# Legal review, December 2026
+# Legal analysis, December 2026
 
-A fresh look at the legal picture, started 2026-12-10. The earlier work (Jul–Oct 2026) is in the [parent directory](../README.md). This file is our working notes for the new pass. Add to the [notes log](#notes-log) at the bottom as we go.
+**Current analysis.** Started 2026-12-10. Not legal advice. A map of where to spend lawyer time and money. Adam lives in Canada and users may be in the US, so both countries matter.
 
-**Not legal advice.** This is a map of where to spend lawyer time and money. Adam lives in Canada and users may be in the US, so both countries matter.
+The [directory index](../README.md) lists the topic files. The previous full ranking is the [July 2026 analysis](../2026-07-review/README.md). This file restates the current picture; it does not assume you have read July. Add to the [notes log](#notes-log) at the bottom as we go.
 
-## What changed since the last review
+Questions to take to a human lawyer, written narrowly on purpose: [lawyer-questions.md](../lawyer-questions.md), plus the [four securities questions](../retroactive-funding-redesign.md#open-questions-for-the-securities-lawyer). Those are the consult. This file is the story behind them.
 
-The last full ranking was written in July and lightly updated in October. Since then:
+## What the project is
+
+Commonality is open contracts and operated websites for funding work that matches a shared cause, without a central organization picking the projects.
+
+People publish statements and sign them. Sites we run are lenses on that graph: they do not rank projects or run a general directory. Funding is non-custodial. The contracts hold the money. We do not take a cut of the flow. Users bring their own wallet. Card purchases go through Coinbase, not us.
+
+Two funding shapes matter legally:
+
+- **Assurance funding.** Money is pledged toward a goal. If the goal is not met, contributors get their own money back.
+- **Early funding that can be repaid at cost.** Someone funds a project before later donors arrive. Later donations pay that person back, pro-rata, never more than they put in. The claim cannot be sold or transferred. There is no bonus. This is the LazyGiving / repayment-pool design. See [retroactive-funding-redesign.md](../retroactive-funding-redesign.md) and [ADR 0003](/specs/decisions/0003-reimbursement-only-retroactive-funding.md).
+
+A third shape is newer and is the risk that grew: **fund now, claim later.** Anyone can start a pot for a website, organization, or named person who has not agreed. The contract holds the money for whoever later proves control. The named party can refuse. Contributors get their own money back if nobody claims. We never hold it. See [fund-now-claim-later.md](/specs/product/fund-now-claim-later.md).
+
+We also run political sites on the same system (Civility, Common Sense Majority, and issue campaigns). Working decision, not a legal conclusion: those stay in the same company. See [ADR 0035](/specs/decisions/0035-one-company-operates-reference-verticals.md).
+
+The company is 18448311 CANADA INC. (filed 2026-12-15). Details: [incorporation.md](../incorporation.md).
+
+## Why we think the design is on the safer side
+
+These are working theories, not conclusions. The point of the lawyer consult is to test them.
+
+- **Repayment at cost, non-transferable, no bonus** is as far from an investment as this idea can get while still helping early funders. A thing that cannot pay more than you put in, and cannot be sold, is hard to describe as a security. Public track records stay raw (each person's record, never an average return). Delegation is one named hop and unpaid. Paying a delegate, allowing a transfer, paying back more than cost, or talking about returns would bring the risk back. Detail: [securities.md](../securities.md).
+- **We are an operator of our own sites, not "just a protocol."** Saying otherwise would be the dangerous framing. Publishing the contracts as open source is the low-risk part. Running the sites, indexer, AI judges, and identity checker is ordinary platform operation, and it needs Terms, a report address, and a person who actually runs the hide list.
+- **Fund-now-claim-later is closer to friends passing a hat** than to Kickstarter: we never hold the money, the pot is for whoever later proves control, the named party can refuse, and each contributor gets their own money back. The line we must not cross is pretending the named party endorsed it. That analogy is the brief for the lawyer, not an answer. Question: [lawyer-questions.md](../lawyer-questions.md).
+- **Users are the speakers.** We do not rank or feature projects. Operated sites can hide material; the contracts do not have an admin key that freezes a pot. That is deliberate: a freeze key would make us the intermediary the design is trying not to be.
+- **Sanctions and illegal content are operator duties, not contract freezes.** Our services refuse to show or help a listed party. A stranger can still send money to a contract directly. Whether that split is enough is a counsel question, already noted in [lawyer-questions.md](../lawyer-questions.md).
+
+## What changed since July
+
+The [July analysis](../2026-07-review/README.md) is the previous full ranking. Since then:
 
 | Change | Legal effect |
 |---|---|
@@ -79,7 +108,7 @@ Civility, Common Sense Majority, AI pause, and Canada–US ties are political by
 
 ### 5. Being the operator of the sites and services
 
-Same story as July, somewhat better. We run the main sites, the indexer, the AI judges, and the identity checker. The honest stance is still "we're an opinionated operator of our own sites, on top of open contracts," not "we're just a protocol." What's needed is mostly paperwork: Terms, an acceptable-use policy, a monitored report address, and a written takedown procedure (the hide list exists in code; nobody is assigned to run it).
+Same story as [July](../2026-07-review/README.md), somewhat better. We run the main sites, the indexer, the AI judges, and the identity checker. The honest stance is still "we're an opinionated operator of our own sites, on top of open contracts," not "we're just a protocol." What's needed is mostly paperwork: Terms, an acceptable-use policy, a monitored report address, and a written takedown procedure (the hide list exists in code; nobody is assigned to run it).
 
 **Decision:** do this before mainnet. Day-one operator is Adam.
 

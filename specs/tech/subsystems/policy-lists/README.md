@@ -39,8 +39,8 @@ specified here.
 Context: [operator-posture.md](/specs/product/ui-operator-posture.md) (the protocol stays neutral;
 each front door owns its display policy), [published-data/README.md](../published-data/README.md)
 § "Honored retractors" (the primitive this builds on), and
-[legal/README.md](/specs/product/legal/README.md) "Before mainnet" item 3 (the capability exists;
-the *operation* does not).
+the [July 2026 legal analysis](/specs/product/legal/2026-07-review/README.md) "Before mainnet" item 3 (the capability exists;
+the *operation* does not). The current ranking is the [December 2026 analysis](/specs/product/legal/2026-12-review/README.md).
 
 ## The problem
 
