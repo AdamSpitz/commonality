@@ -41,7 +41,7 @@ export interface TickBridgeSetPlan {
 
 const MAX_SLUG_LENGTH = 64;
 
-export function slugifyCluster(raw: string): string {
+export function slugifySet(raw: string): string {
   const slug = raw
     .trim()
     .toLowerCase()
@@ -53,7 +53,7 @@ export function slugifyCluster(raw: string): string {
 }
 
 function uniqueSlug(raw: string, used: Set<string>): string {
-  const base = slugifyCluster(raw);
+  const base = slugifySet(raw);
   if (!used.has(base)) {
     used.add(base);
     return base;
@@ -61,7 +61,7 @@ function uniqueSlug(raw: string, used: Set<string>): string {
   for (let n = 2; n < 1000; n += 1) {
     const suffix = `-${n}`;
     const truncated = base.slice(0, Math.max(1, MAX_SLUG_LENGTH - suffix.length)).replace(/-+$/g, '');
-    const candidate = slugifyCluster(`${truncated}${suffix}`);
+    const candidate = slugifySet(`${truncated}${suffix}`);
     if (!used.has(candidate)) {
       used.add(candidate);
       return candidate;
@@ -70,16 +70,16 @@ function uniqueSlug(raw: string, used: Set<string>): string {
   throw new Error(`Could not uniquify slug from "${raw}"`);
 }
 
-export function planClusterFromTick(args: {
+export function planBridgeSetFromTick(args: {
   mediatorName: string;
   mediatorNote: string;
   mediatorAddress: `0x${string}`;
-  clusterSlug?: string;
+  setSlug?: string;
   parentCauses: ParentCauseRef[];
   triples: TickTripleCids[];
 }): TickBridgeSetPlan | null {
   if (args.parentCauses.length === 0 || args.triples.length === 0) return null;
-  const setSlug = slugifyCluster(args.clusterSlug || args.mediatorName);
+  const setSlug = slugifySet(args.setSlug || args.mediatorName);
   const author = args.mediatorAddress.toLowerCase() as `0x${string}`;
   const sideA = args.parentCauses.find((parent) => parent.side === 'side_a');
   const sideB = args.parentCauses.find((parent) => parent.side === 'side_b');

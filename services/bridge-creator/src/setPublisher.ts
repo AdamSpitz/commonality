@@ -8,18 +8,18 @@ import {
   bridgeDocumentFromPlan,
   bridgeSetDocumentFromPlan,
   type TickBridgeSetPlan,
-} from './clusterFromTick.js';
+} from './setFromTick.js';
 
-export interface ClusterPublisherOptions {
+export interface SetPublisherOptions {
   clients: WriteClients;
   publishedDataContractAddress: `0x${string}`;
   mutableRefUpdaterContractAddress: `0x${string}`;
 }
 
-export async function publishTickClusterDocuments(
+export async function publishTickSetDocuments(
   machinery: SDKMachinery,
   plan: TickBridgeSetPlan,
-  options: ClusterPublisherOptions,
+  options: SetPublisherOptions,
 ): Promise<{ setCid: string; bridgeCids: string[] }> {
   const store = createDefaultDocumentStore(machinery, {
     clients: options.clients,

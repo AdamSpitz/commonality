@@ -1,9 +1,10 @@
 /**
- * Generic tiny-seed bridge-cluster publisher.
+ * Generic tiny-seed bridge-set publisher.
  *
  * Issue-specific world-building lives in data/tiny-clusters/*.json (slugs,
  * personas, projects). Statement text lives in seed-content/*.json. Adding a
- * cluster should not require a new TypeScript module.
+ * set should not require a new TypeScript module. This publishes sealed
+ * bridges and one bridge set. It does not publish a cluster document.
  */
 
 import { readdirSync, readFileSync } from 'fs';
@@ -112,7 +113,7 @@ export interface TinyClusterDef {
   format: 'commonality-tiny-cluster-v1';
   id: string;
   collectionId: string;
-  clusterSlug: string;
+  setSlug: string;
   mediatorHardhatIndex: number;
   mediatorName: string;
   mediatorDescription?: string;
@@ -238,7 +239,7 @@ export function validateTinyCluster(cluster: TinyClusterDef, collection: SeedCol
   if (cluster.collectionId !== collection.id) {
     throw new Error(`${cluster.id}: collectionId ${cluster.collectionId} != ${collection.id}`);
   }
-  assertSlug(cluster.clusterSlug);
+  assertSlug(cluster.setSlug);
   assertSlug(cluster.bridge.slug);
   const refs = [
     ...cluster.parents.flatMap((parent) => [...parent.naturals, ...parent.modifieds]),
@@ -798,7 +799,7 @@ async function buyProjects(cluster: TinyClusterDef, projects: CreatedProject[]):
 export async function publishTinyClusterDocuments(
   cluster: TinyClusterDef,
   cids: Map<string, IpfsCidV1>,
-): Promise<{ clusterCid: string | null; rosterCids: string[] }> {
+): Promise<{ setCid: string | null; rosterCids: string[] }> {
   console.log(`\n=== Publishing tiny cluster ${cluster.id} ===\n`);
   const rosterCids: string[] = [];
   const parentRosterCids = new Map<string, string>();
@@ -837,11 +838,11 @@ export async function publishTinyClusterDocuments(
 
   const author = mediatorAddress(cluster).toLowerCase() as `0x${string}`;
   const setCamps = [...new Set(bridges.flatMap((bridge) => bridge.fields.camps.map((camp) => camp.label)))];
-  let clusterCid: string | null = null;
+  let setCid: string | null = null;
   if (inclusions.length > 0 && setCamps.length > 0) {
-    clusterCid = await publishDocumentAs(
+    setCid = await publishDocumentAs(
       mediatorKey,
-      cluster.clusterSlug,
+      cluster.setSlug,
       buildBridgeSetDocument({
         title: cluster.mediatorName,
         note: cluster.mediatorNote,
@@ -851,12 +852,12 @@ export async function publishTinyClusterDocuments(
       }),
     );
   }
-  if (clusterCid) {
+  if (setCid) {
     console.log(
-      `  ✓ Bridge set ${cluster.clusterSlug} → ${clusterCid}\n  Open /bridges/${author}/${cluster.clusterSlug}`,
+      `  ✓ Bridge set ${cluster.setSlug} → ${setCid}\n  Open /bridges/${author}/${cluster.setSlug}`,
     );
   }
-  return { clusterCid, rosterCids };
+  return { setCid, rosterCids };
 }
 
 export async function publishTinyCluster(

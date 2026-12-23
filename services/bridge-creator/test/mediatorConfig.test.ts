@@ -36,7 +36,7 @@ describe('mediator config artifact', () => {
     assert.throws(() => loadMediatorConfigArtifact(path, {}), /signer secret environment variable/);
   });
 
-  it('loads optional parent causes for cluster publication', () => {
+  it('loads optional parent causes and prefers set_slug over cluster_slug', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'mediator-')), 'config.json');
     writeFileSync(path, JSON.stringify({
       ...validArtifact,
@@ -47,7 +47,15 @@ describe('mediator config artifact', () => {
       ],
     }));
     const loaded = loadMediatorConfigArtifact(path, { HOUSING_MEDIATOR_KEY: '0xsecret' });
-    assert.strictEqual(loaded.cluster_slug, 'housing-bridge');
+    assert.strictEqual(loaded.set_slug, 'housing-bridge');
     assert.strictEqual(loaded.parent_causes[0]?.slug, 'homeowners');
+
+    writeFileSync(path, JSON.stringify({
+      ...validArtifact,
+      set_slug: 'new-handle',
+      cluster_slug: 'old-handle',
+    }));
+    const preferred = loadMediatorConfigArtifact(path, { HOUSING_MEDIATOR_KEY: '0xsecret' });
+    assert.strictEqual(preferred.set_slug, 'new-handle');
   });
 });

@@ -16,7 +16,7 @@ import {
   saveBridgePublicationDedupState,
   summarizePublishedBridgeTriples,
 } from './dedup.js';
-import { planClusterFromTick, type TickBridgeSetPlan } from './clusterFromTick.js';
+import { planBridgeSetFromTick, type TickBridgeSetPlan } from './setFromTick.js';
 import { createNudgerSigner } from '@commonality/nudger-core';
 
 export type BridgeCreatorTickStatus = 'warming' | 'duplicate' | 'no_bridges' | 'published';
@@ -28,7 +28,7 @@ export interface BridgeCreatorTickResult {
   publication?: BridgePublicationResult;
   implicationTxHashes: string[];
   inputHash?: string;
-  clusterSlug?: string;
+  setSlug?: string;
 }
 
 export interface BridgeCreatorRunnerDependencies {
@@ -43,7 +43,7 @@ export interface BridgeCreatorRunnerDependencies {
   loadProposalStore: typeof loadProposalStoreFile;
   markProposalsConsumed: typeof markProposalsConsumed;
   implicationSubmitter?: BridgeImplicationSubmitter;
-  publishTickCluster?: (plan: TickBridgeSetPlan) => Promise<void>;
+  publishTickSet?: (plan: TickBridgeSetPlan) => Promise<void>;
 }
 
 const defaultDependencies: BridgeCreatorRunnerDependencies = {
@@ -142,14 +142,14 @@ export async function runBridgeCreatorTick(
       )
     : [];
 
-  let clusterSlug: string | undefined;
-  if (config.parentCauses.length > 0 && dependencies.publishTickCluster) {
+  let setSlug: string | undefined;
+  if (config.parentCauses.length > 0 && dependencies.publishTickSet) {
     const mediatorAddress = createNudgerSigner(config).address as `0x${string}`;
-    const clusterPlan = planClusterFromTick({
+    const setPlan = planBridgeSetFromTick({
       mediatorName: config.name,
       mediatorNote: config.description,
       mediatorAddress,
-      clusterSlug: config.clusterSlug,
+      setSlug: config.setSlug,
       parentCauses: config.parentCauses,
       triples: publishedTriples.map((published) => ({
         sideACid: published.sideACid,
@@ -157,9 +157,9 @@ export async function runBridgeCreatorTick(
         commonGroundCid: published.commonGroundCid,
       })),
     });
-    if (clusterPlan) {
-      await dependencies.publishTickCluster(clusterPlan);
-      clusterSlug = clusterPlan.setSlug;
+    if (setPlan) {
+      await dependencies.publishTickSet(setPlan);
+      setSlug = setPlan.setSlug;
     }
   }
 
@@ -175,7 +175,7 @@ export async function runBridgeCreatorTick(
     publication,
     implicationTxHashes,
     inputHash,
-    clusterSlug,
+    setSlug,
   };
 }
 

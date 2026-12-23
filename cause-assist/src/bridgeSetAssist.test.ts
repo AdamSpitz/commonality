@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'mocha'
 import type { LlmJsonRequest } from '@commonality/attester-core'
-import { critiqueTriple, draftBridgePlank, draftModifiedPlank, draftStandInSliver } from './bridgeClusterAssist.js'
+import { critiqueTriple, draftBridgePlank, draftModifiedPlank, draftStandInSliver } from './bridgeSetAssist.js'
 import { BRIDGE_STATEMENT_GUIDANCE, STATEMENT_QUALITY_GUIDANCE } from './statementGuidance.js'
 import type { CauseAssistConfig } from './types.js'
 
@@ -20,7 +20,7 @@ describe('statement guidance routing', () => {
   })
 })
 
-describe('bridge cluster wording verbs', () => {
+describe('bridge set wording verbs', () => {
   it('drafts a modified plank from parent texts without writing a strategy prompt', async () => {
     const result = await draftModifiedPlank({
       parentPlanks: ['Marriage is a covenant and children are a blessing.'],

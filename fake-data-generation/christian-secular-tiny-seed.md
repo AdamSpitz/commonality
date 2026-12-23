@@ -6,7 +6,7 @@ Canonical wording constraints: [statements are peculiar for good reasons](/specs
 
 ## Goal
 
-Tiny local seed (`./scripts/data.sh --seed`, i.e. `gen:tiny`) should show two Commonality boards and a mediator cluster whose statements actually have the peculiar shape, and whose designed implication arrows the **live** implication attester blesses.
+Tiny local seed (`./scripts/data.sh --seed`, i.e. `gen:tiny`) should show two Commonality boards and a mediator bridge set whose statements actually have the peculiar shape, and whose designed implication arrows the **live** implication attester blesses. Do not publish a cluster document, modified rosters, or a bridge board.
 
 ## Decisions (locked)
 
@@ -19,7 +19,7 @@ Tiny local seed (`./scripts/data.sh --seed`, i.e. `gen:tiny`) should show two Co
   - Yes: each modified → its CG (containment / subset).
   - No (not a bug): natural → CG, pole → anything, MC → MS, unique → CG, CG → modified.
 - **~10 projects**, not 17. Shared alignments. One unique-only.
-- **Personas** as hand-authored JSON driving signs / creates / attests — do not grow random `universe.json` soup for this. Further clusters: add `data/tiny-clusters/<id>.json` (generic `seedTinyCluster.ts`); do not add an issue-named `.ts` module.
+- **Personas** as hand-authored JSON driving signs / creates / attests — do not grow random `universe.json` soup for this. Further sets: add `data/tiny-clusters/<id>.json` (generic `seedTinyCluster.ts` publishes a bridge set, not a cluster document); do not add an issue-named `.ts` module.
 - **This becomes tiny.** Drop random 12-statement universe slice from tiny once this cluster + personas exist. Until then, statements live in seed-content JSON and can be blessed without a full reseed.
 
 ## Statement source of truth
@@ -43,7 +43,7 @@ Containment is a check after drafting, not a method. Do **not** paste commonalit
 - [x] On-chain implications: local implication attester replays 6 blessed modified→CG arrows (`BLESSED_MODIFIED_TO_COMMONALITY`).
 - [x] Commonality click-through on the 2026-08-25 tiny seed (no reseed this pass).
 - [ ] Optional: align bridge-creator example anchors with these texts later; do not fork a second abortion triple in hidden-majority-patterns.
-- [x] Commonality **bridge cluster** under #8 (`christian-secular`): two modified rosters + bridge roster + cluster document. Tiny seed publishes it; `--cluster-only` resolves statement CIDs via IPFS (same content as an existing seed) and only republishes the cluster documents.
+- [x] Commonality bridge set under #8 (`christian-secular`): sealed bridges + one set at `/bridges/:owner/:slug`. Not modified rosters, not a bridge board, not a cluster document. `--cluster-only` resolves statement CIDs via IPFS and republishes those sealed documents only.
 - [x] Prospective-round content scenario: `Failed to find ProspectiveRoundCreated` was a call to a **no-bytecode** factory address left in `.env` after a chain that never deployed `ProspectiveContentRoundFactory` (empty-account txs succeed with no logs). Seed now skips when `getCode` is empty; SDK `createProspectiveRound` reports missing bytecode instead of a missing event. Local config sync requires `PROSPECTIVE_CONTENT_ROUND_FACTORY_ADDRESS`. 2026-08-25 tiny reseed: open YouTube round `0x147D1dB74c2878E08a6Ac648818421b3d77e90E3`; materialized Substack `0xEa26F3615fd3A84eB5dD24a00E7B4bEc06D63206` → `0xF8ADc47E258b9a56a8E0A717572dB3F1Cb1b4cc4`.
 
 ## Still open (resume here)
@@ -54,25 +54,21 @@ Optional: align bridge-creator example anchors later. Prospective-round seed is 
 
 **This pairing is a weak first exercise of the implication system (2026-08-25).** Christian × secular-conservative is a real alliance type (groups already close; they agree on the *policy*; they mistrust each other’s *why*). For that pattern the honest commonality *is* just the policy. That is why the prose kept collapsing: slogan-glue, then “I don’t need your reasons,” then “we come from different places,” then the policy twice. Nothing left to peculiar-ize. Fine as a Commonality demo of two nearby camps. **Bad as the tiny seed’s only test of modifieds, nudges, and the attester**, which exist to handle a deal one side would not write on their own (overlap-zone compromise, bilateral assurance, unbundling that costs something, a conditional on a fact fight). Locked topic list above mixed those jobs. Do not keep polishing this triple as if more wording will make it a compromise-in-the-middle.
 
-**Option (a) landed 2026-08-31.** Christianity / secular boards stay. Tiny also publishes the accepted left/right abortion cluster (`data/tiny-clusters/compromise-abortion.json`, wording from `seed-content/compromise-abortion.json`). See [`PLAN.md`](./PLAN.md).
+**Option (a) landed 2026-08-31.** Christianity / secular boards stay. Tiny also publishes the accepted left/right abortion bridge set (`data/tiny-clusters/compromise-abortion.json`, wording from `seed-content/compromise-abortion.json`). See [`PLAN.md`](./PLAN.md). Do not publish that as a cluster document.
 
 **Prose rewrite (2026-08-25).** Draft-order rewrite, then drop coalition-narration. Commonality is the civic conclusion only. Live attester 6 yes / 6 no. CIDs change — tiny reseed still needed if this JSON is what you publish.
 
 **Checker loop for later clusters (and LLM bulk seed).** Do not optimize only for attester bless. For each pair: (1) designed-yes/no vs live attester, (2) routing — would a reasonable signer of S1 be annoyed at being asked to sign S2? If yes and designed implication, good (attester still must bless). If yes but S2 adds a claim another reasonable person would see, that is unreasonable annoyance — keep it a nudge, or put the extra into a modified. If no and you wanted implication, thicken S1. Generate → attester → routing; iterate. Cause-assist `POST /critique-triple` is told to emit `routing:` objections on that test.
 
-## Bridge cluster (2026-08-25)
+## Published set (was a cluster on 2026-08-25)
 
-Hardhat #8 refs:
+Do not restore `BridgeClusterPage`, modified rosters, or a bridge board. Tiny seed publishes a bridge set:
 
-- Cluster: `/bridge/0x23618e81e3f5cdf7f54c3d65f7fbc0abf5b21e8f/christian-secular`
-- Modified Christianity: `/cause/0x23618e81e3f5cdf7f54c3d65f7fbc0abf5b21e8f/christian-secular-christianity-modified` (3 modified-christian planks)
-- Modified secular: `/cause/0x23618e81e3f5cdf7f54c3d65f7fbc0abf5b21e8f/christian-secular-secular-conservatism-modified`
-- Bridge cause: `/cause/0x23618e81e3f5cdf7f54c3d65f7fbc0abf5b21e8f/christian-secular-bridge` (3 commonality planks)
-- Six recorded pairs, all `modified-to-bridge` (same as `BLESSED_MODIFIED_TO_COMMONALITY`). Uniques are not in the cluster.
+- Set: `/bridges/0x23618e81e3f5cdf7f54c3d65f7fbc0abf5b21e8f/christian-secular` (`BridgeSetPage`). One bridge: `/bridge/one/:owner/:slug`.
 
-Natural parent pages list the cluster **after this client has opened the cluster URL** (ADR 0011: remember opened citations; no crawl). Fresh browsers still say “No bridges yet” on Christianity/secular until that visit.
+The 2026-08-25 walk also recorded modified cause boards and a bridge cause under the same owner (`christian-secular-christianity-modified`, `christian-secular-secular-conservatism-modified`, `christian-secular-bridge`) plus `/bridge/…/christian-secular`. Those are not the published object. Do not republish them.
 
-`BridgeClusterPage` used to refetch forever (`routeRef` object identity in the load effect). Memoize `parseClusterRouteParams` on `owner`/`slugPart`. Docker/IPFS Commonality (`:8090`, `:8088`) still has the old bundle until republished; Vite (`npm run commonality:dev`) shows the page.
+`BridgeClusterPage` is gone. Do not restore it, and do not memoize `parseClusterRouteParams` for a refetch workaround. The set page already keys its load on owner and slug.
 
 ## Commonality UI walk (2026-08-25, existing local seed)
 

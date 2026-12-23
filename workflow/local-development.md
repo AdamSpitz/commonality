@@ -77,8 +77,10 @@ bundle `service-host-attesters` (implication-attester + content-attester on one
 Express listener, `:3006`). Health: `http://localhost:3006/health`, and per
 service at `http://localhost:3006/implication-attester/health`. Commonality
 reaches it through `/api/implication-attester` — proxied by Vite on `:5174` and
-by nginx on `:8090` — which is what the bridge-cluster editor's "submit pairs to
-attester" step calls.
+by nginx on `:8090` — which is what `/bridge/triple` calls to submit
+modified→common-ground pairs to the attester. The bridge-cluster editor is
+gone; do not restore it. Author a set at `/bridges/new`
+(`specs/product/bridge-sets.md`).
 
 Two local-only wrinkles are worth knowing about:
 

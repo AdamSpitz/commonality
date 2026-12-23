@@ -4,7 +4,7 @@ A mediator watches the context you choose and proposes bridge triples: one state
 
 When you are bridging existing causes, the public picture is a [bridge set](/specs/product/bridge-sets.md): sealed one-topic bridges in a grid. Write one at `/bridges/new`. When the sides are not causes, seal a statement-level bridge at `/bridge/triple`. An LLM instance that names parent causes publishes the same sealed objects on its tick. See [ADR 0012](/specs/decisions/0012-mediator-is-an-address.md).
 
-Wording help on that page is **one-shot**, not a conversation. Approach, rejected alternatives, and what is still missing: [Helping a human write a bridge cluster](./bridge-cluster-wording-help.md). **Copy brief for your assistant** builds a constrained packet for Claude / ChatGPT / Grok; paste the JSON it returns and review before applying. The in-page buttons call cause-assist the same way plank sharpening does. You remain the publisher.
+Wording help is **one-shot**, not a conversation. The verbs `draft-modified-plank`, `draft-stand-in-sliver`, `draft-bridge-plank`, and `critique-triple` only propose wording; they do not publish. Approach and rejected alternatives: [Helping a human write a bridge](./bridge-cluster-wording-help.md). You remain the publisher. Do not publish a cluster document, a modified roster, or a bridge board. The old **Copy brief** and `/bridge/new` editor are gone.
 
 ## Scaffold the instance
 
@@ -56,7 +56,7 @@ roster document, which is what lets *followers* — who have no local copy of yo
 see the featured bridges and get a working opt-in link. Before that identity is published,
 the mediator card only appears on your own device.
 
-A cause record may advertise the mediator's signer address, public service URL, name, and description. The reusable bridge display reads `GET /anchors?featured=true` and accepts founder labels plus an optional bundled fallback; the opt-in block creates the existing Tally `?addNudger=…` link from that cause-owned identity. Public mediator endpoints enable browser CORS by default (`BRIDGE_CREATOR_CORS_ORIGINS` can restrict origins). CSM keeps its bundled reference anchors when no service is deployed or a configured service is temporarily unavailable. Do not present a founder **attached-service** mediator without both its address and service URL (featured triples need `GET /anchors`). A published [bridge cluster](/specs/product/bridge-causes.md) opts in by **address alone** — see [ADR 0012](/specs/decisions/0012-mediator-is-an-address.md).
+A cause record may advertise the mediator's signer address, public service URL, name, and description. The reusable bridge display reads `GET /anchors?featured=true` and accepts founder labels plus an optional bundled fallback; the opt-in block creates the existing Tally `?addNudger=…` link from that cause-owned identity. Public mediator endpoints enable browser CORS by default (`BRIDGE_CREATOR_CORS_ORIGINS` can restrict origins). CSM keeps its bundled reference anchors when no service is deployed or a configured service is temporarily unavailable. Do not present a founder **attached-service** mediator without both its address and service URL (featured triples need `GET /anchors`). A published [bridge set](/specs/product/bridge-sets.md) opts in by **address alone**, not by the page — see [ADR 0012](/specs/decisions/0012-mediator-is-an-address.md).
 
 ## Honest v1 limitation
 

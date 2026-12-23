@@ -26,7 +26,7 @@ Implication rule for supporting statements (critical):
 - Implication is stronger than topical relatedness. Do not draft "drivers," "principles," or "why it matters" extras unless they are already entailed by the main wording.
 - When in doubt, do not suggest the supporting statement.`
 
-/** Extra rules for human-authored bridge clusters. Do not use this as a drafting algorithm for attester subset. */
+/** Extra rules for human-authored bridge wording. Do not use this as a drafting algorithm for attester subset. */
 export const BRIDGE_STATEMENT_GUIDANCE = `Modified and shared (bridge) planks:
 - Signature, not column: one register, one speech act, short enough that a real person would sign the paragraph. Not an op-ed. Not three slogans stacked.
 - Name the gap first. If both camps already share the civic conclusion, the shared plank is that conclusion with both *whys* omitted. Do not invent a compromise, a deal, or a narrator to make the implication system look busy.

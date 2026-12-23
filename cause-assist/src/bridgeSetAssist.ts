@@ -17,7 +17,7 @@ import type {
   DraftStandInSliverResponse,
 } from './types.js'
 
-const MEDIATION_RULES = `This is explicitly labeled mediation wording help for a human-authored bridge cluster.
+const MEDIATION_RULES = `This is explicitly labeled mediation wording help for a human-authored bridge set.
 The human remains the publisher. Never write a standing mediator strategy prompt.
 Never invent implication arrows. Never paper over a genuine disagreement — emit
 objections or a thinner shared claim, not a mushy middle.

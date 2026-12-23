@@ -75,7 +75,7 @@ export const SECULAR_CONSERVATIVE_CAUSE_SLUG = secularParent.slug;
 export const SECULAR_CONSERVATIVE_CAUSE_TITLE = secularParent.title;
 export const SECULAR_CONSERVATIVE_CAUSE_SUMMARY = secularParent.summary;
 export const SECULAR_CONSERVATIVE_PLANKS = parentPlanks(christianSecular, 'secular-conservatism');
-export const CHRISTIAN_SECULAR_CLUSTER_SLUG = christianSecular.clusterSlug;
+export const CHRISTIAN_SECULAR_SET_SLUG = christianSecular.setSlug;
 export const CHRISTIAN_MODIFIED_CAUSE_SLUG = christianityParent.modifiedSlug;
 export const SECULAR_MODIFIED_CAUSE_SLUG = secularParent.modifiedSlug;
 export const CHRISTIAN_SECULAR_BRIDGE_CAUSE_SLUG = christianSecular.bridge.slug;
@@ -230,7 +230,7 @@ async function seedChristianContent(plankMap: Map<string, IpfsCidV1>): Promise<v
   }
 }
 
-export async function publishChristianSecularBridgeCluster(cids: Map<string, IpfsCidV1>) {
+export async function publishChristianSecularBridgeSet(cids: Map<string, IpfsCidV1>) {
   return publishTinyClusterDocuments(christianSecular, cids);
 }
 

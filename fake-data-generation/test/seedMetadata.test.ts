@@ -35,7 +35,7 @@ import {
   CHRISTIAN_MEDIATOR_ADDRESS,
   CHRISTIAN_MEDIATOR_NAME,
   christianityRosterFields,
-  CHRISTIAN_SECULAR_CLUSTER_SLUG,
+  CHRISTIAN_SECULAR_SET_SLUG,
   campOfAlignment,
   pickAlignmentAttester,
   BLESSED_MODIFIED_TO_COMMONALITY,
@@ -319,7 +319,7 @@ test('secular-conservative seed roster is a distinct founder cause', () => {
 });
 
 test('christian-secular seed seals bridges instead of modified boards', () => {
-  assert.equal(CHRISTIAN_SECULAR_CLUSTER_SLUG, 'christian-secular');
+  assert.equal(CHRISTIAN_SECULAR_SET_SLUG, 'christian-secular');
   const cids = new Map<string, `b${string}`>([
     ['abortion/modified-christian', 'bafymcab'],
     ['abortion/commonality', 'bafycgab'],
@@ -370,7 +370,7 @@ test('compromise-abortion tiny cluster is a second real-gap bridge, not a second
   assert.equal(def.projects.length, 2);
   assert.equal(left.slug, 'abortion-left');
   assert.equal(right.slug, 'abortion-right');
-  assert.equal(def.clusterSlug, 'compromise-abortion');
+  assert.equal(def.setSlug, 'compromise-abortion');
   assert.equal(left.modifiedSlug.length <= 64, true);
   assert.equal(right.modifiedSlug.length <= 64, true);
   assert.notEqual(fundedAddress(left.ownerHardhatIndex), fundedAddress(right.ownerHardhatIndex));
