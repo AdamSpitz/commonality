@@ -131,11 +131,6 @@ export function BridgeSetGrid({
                           text={cell.modifiedCid ? texts.get(cell.modifiedCid) : undefined}
                           stats={cell.modifiedCid ? statsFor(cell.modifiedCid) : undefined}
                         />
-                        {cell.naturalCid && cell.modifiedCid && (
-                          <Typography variant="caption" color="text.secondary">
-                            Nudge path: natural → modified. {linkStatus(cell.naturalCid, cell.modifiedCid) ?? 'Attester has not confirmed this direction.'}
-                          </Typography>
-                        )}
                         {cell.modifiedCid && column.commonGround && (
                           <Typography variant="caption" color="text.secondary">
                             Modified → common ground: {linkStatus(cell.modifiedCid, column.commonGround) ?? 'Not confirmed by the attester.'}
