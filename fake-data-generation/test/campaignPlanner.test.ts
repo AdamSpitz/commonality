@@ -127,28 +127,28 @@ test('planner assigns overlapping, uneven causes and respects persona bounds', a
   for (const user of plan.users) { const persona = manifest.personas.find((item) => item.id === user.personaId)!; assert.ok(user.causeIds.length >= persona.causesPerUser.min && user.causeIds.length <= persona.causesPerUser.max); }
 });
 
-test('bridge topics publish five boards and a cluster, not one combined roster', async () => {
+test('bridge topics publish natural parent boards and a sealed set, not modified boards', async () => {
   const plan = await buildCampaignPlan(await loadManifest());
   const bridgeCauses = ['abortion-common-ground', 'immigration-common-ground', 'violent-crime-common-ground', 'schools-common-ground'];
   for (const causeId of bridgeCauses) {
-    const boards = plan.actions.filter((action) => action.causeId === causeId && (action.type === 'create-cause' || action.type === 'create-bridge-board'));
+    const boards = plan.actions.filter((action) => action.causeId === causeId && action.type === 'create-cause');
     const roles = boards.map((action) => action.board?.role).sort();
-    assert.deepEqual(roles, ['commonality', 'modified-left', 'modified-right', 'natural-left', 'natural-right']);
+    assert.deepEqual(roles, ['natural-left', 'natural-right']);
     for (const board of boards) assert.equal(board.board?.statementIds.length, 1);
-    const cluster = plan.actions.find((action) => action.type === 'create-bridge' && action.causeId === causeId);
-    assert.ok(cluster);
-    assert.equal(cluster!.actorUserId, boards.find((action) => action.board?.role === 'commonality')!.actorUserId);
-    assert.notEqual(cluster!.actorUserId, boards.find((action) => action.board?.role === 'natural-left')!.actorUserId);
-    const commonality = boards.find((action) => action.type === 'create-cause')!;
-    assert.equal(commonality.boardId, causeId);
-    assert.ok(boards.find((action) => action.board?.role === 'modified-left')!.dependsOn.includes(boards.find((action) => action.board?.role === 'natural-left')!.id));
+    const sealed = plan.actions.find((action) => action.type === 'create-bridge' && action.causeId === causeId);
+    assert.ok(sealed?.bridge);
+    assert.notEqual(sealed!.actorUserId, boards.find((action) => action.board?.role === 'natural-left')!.actorUserId);
+    assert.equal(sealed!.bridge!.statementIds.commonGround.length > 0, true);
+    assert.ok(sealed!.dependsOn.includes(boards.find((action) => action.board?.role === 'natural-left')!.id));
+    assert.equal(plan.actions.some((action) => action.causeId === causeId && action.board?.role === 'commonality' as never), false);
   }
   const plain = plan.actions.find((action) => action.type === 'create-cause' && action.causeId === 'open-source');
   assert.equal(plain?.board?.role, 'plain');
   assert.equal(plain?.board?.title, 'Open-source public infrastructure');
   assert.match(plain?.board?.summary ?? '', /Cause board supporting open-source public infrastructure/);
   assert.match(plain?.board?.summary ?? '', /This is fake data created for testing/);
-  assert.equal(plan.actions.filter((action) => action.type === 'create-cause').length, 10);
+  assert.equal(plan.actions.filter((action) => action.type === 'create-cause').length, 14);
+  assert.equal(plan.actions.filter((action) => action.type === 'create-bridge-board').length, 0);
   assert.equal(plan.actions.filter((action) => action.type === 'create-bridge').length, 4);
 });
 
@@ -322,16 +322,16 @@ test('batch 2 keeps the pilot families, reuses accepted bridges, and shares one 
   const michigan = plan.statements.find((statement) => statement.source.statementId === 'michigan-legislature')!;
   assert.equal(implications.some((action) => action.implication!.fromStatementId === michigan.id || action.implication!.toStatementId === michigan.id), false);
   for (const causeId of ['abortion', 'schools']) {
-    const board = plan.actions.find((action) => action.type === 'create-cause' && action.causeId === causeId)!.board!;
-    assert.equal(board.role, 'commonality');
-    assert.equal(board.statementIds.length, 1);
+    const boards = plan.actions.filter((action) => action.type === 'create-cause' && action.causeId === causeId);
+    assert.deepEqual(boards.map((action) => action.board?.role).sort(), ['natural-left', 'natural-right']);
+    assert.ok(boards.every((action) => action.board?.statementIds.length === 1));
   }
   const forum = plan.actions.find((action) => action.type === 'create-cause' && action.causeId === 'abortion-forum')!.board!;
   assert.equal(forum.role, 'plain');
   assert.ok(forum.statementIds.includes(michigan.id));
   for (const causeId of ['grey-assimilation', 'checkout-trial-bridge']) {
-    const board = plan.actions.find((action) => action.type === 'create-cause' && action.causeId === causeId)!.board!;
-    assert.equal(board.role, 'commonality');
+    const boards = plan.actions.filter((action) => action.type === 'create-cause' && action.causeId === causeId);
+    assert.deepEqual(boards.map((action) => action.board?.role).sort(), ['natural-left', 'natural-right']);
     assert.equal(implications.filter((action) => action.causeId === causeId).length, 0, causeId);
   }
   const checkoutBoards = plan.actions.filter((action) => action.causeId === 'checkout-trial-bridge' && action.board);
@@ -339,13 +339,13 @@ test('batch 2 keeps the pilot families, reuses accepted bridges, and shares one 
   const checkoutBridge = plan.actions.find((action) => action.type === 'create-bridge' && action.causeId === 'checkout-trial-bridge');
   assert.match(checkoutBridge?.bridge?.mediatorNote ?? '', /censorship from banks/);
   assert.doesNotMatch(checkoutBridge?.bridge?.mediatorNote ?? '', /A mediator assembled/);
-  const votingBoard = plan.actions.find((action) => action.type === 'create-cause' && action.causeId === 'voting')!.board!;
-  assert.equal(votingBoard.role, 'commonality');
+  const votingBoards = plan.actions.filter((action) => action.type === 'create-cause' && action.causeId === 'voting');
+  assert.deepEqual(votingBoards.map((action) => action.board?.role).sort(), ['natural-left', 'natural-right']);
   assert.equal(implications.filter((action) => action.causeId === 'voting').length, 2);
   assert.equal(plan.actions.some((action) => action.type === 'create-cause' && action.causeId === 'minors-medicine'), false);
   for (const causeId of ['opinion-employment', 'canada-us-ties']) {
-    const board = plan.actions.find((action) => action.type === 'create-cause' && action.causeId === causeId)!.board!;
-    assert.equal(board.role, 'commonality');
+    const boards = plan.actions.filter((action) => action.type === 'create-cause' && action.causeId === causeId);
+    assert.deepEqual(boards.map((action) => action.board?.role).sort(), ['natural-left', 'natural-right']);
   }
   assert.equal(implications.filter((action) => action.causeId === 'opinion-employment').length, 2);
   assert.equal(implications.filter((action) => action.causeId === 'canada-us-ties').length, 2);
@@ -356,9 +356,14 @@ test('batch 2 keeps the pilot families, reuses accepted bridges, and shares one 
   assert.equal(pauseArrows.length, 5);
   const pauseFrom = pauseArrows.map((action) => plan.statements.find((statement) => statement.id === action.implication!.fromStatementId)!.source.statementId).sort();
   assert.deepEqual(pauseFrom, ['modified-children', 'modified-industry', 'modified-jobs', 'modified-not-luddite', 'modified-small-chance']);
-  const canadaBoard = plan.actions.find((action) => action.type === 'create-cause' && action.causeId === 'canada-us-ties')!.board!;
-  const canadaIds = canadaBoard.statementIds.map((id) => plan.statements.find((statement) => statement.id === id)!.source.statementId);
-  assert.deepEqual(canadaIds, ['commonality', 'boycott-ordinary-ties', 'narrower-than-visits']);
+  const canadaSet = plan.actions.find((action) => action.type === 'create-bridge' && action.causeId === 'canada-us-ties')!.bridge!;
+  const canadaGround = plan.statements.find((statement) => statement.id === canadaSet.statementIds.commonGround)!.source.statementId;
+  assert.equal(canadaGround, 'commonality');
+  const boarded = new Set(plan.actions.filter((action) => action.causeId === 'canada-us-ties' && action.board).flatMap((action) => action.board!.statementIds));
+  for (const statementId of ['boycott-ordinary-ties', 'narrower-than-visits']) {
+    const statement = plan.statements.find((item) => item.source.groupId === 'canada-us-ties' && item.source.statementId === statementId)!;
+    assert.equal(boarded.has(statement.id), false, statementId);
+  }
   assert.equal(plan.projects.filter((project) => project.causeId === 'canada-us-ties').length, 4);
   const boycott = plan.statements.find((statement) => statement.source.groupId === 'canada-us-ties' && statement.source.statementId === 'boycott-ordinary-ties')!;
   const narrower = plan.statements.find((statement) => statement.source.groupId === 'canada-us-ties' && statement.source.statementId === 'narrower-than-visits')!;

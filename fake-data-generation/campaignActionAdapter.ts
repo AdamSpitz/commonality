@@ -86,7 +86,7 @@ export function campaignRunPublications(plan: CampaignPlan, bindings: CampaignRu
         title: `${action.causeId} bridge`,
         owner: binding.owner,
         slug: binding.refName,
-        path: `/bridge/${binding.owner}/${binding.refName}`,
+        path: `/bridges/${binding.owner}/${binding.refName}`,
       });
     }
   }
@@ -241,9 +241,9 @@ export function createLiveCampaignActionWriter(input: {
         return { owner: getAddress(published.owner), slug: planned.board!.slug };
       };
       const author = getAddress(clients.account).toLowerCase() as `0x${string}`;
-      const modifiedLeft = statementCid(boardAction(bridge.boardIds.modifiedLeft).board!.statementIds[0]!);
-      const modifiedRight = statementCid(boardAction(bridge.boardIds.modifiedRight).board!.statementIds[0]!);
-      const commonGround = statementCid(boardAction(bridge.boardIds.commonality).board!.statementIds[0]!);
+      const modifiedLeft = statementCid(bridge.statementIds.modifiedLeft);
+      const modifiedRight = statementCid(bridge.statementIds.modifiedRight);
+      const commonGround = statementCid(bridge.statementIds.commonGround);
       const left = ref(bridge.boardIds.naturalLeft);
       const right = ref(bridge.boardIds.naturalRight);
       const bridgeSlug = `${bridge.slug}-topic`;

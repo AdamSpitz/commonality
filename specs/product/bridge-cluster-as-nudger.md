@@ -1,6 +1,6 @@
 # Mediator identity: one address, two presentations, two authors
 
-Status: **accepted (2026-08-20)**. Frozen why: [ADR 0012](../decisions/0012-mediator-is-an-address.md).
+Status: **accepted (2026-08-20)** for the subscription rule. Frozen why: [ADR 0012](../decisions/0012-mediator-is-an-address.md). The cluster page and cluster document in the checklist below are gone. Opt in on a bridge set ([bridge-sets.md](./bridge-sets.md)), still to the mediator address, not to the page.
 
 Related: [bridge-causes.md](./bridge-causes.md), [bridge-creator.md](./bridge-creator.md), [bridge-building-for-founders.md](./bridge-building-for-founders.md), [nudge-ux.md](./nudge-ux.md), [mediator-for-your-cause.md](/docs/founder/mediator-for-your-cause.md).
 

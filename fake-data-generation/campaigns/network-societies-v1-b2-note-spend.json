@@ -1416,8 +1416,8 @@
         "publish-statement"
       ],
       "targetCount": {
-        "min": 13,
-        "max": 13
+        "min": 20,
+        "max": 20
       }
     },
     {
@@ -1506,15 +1506,15 @@
         "publish-statement"
       ],
       "targetCount": {
-        "min": 28,
-        "max": 28
+        "min": 0,
+        "max": 0
       }
     },
     {
       "type": "create-bridge",
       "prerequisites": [
-        "create-cause",
-        "create-bridge-board"
+        "publish-statement",
+        "create-cause"
       ],
       "targetCount": {
         "min": 7,

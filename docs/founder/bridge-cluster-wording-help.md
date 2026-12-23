@@ -1,8 +1,10 @@
-# Helping a human write a bridge cluster
+# Helping a human write a bridge
 
-How Commonality helps an organizer author a [bridge cluster](/specs/product/bridge-causes.md) without Commonality becoming the mediator.
+**Superseded object (2026-12-22).** Do not build or publish a bridge cluster, a modified cause board, or a bridge board. The published objects are a sealed bridge and a bridge set ([bridge-sets.md](/specs/product/bridge-sets.md)). Author a set at `/bridges/new`. Wording help still applies per bridge: one modified wording per camp, still sounding like that camp. The cluster editor (`/bridge/new`) is gone.
 
-Status: **approach settled (2026-08-19)**; first slice implemented in the cluster editor (`/bridge/new`). This is the writeup a fresh agent should read before changing that UI or adding LLM help. The cluster *shape* is still [bridge-causes.md](/specs/product/bridge-causes.md). The scheduled AI mediator is a different **runtime** ([bridge-creator](/specs/product/bridge-creator.md), [mediator-for-your-cause.md](./mediator-for-your-cause.md)), not a different listener object — subscribers opt into an address ([ADR 0012](/specs/decisions/0012-mediator-is-an-address.md), [bridge-cluster-as-nudger.md](/specs/product/bridge-cluster-as-nudger.md)). Statement-level triples without parent causes: `/bridge/triple`.
+How Commonality helps an organizer author a bridge without Commonality becoming the mediator.
+
+Status: **approach settled (2026-08-19)** for the wording help; the cluster editor is gone. The cluster *shape* in [bridge-causes.md](/specs/product/bridge-causes.md) is historical. The scheduled AI mediator is a different **runtime** ([bridge-creator](/specs/product/bridge-creator.md), [mediator-for-your-cause.md](./mediator-for-your-cause.md)), not a different listener object — subscribers opt into an address ([ADR 0012](/specs/decisions/0012-mediator-is-an-address.md), [bridge-cluster-as-nudger.md](/specs/product/bridge-cluster-as-nudger.md)). Statement-level triples without parent causes: `/bridge/triple`.
 
 ## The job
 
