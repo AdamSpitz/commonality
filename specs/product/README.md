@@ -24,6 +24,7 @@ Product-manager-level planning documents. These describe *what* to build and *wh
 - **[bridge-creator.md](bridge-creator.md)** — Actively synthesizing common-ground statements and getting them in front of people (speculative)
 - **[bridge-building-for-founders.md](bridge-building-for-founders.md)** — Turning the CSM bridge-creator into a building block any cause founder can adopt ("a mediator for your cause"): what's already generic, the four places CSM-ness actually lives, a tiered plan, and why the beat-agent rehearsal gates it.
 - **[bridge-causes.md](bridge-causes.md)** — Present a mediator as natural / modified / bridge causes (\(n+1\) publications); human authors can write the cluster without an LLM loop. Does not replace statement-level triples.
+- **[bridge-sets.md](bridge-sets.md)** — Proposed: sealed single-topic bridges, and bridge sets that arrange them as a topics × camps grid. Parts pinned by exact version. Replaces the object model in bridge-causes.md.
 - **[bridge-cluster-as-nudger.md](bridge-cluster-as-nudger.md)** — Accepted: users subscribe to a mediator address; triples and cause-clusters are both available to human and LLM authors. Frozen why: [ADR 0012](../decisions/0012-mediator-is-an-address.md). Implementation list is in that file.
 - **[currency.md](currency.md)** — Currency design: how value moves through the system.
 - **[privacy-slider.md](privacy-slider.md)** — Thoughts about the "sliding scale" of privacy: how much does a user reveal about himself?

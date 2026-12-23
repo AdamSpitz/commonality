@@ -6,6 +6,8 @@ This does **not** replace the [bridge-creator](./bridge-creator.md) or the [medi
 
 Status: accepted as product direction (2026-08-17). Commonality create/edit is at `/bridge/new`, published cluster at `/bridge/:owner/:slug`. Recorded plank pairs can be wording-checked and submitted to the implication attester (paid); parent→modified nudge batches are an opt-in using the existing nudger publication path. Does not replace CSM / in-cause mediator.
 
+> **Object model superseded (proposed 2026-12-22):** [bridge-sets.md](./bridge-sets.md) replaces the published shape below (boards by owner + slug plus loose pairs) with sealed bridges and bridge sets that pin their parts. The rules in this file still apply.
+
 ## The shape
 
 A **bridge cluster** is:
