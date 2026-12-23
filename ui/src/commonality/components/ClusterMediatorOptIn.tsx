@@ -5,12 +5,16 @@ import {
   mediatorNudgerFromCause,
   useMediatorOptIn,
 } from '@ui/shared'
-import type { BridgeClusterFields } from '../lib/bridgeCluster'
+interface MediatorCardFields {
+  mediatorAddress: `0x${string}`
+  mediatorName: string
+  mediatorNote: string
+}
 
 const DEFAULT_DESCRIPTION =
   'Suggests modified wordings of the causes this mediator bridged. Signing stays your choice.'
 
-export function clusterMediatorEntry(fields: Pick<BridgeClusterFields, 'mediatorAddress' | 'mediatorName' | 'mediatorNote'>) {
+export function clusterMediatorEntry(fields: MediatorCardFields) {
   return mediatorNudgerFromCause({
     address: fields.mediatorAddress,
     name: fields.mediatorName,
@@ -18,7 +22,7 @@ export function clusterMediatorEntry(fields: Pick<BridgeClusterFields, 'mediator
   })
 }
 
-export function clusterMediatorOptInPath(fields: Pick<BridgeClusterFields, 'mediatorAddress' | 'mediatorName' | 'mediatorNote'>): string {
+export function clusterMediatorOptInPath(fields: MediatorCardFields): string {
   const entry = clusterMediatorEntry(fields)
   if (!entry) return '/settings'
   return getMediatorOptInPath(entry)
@@ -30,7 +34,7 @@ export function clusterMediatorOptInPath(fields: Pick<BridgeClusterFields, 'medi
 export function ClusterMediatorOptIn({
   fields,
 }: {
-  fields: Pick<BridgeClusterFields, 'mediatorAddress' | 'mediatorName' | 'mediatorNote'>
+  fields: MediatorCardFields
 }) {
   const entry = clusterMediatorEntry(fields)
   const { optedIn, toggle, canToggle } = useMediatorOptIn(fields.mediatorAddress, entry)

@@ -10,14 +10,10 @@
 
 import { PublishedDataAbi, MutableRefUpdaterAbi } from '@commonality/sdk/abis';
 import {
-  BRIDGE_CLUSTER_KIND,
-  BRIDGE_CLUSTER_SCHEMA_VERSION,
-  buildClusterDocument,
   createDefaultDocumentStore,
   createDisplayableDocument,
   ROSTER_KIND,
   ROSTER_SCHEMA_VERSION,
-  type BridgeClusterFields,
 } from '@commonality/sdk/displayable-documents';
 import { createSDKMachinery } from '@commonality/sdk/machinery';
 import { updateRef } from '@commonality/sdk/mutable-refs';
@@ -29,8 +25,6 @@ import { CONTRACT_ADDRESSES, RPC_URL } from './loadEnv.js';
 import { createSeedClients } from './seedRpc.js';
 
 export {
-  BRIDGE_CLUSTER_KIND,
-  BRIDGE_CLUSTER_SCHEMA_VERSION,
   ROSTER_KIND,
   ROSTER_SCHEMA_VERSION,
 };
@@ -69,22 +63,12 @@ export interface SeedCauseMediator {
   serviceUrl: string;
 }
 
-export interface SeedRosterBridgeLink {
-  clusterOwner: string;
-  clusterSlug: string;
-  role: 'modified' | 'bridge';
-  parentOwner?: string;
-  parentSlug?: string;
-}
-
 export interface SeedCauseRosterFields {
   title: string;
   summary: string;
   plankCids: string[];
   mediatorBlurb: string;
   mediator?: SeedCauseMediator;
-  /** Present on mediator-owned modified/bridge rosters, never on natural camp boards. */
-  bridgeCluster?: SeedRosterBridgeLink;
   inclusionRules?: { geographic: { within: string[] } };
 }
 
@@ -128,41 +112,9 @@ export function buildSeedRosterDocument(fields: SeedCauseRosterFields) {
       plankCids: [...fields.plankCids],
       mediatorBlurb: fields.mediatorBlurb,
       ...(fields.mediator ? { mediator: fields.mediator } : {}),
-      ...(fields.bridgeCluster ? { bridgeCluster: normalizeSeedBridgeCluster(fields.bridgeCluster) } : {}),
       ...(fields.inclusionRules ? { inclusionRules: fields.inclusionRules } : {}),
     },
   });
-}
-
-function normalizeSeedBridgeCluster(link: SeedRosterBridgeLink): SeedRosterBridgeLink {
-  return {
-    clusterOwner: link.clusterOwner.toLowerCase(),
-    clusterSlug: link.clusterSlug,
-    role: link.role,
-    ...(link.parentOwner && link.parentSlug
-      ? { parentOwner: link.parentOwner.toLowerCase(), parentSlug: link.parentSlug }
-      : {}),
-  };
-}
-
-export interface SeedClusterPair {
-  fromCid: string;
-  toCid: string;
-  role: 'modified-to-bridge' | 'modified-to-parent' | 'parent-to-bridge';
-}
-
-export interface SeedBridgeClusterFields {
-  mediatorName: string;
-  mediatorNote: string;
-  mediatorAddress: string;
-  parents: Array<{ owner: string; slug: string }>;
-  modified: Array<{ owner: string; slug: string; parentOwner: string; parentSlug: string }>;
-  bridge: { owner: string; slug: string };
-  pairs: SeedClusterPair[];
-}
-
-export function buildSeedClusterDocument(fields: SeedBridgeClusterFields) {
-  return buildClusterDocument(fields as BridgeClusterFields);
 }
 
 export function serializeSeedCauseBookmarkList(

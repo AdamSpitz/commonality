@@ -1,25 +1,19 @@
 /**
- * Lift this tick's statement triples into a bridge cluster when the mediator
- * named parent causes. Cluster documents use the SDK format so /bridge/:owner/:slug
- * can load them.
+ * Lift this tick's statement triples into sealed bridges and one bridge set
+ * when the mediator named parent causes. No modified boards and no bridge board.
  */
 
 import {
-  BRIDGE_CLUSTER_KIND,
-  BRIDGE_CLUSTER_SCHEMA_VERSION,
-  buildClusterDocument,
-  ROSTER_KIND,
-  ROSTER_SCHEMA_VERSION,
-  type BridgeClusterFields,
+  BRIDGE_KIND,
+  BRIDGE_SET_KIND,
+  buildBridgeDocument,
+  buildBridgeSetDocument,
+  type BridgeFields,
+  type BridgeSetFields,
   type DisplayableDocument,
 } from '@commonality/sdk/displayable-documents';
 
-export {
-  BRIDGE_CLUSTER_KIND,
-  BRIDGE_CLUSTER_SCHEMA_VERSION,
-  ROSTER_KIND,
-  ROSTER_SCHEMA_VERSION,
-};
+export { BRIDGE_KIND, BRIDGE_SET_KIND };
 
 export interface ParentCauseRef {
   owner: `0x${string}`;
@@ -33,38 +27,16 @@ export interface TickTripleCids {
   commonGroundCid: string;
 }
 
-export interface ClusterRosterPlan {
+export interface TickBridgePlan {
   slug: string;
-  title: string;
-  summary: string;
-  plankCids: string[];
-  parentOwner?: `0x${string}`;
-  parentSlug?: string;
-  role: 'modified' | 'bridge';
-  clusterOwner: `0x${string}`;
-  clusterSlug: string;
+  fields: BridgeFields;
 }
 
-export interface ClusterDocumentPlan {
-  mediatorName: string;
-  mediatorNote: string;
-  mediatorAddress: `0x${string}`;
-  clusterSlug: string;
-  parents: Array<{ owner: `0x${string}`; slug: string }>;
-  modified: Array<{
-    owner: `0x${string}`;
-    slug: string;
-    parentOwner: `0x${string}`;
-    parentSlug: string;
-  }>;
-  bridge: { owner: `0x${string}`; slug: string };
-  pairs: Array<{ fromCid: string; toCid: string; role: 'modified-to-bridge' }>;
-}
-
-export interface TickClusterPlan {
-  clusterSlug: string;
-  rosters: ClusterRosterPlan[];
-  cluster: ClusterDocumentPlan;
+export interface TickBridgeSetPlan {
+  /** Stable handle for the set. */
+  setSlug: string;
+  bridges: TickBridgePlan[];
+  set: BridgeSetFields;
 }
 
 const MAX_SLUG_LENGTH = 64;
@@ -77,10 +49,10 @@ export function slugifyCluster(raw: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, MAX_SLUG_LENGTH)
     .replace(/-+$/g, '');
-  return slug || 'bridge-cluster';
+  return slug || 'bridge-set';
 }
 
-function uniqueRosterSlug(raw: string, used: Set<string>): string {
+function uniqueSlug(raw: string, used: Set<string>): string {
   const base = slugifyCluster(raw);
   if (!used.has(base)) {
     used.add(base);
@@ -95,7 +67,7 @@ function uniqueRosterSlug(raw: string, used: Set<string>): string {
       return candidate;
     }
   }
-  throw new Error(`Could not uniquify roster slug from "${raw}"`);
+  throw new Error(`Could not uniquify slug from "${raw}"`);
 }
 
 export function planClusterFromTick(args: {
@@ -105,134 +77,60 @@ export function planClusterFromTick(args: {
   clusterSlug?: string;
   parentCauses: ParentCauseRef[];
   triples: TickTripleCids[];
-}): TickClusterPlan | null {
+}): TickBridgeSetPlan | null {
   if (args.parentCauses.length === 0 || args.triples.length === 0) return null;
-  const clusterSlug = slugifyCluster(args.clusterSlug || args.mediatorName);
-  const owner = args.mediatorAddress.toLowerCase() as `0x${string}`;
-  const sideAParents = args.parentCauses.filter((parent) => parent.side === 'side_a');
-  const sideBParents = args.parentCauses.filter((parent) => parent.side === 'side_b');
-  if (sideAParents.length === 0 || sideBParents.length === 0) return null;
+  const setSlug = slugifyCluster(args.clusterSlug || args.mediatorName);
+  const author = args.mediatorAddress.toLowerCase() as `0x${string}`;
+  const sideA = args.parentCauses.find((parent) => parent.side === 'side_a');
+  const sideB = args.parentCauses.find((parent) => parent.side === 'side_b');
+  if (!sideA || !sideB) return null;
 
-  const sideAPlanks = [...new Set(args.triples.map((triple) => triple.sideACid))];
-  const sideBPlanks = [...new Set(args.triples.map((triple) => triple.sideBCid))];
-  const bridgePlanks = [...new Set(args.triples.map((triple) => triple.commonGroundCid))];
-
-  const rosters: ClusterRosterPlan[] = [];
-  const modified: ClusterDocumentPlan['modified'] = [];
-  const usedSlugs = new Set<string>([clusterSlug]);
-
-  for (const parent of sideAParents) {
-    const slug = uniqueRosterSlug(`${clusterSlug}-${parent.slug}-modified`, usedSlugs);
-    rosters.push({
-      slug,
-      title: `${args.mediatorName}: ${parent.slug} (modified)`,
-      summary: `Mediator wording of ${parent.slug}. Not an official revision.`,
-      plankCids: sideAPlanks,
-      parentOwner: parent.owner.toLowerCase() as `0x${string}`,
-      parentSlug: parent.slug,
-      role: 'modified',
-      clusterOwner: owner,
-      clusterSlug,
-    });
-    modified.push({
-      owner,
-      slug,
-      parentOwner: parent.owner.toLowerCase() as `0x${string}`,
-      parentSlug: parent.slug,
-    });
-  }
-  for (const parent of sideBParents) {
-    const slug = uniqueRosterSlug(`${clusterSlug}-${parent.slug}-modified`, usedSlugs);
-    rosters.push({
-      slug,
-      title: `${args.mediatorName}: ${parent.slug} (modified)`,
-      summary: `Mediator wording of ${parent.slug}. Not an official revision.`,
-      plankCids: sideBPlanks,
-      parentOwner: parent.owner.toLowerCase() as `0x${string}`,
-      parentSlug: parent.slug,
-      role: 'modified',
-      clusterOwner: owner,
-      clusterSlug,
-    });
-    modified.push({
-      owner,
-      slug,
-      parentOwner: parent.owner.toLowerCase() as `0x${string}`,
-      parentSlug: parent.slug,
-    });
-  }
-
-  const bridgeSlug = uniqueRosterSlug(`${clusterSlug}-bridge`, usedSlugs);
-  rosters.push({
-    slug: bridgeSlug,
-    title: `${args.mediatorName}: shared ground`,
-    summary: 'Bridge cause implied by each modified wording.',
-    plankCids: bridgePlanks,
-    role: 'bridge',
-    clusterOwner: owner,
-    clusterSlug,
+  const leftLabel = sideA.slug;
+  const rightLabel = sideB.slug;
+  const used = new Set<string>([setSlug]);
+  const bridges: TickBridgePlan[] = args.triples.map((triple, index) => {
+    const slug = uniqueSlug(args.triples.length === 1 ? `${setSlug}-topic` : `${setSlug}-topic-${index + 1}`, used);
+    const fields: BridgeFields = {
+      topic: `Topic ${index + 1}`,
+      author,
+      commonGround: triple.commonGroundCid,
+      handle: { owner: author, slug },
+      camps: [
+        { label: leftLabel, modified: triple.sideACid },
+        { label: rightLabel, modified: triple.sideBCid },
+      ],
+    };
+    return { slug, fields };
   });
 
-  const pairs: ClusterDocumentPlan['pairs'] = args.triples.flatMap((triple) => [
-    { fromCid: triple.sideACid, toCid: triple.commonGroundCid, role: 'modified-to-bridge' as const },
-    { fromCid: triple.sideBCid, toCid: triple.commonGroundCid, role: 'modified-to-bridge' as const },
-  ]);
-
   return {
-    clusterSlug,
-    rosters,
-    cluster: {
-      mediatorName: args.mediatorName,
-      mediatorNote: args.mediatorNote,
-      mediatorAddress: owner,
-      clusterSlug,
-      parents: args.parentCauses.map((parent) => ({
-        owner: parent.owner.toLowerCase() as `0x${string}`,
-        slug: parent.slug,
+    setSlug,
+    bridges,
+    set: {
+      title: args.mediatorName,
+      note: args.mediatorNote,
+      author,
+      camps: [leftLabel, rightLabel],
+      bridges: bridges.map((bridge) => ({
+        bridgeCid: '',
+        campMap: { [leftLabel]: leftLabel, [rightLabel]: rightLabel },
+        sourceHandle: bridge.fields.handle,
       })),
-      modified,
-      bridge: { owner, slug: bridgeSlug },
-      pairs,
     },
   };
 }
 
-export function rosterDocumentFromPlan(plan: ClusterRosterPlan): Record<string, unknown> {
-  const bridgeCluster: Record<string, string> = {
-    clusterOwner: plan.clusterOwner,
-    clusterSlug: plan.clusterSlug,
-    role: plan.role,
-  };
-  if (plan.role === 'modified' && plan.parentOwner && plan.parentSlug) {
-    bridgeCluster.parentOwner = plan.parentOwner;
-    bridgeCluster.parentSlug = plan.parentSlug;
-  }
-  return {
-    format: 'markdown-restricted',
-    content: `# ${plan.title}\n\n${plan.summary}`,
-    assets: {},
-    references: plan.plankCids.map((cid) => ({ cid, label: 'plank' })),
-    extras: {
-      kind: ROSTER_KIND,
-      version: ROSTER_SCHEMA_VERSION,
-      title: plan.title,
-      summary: plan.summary,
-      plankCids: plan.plankCids,
-      mediatorBlurb: '',
-      bridgeCluster,
-    },
-  };
+export function bridgeDocumentFromPlan(plan: TickBridgePlan): DisplayableDocument {
+  return buildBridgeDocument(plan.fields);
 }
 
-export function clusterDocumentFromPlan(plan: ClusterDocumentPlan): DisplayableDocument {
-  const fields: BridgeClusterFields = {
-    mediatorName: plan.mediatorName,
-    mediatorNote: plan.mediatorNote,
-    mediatorAddress: plan.mediatorAddress,
-    parents: plan.parents,
-    modified: plan.modified,
-    bridge: plan.bridge,
-    pairs: plan.pairs,
+export function bridgeSetDocumentFromPlan(plan: TickBridgeSetPlan, bridgeCids: string[]): DisplayableDocument {
+  const fields: BridgeSetFields = {
+    ...plan.set,
+    bridges: plan.set.bridges.map((inclusion, index) => ({
+      ...inclusion,
+      bridgeCid: bridgeCids[index] ?? inclusion.bridgeCid,
+    })),
   };
-  return buildClusterDocument(fields);
+  return buildBridgeSetDocument(fields);
 }

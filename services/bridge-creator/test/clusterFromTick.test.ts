@@ -1,10 +1,10 @@
 import assert from 'node:assert';
 import {
-  BRIDGE_CLUSTER_KIND,
-  ROSTER_KIND,
-  clusterDocumentFromPlan,
+  BRIDGE_KIND,
+  BRIDGE_SET_KIND,
+  bridgeDocumentFromPlan,
+  bridgeSetDocumentFromPlan,
   planClusterFromTick,
-  rosterDocumentFromPlan,
   slugifyCluster,
 } from '../src/clusterFromTick.js';
 
@@ -30,35 +30,26 @@ describe('planClusterFromTick', () => {
     }), null);
   });
 
-  it('lifts this tick into n+1 rosters plus a cluster document Commonality can parse', () => {
+  it('seals one bridge per triple and a set, with no modified boards', () => {
     const plan = planClusterFromTick({
       mediatorName: 'Ada Mediator',
-      mediatorNote: 'Tick cluster',
+      mediatorNote: 'Tick set',
       mediatorAddress: '0xAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAaAa',
       clusterSlug: 'housing-bridge',
       parentCauses: [parentA, parentB],
       triples: [{ sideACid: 'bafymoda', sideBCid: 'bafymodb', commonGroundCid: 'bafycommon' }],
     });
     assert.ok(plan);
-    assert.strictEqual(plan.clusterSlug, 'housing-bridge');
-    assert.strictEqual(plan.rosters.length, 3);
-    assert.strictEqual(plan.cluster.mediatorAddress, '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
-    assert.deepStrictEqual(plan.cluster.pairs, [
-      { fromCid: 'bafymoda', toCid: 'bafycommon', role: 'modified-to-bridge' },
-      { fromCid: 'bafymodb', toCid: 'bafycommon', role: 'modified-to-bridge' },
-    ]);
-    const clusterDoc = clusterDocumentFromPlan(plan.cluster);
-    assert.strictEqual((clusterDoc.extras as { kind: string }).kind, BRIDGE_CLUSTER_KIND);
-    const rosterDoc = rosterDocumentFromPlan(plan.rosters[0]!);
-    assert.strictEqual((rosterDoc.extras as { kind: string }).kind, ROSTER_KIND);
-    assert.deepStrictEqual((rosterDoc.extras as { plankCids: string[] }).plankCids, ['bafymoda']);
-    assert.deepStrictEqual((rosterDoc.extras as { bridgeCluster: Record<string, string> }).bridgeCluster, {
-      clusterOwner: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      clusterSlug: 'housing-bridge',
-      role: 'modified',
-      parentOwner: parentA.owner,
-      parentSlug: parentA.slug,
-    });
+    assert.strictEqual(plan.setSlug, 'housing-bridge');
+    assert.strictEqual(plan.bridges.length, 1);
+    assert.strictEqual(plan.set.author, '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+    assert.deepStrictEqual(plan.bridges[0]?.fields.camps.map((camp) => camp.modified), ['bafymoda', 'bafymodb']);
+    assert.strictEqual(plan.bridges[0]?.fields.commonGround, 'bafycommon');
+    const bridgeDoc = bridgeDocumentFromPlan(plan.bridges[0]!);
+    assert.strictEqual((bridgeDoc.extras as { kind: string }).kind, BRIDGE_KIND);
+    const setDoc = bridgeSetDocumentFromPlan(plan, ['bafybridge']);
+    assert.strictEqual((setDoc.extras as { kind: string }).kind, BRIDGE_SET_KIND);
+    assert.strictEqual((setDoc.extras as { bridges: { bridgeCid: string }[] }).bridges[0]?.bridgeCid, 'bafybridge');
   });
 
   it('slugifyCluster does not leave a trailing hyphen after 64-char truncation', () => {
@@ -68,7 +59,7 @@ describe('planClusterFromTick', () => {
     assert.match(slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   });
 
-  it('uniquifies modified slugs when two long parent slugs would collide', () => {
+  it('uniquifies bridge slugs when two long parent slugs would collide', () => {
     const longA = 'x'.repeat(64);
     const longB = 'x'.repeat(63) + 'y';
     const plan = planClusterFromTick({
@@ -80,10 +71,13 @@ describe('planClusterFromTick', () => {
         { ...parentA, slug: longA },
         { ...parentB, slug: longB },
       ],
-      triples: [{ sideACid: 'a', sideBCid: 'b', commonGroundCid: 'c' }],
+      triples: [
+        { sideACid: 'a', sideBCid: 'b', commonGroundCid: 'c' },
+        { sideACid: 'd', sideBCid: 'e', commonGroundCid: 'f' },
+      ],
     });
     assert.ok(plan);
-    const slugs = plan.rosters.map((roster) => roster.slug);
+    const slugs = [plan.setSlug, ...plan.bridges.map((bridge) => bridge.slug)];
     assert.strictEqual(new Set(slugs).size, slugs.length);
     for (const slug of slugs) {
       assert.ok(!slug.endsWith('-'));

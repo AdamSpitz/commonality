@@ -49,15 +49,6 @@ export interface CauseMediator {
   description: string;
 }
 
-/** Link from a modified/bridge roster back to its cluster publication. */
-export interface RosterBridgeLink {
-  clusterOwner: `0x${string}`;
-  clusterSlug: string;
-  role: 'modified' | 'bridge';
-  parentOwner?: `0x${string}`;
-  parentSlug?: string;
-}
-
 export interface CauseAnchor {
   combinator: 'all' | 'any';
   cid: string;
@@ -80,7 +71,6 @@ export interface RosterFields {
   plankCids: string[];
   mediatorBlurb: string;
   mediator?: CauseMediator;
-  bridgeCluster?: RosterBridgeLink;
   anchors?: CauseAnchor[];
   contactUrl?: string;
   inclusionRules?: BoardInclusionRules;
@@ -157,28 +147,6 @@ export function parseCauseMediator(value: unknown): CauseMediator | undefined {
     description: description.slice(0, MAX_MEDIATOR_BLURB_LENGTH),
     address,
     serviceUrl: serviceUrl.replace(/\/+$/, ''),
-  };
-}
-
-export function parseRosterBridgeLink(value: unknown): RosterBridgeLink | undefined {
-  if (!value || typeof value !== 'object') return undefined;
-  const record = value as Record<string, unknown>;
-  const clusterOwner = typeof record.clusterOwner === 'string' ? record.clusterOwner.trim() : '';
-  const clusterSlug = typeof record.clusterSlug === 'string' ? record.clusterSlug.trim() : '';
-  const role = record.role;
-  if (!/^0x[0-9a-fA-F]{40}$/.test(clusterOwner)) return undefined;
-  if (validateSlug(clusterSlug)) return undefined;
-  if (role !== 'modified' && role !== 'bridge') return undefined;
-  const parentOwner = typeof record.parentOwner === 'string' ? record.parentOwner.trim() : '';
-  const parentSlug = typeof record.parentSlug === 'string' ? record.parentSlug.trim() : '';
-  const parent = /^0x[0-9a-fA-F]{40}$/.test(parentOwner) && !validateSlug(parentSlug)
-    ? { parentOwner: parentOwner.toLowerCase() as `0x${string}`, parentSlug }
-    : {};
-  return {
-    clusterOwner: clusterOwner.toLowerCase() as `0x${string}`,
-    clusterSlug,
-    role,
-    ...parent,
   };
 }
 
@@ -268,8 +236,6 @@ export function buildRosterDocument(fields: RosterFields): DisplayableDocument {
   };
   const mediator = parseCauseMediator(fields.mediator);
   if (mediator) extras.mediator = mediator;
-  const bridgeCluster = parseRosterBridgeLink(fields.bridgeCluster);
-  if (bridgeCluster) extras.bridgeCluster = bridgeCluster;
   const anchors = parseAnchors(fields.anchors);
   if (anchors) extras.anchors = anchors;
   const contactUrl = parseContactUrl(fields.contactUrl);
@@ -303,7 +269,6 @@ export function parseRosterDocument(doc: DisplayableDocument): RosterFields | nu
 
   if (!title.trim() && plankCids.length === 0) return null;
   const mediator = parseCauseMediator(extras.mediator);
-  const bridgeCluster = parseRosterBridgeLink(extras.bridgeCluster);
   const anchors = parseAnchors(extras.anchors);
   const contactUrl = parseContactUrl(extras.contactUrl);
   const inclusionRules = parseBoardInclusionRules(extras.inclusionRules);
@@ -313,7 +278,6 @@ export function parseRosterDocument(doc: DisplayableDocument): RosterFields | nu
     plankCids,
     mediatorBlurb,
     ...(mediator ? { mediator } : {}),
-    ...(bridgeCluster ? { bridgeCluster } : {}),
     ...(anchors ? { anchors } : {}),
     ...(contactUrl ? { contactUrl } : {}),
     ...(inclusionRules ? { inclusionRules } : {}),

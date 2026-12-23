@@ -22,7 +22,7 @@ import { AlignmentTrustGate } from '../components/AlignmentTrustGate'
 import { BridgeContributions } from '../components/BridgeContributions'
 import { CauseViewStrip } from '../components/CauseViewStrip'
 import { CauseMediatorCard } from '../components/CauseMediatorCard'
-import { CauseBridgesSection, causeClusterRows } from '../components/CauseBridgesSection'
+import { CauseBridgesSection } from '../components/CauseBridgesSection'
 import { ClosedSection } from '../components/ClosedSection'
 import { OrganizerIdentity } from '../components/OrganizerIdentity'
 import { BoardActivitySections } from '../components/BoardActivitySections'
@@ -227,7 +227,6 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
           mediator: fields.mediator ?? local?.mediator,
           contactUrl: fields.contactUrl ?? local?.contactUrl,
           projectAreaWithin: fields.inclusionRules?.geographic?.within ?? local?.projectAreaWithin,
-          bridgeCluster: fields.bridgeCluster ?? local?.bridgeCluster,
           anchors: fields.anchors ?? local?.anchors,
           suggestionSeed: local?.suggestionSeed,
           createdAt: local?.createdAt ?? new Date().toISOString(),
@@ -832,35 +831,6 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
             Cause board
           </Typography>
         )}
-        {cause.bridgeCluster && (
-          <Alert
-            severity="warning"
-            sx={{ borderRadius: 2, mt: 1, mb: 1 }}
-            data-testid="cause-bridge-authorship"
-          >
-            {cause.bridgeCluster.role === 'bridge'
-              ? 'This is a mediator-authored bridge cause, not a natural parent publication.'
-              : 'This is a mediator-authored wording of another cause. It is not an official revision by that cause’s founder.'}
-            {' '}
-            <Link
-              component={RouterLink}
-              to={`/bridge/${cause.bridgeCluster.clusterOwner}/${encodeURIComponent(cause.bridgeCluster.clusterSlug)}`}
-            >
-              Open the bridge cluster
-            </Link>
-            {cause.bridgeCluster.role === 'modified' && cause.bridgeCluster.parentOwner && cause.bridgeCluster.parentSlug && (
-              <>
-                {' · '}
-                <Link
-                  component={RouterLink}
-                  to={`/cause/${cause.bridgeCluster.parentOwner}/${encodeURIComponent(cause.bridgeCluster.parentSlug)}`}
-                >
-                  Natural parent
-                </Link>
-              </>
-            )}
-          </Alert>
-        )}
         <Stack direction="row" alignItems="flex-start" spacing={0.5} sx={{ pr: (canKeepOnDevice || stable) ? 0.5 : 0 }}>
           <Typography
             variant="h4"
@@ -1285,7 +1255,7 @@ export function CauseDetailPage({ editMode = false }: { editMode?: boolean }) {
 
       <ClosedSection
         testId="cause-bridges-closed"
-        title={`Bridges (${causeClusterRows(cause).filter((row) => isEditing || row.published).length})`}
+        title="Bridges"
         defaultExpanded={isEditing}
       >
         {!isEditing && cause.mediator && (

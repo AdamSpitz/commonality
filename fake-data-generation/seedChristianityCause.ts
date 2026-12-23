@@ -30,15 +30,12 @@ import {
   type SeedCauseRosterFields,
 } from './seedCauseRoster.js';
 import {
-  bridgeRosterFields,
   clusterBookmarkEntries,
-  clusterDocumentFields,
   deriveImplications,
   deriveNudges,
   loadTinyClusterDefs,
   mediatorAddress,
   mediatorServiceUrl,
-  modifiedRosterFields,
   parentPlanks,
   parentRosterFields,
   pickAlignmentAttester,
@@ -140,22 +137,6 @@ export function christianityRosterFields(plankCids: string[]): SeedCauseRosterFi
 
 export function secularConservativeRosterFields(plankCids: string[]): SeedCauseRosterFields {
   return parentRosterFields(christianSecular, secularParent, plankCids);
-}
-
-export function christianModifiedRosterFields(plankCids: string[]): SeedCauseRosterFields {
-  return modifiedRosterFields(christianSecular, christianityParent, plankCids);
-}
-
-export function secularModifiedRosterFields(plankCids: string[]): SeedCauseRosterFields {
-  return modifiedRosterFields(christianSecular, secularParent, plankCids);
-}
-
-export function christianSecularBridgeRosterFields(plankCids: string[]): SeedCauseRosterFields {
-  return bridgeRosterFields(christianSecular, plankCids);
-}
-
-export function christianSecularClusterFields(cids: Map<string, IpfsCidV1>) {
-  return clusterDocumentFields(christianSecular, cids);
 }
 
 async function resolvePlankCids(publishOnChain: boolean): Promise<Map<string, IpfsCidV1>> {

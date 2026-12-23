@@ -1,6 +1,6 @@
 # Bridges and bridge sets
 
-Status: proposed (2026-12-22). Replaces the object model in [bridge-causes.md](./bridge-causes.md) ("The shape"). The product rules in that file (modified wording sounds like the side, authorship is loud, nudge path is parent → modified, staleness is public) still apply.
+Status: implemented (2026-12-22). Replaces the object model in [bridge-causes.md](./bridge-causes.md) ("The shape"). The product rules in that file (modified wording sounds like the side, authorship is loud, nudge path is parent → modified, staleness is public) still apply.
 
 ## Why
 
@@ -36,7 +36,7 @@ There is also no way to build the grid out of bridges that already exist, includ
 
    A bridge may also have an owner + slug handle, so its author can publish a corrected version. Anything that includes the bridge pins one version.
 
-   Today's `/bridge/triple` publishes almost exactly this, but does not seal it as one object.
+   `/bridge/triple` publishes the statements and can seal them as this object.
 4. **Bridge set** (the grid). A sealed object:
    - `title`, `note`, `author` (the mediator address)
    - `camps`: labels defined once for the whole set ("left", "right", "libertarian")
@@ -80,8 +80,8 @@ A published cluster becomes a bridge set:
 
 Local data is disposable, so a script is optional; wiping and republishing the seeds is acceptable.
 
-## Open questions
+## Settled
 
-- URL and name: "bridge set" vs. "landscape" vs. keeping "bridge cluster" for the new object.
-- Whether one bridge may appear in a set twice under different camp mappings (proposed: no).
-- Whether the indexer should index bridges and sets directly, or the page should read them from IPFS and ask the indexer only for counts (proposed: the latter at first).
+- Name: bridge set. Set page: `/bridges/:owner/:slug`. One bridge: `/bridge/one/:owner/:slug`.
+- A bridge may appear in a set only once.
+- The page reads the sealed documents from published data and asks the chain only for signer counts, funding, and whether a trusted attester has confirmed a link.

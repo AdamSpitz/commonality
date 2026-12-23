@@ -2,7 +2,7 @@
 
 A mediator watches the context you choose and proposes bridge triples: one statement for each of two founder-named sides, plus common ground both imply. Supporters see its suggestions only after opting in.
 
-When you are bridging *existing causes* (not only sides inside one cause), the public picture is a [bridge cluster](/specs/product/bridge-causes.md): a modified cause per parent plus a bridge cause. In Commonality, write that cluster from the cause-editing **Mediator** section (**Write a bridge**, `/bridge/new`); it does not have to come from this service. When the sides are not causes, write a statement-level triple at `/bridge/triple` instead — still no service. An LLM instance that *does* name parent causes can publish the same cluster documents on its tick (`parent_causes` on the mediator artifact). See [ADR 0012](/specs/decisions/0012-mediator-is-an-address.md).
+When you are bridging existing causes, the public picture is a [bridge set](/specs/product/bridge-sets.md): sealed one-topic bridges in a grid. Write one at `/bridges/new`. When the sides are not causes, seal a statement-level bridge at `/bridge/triple`. An LLM instance that names parent causes publishes the same sealed objects on its tick. See [ADR 0012](/specs/decisions/0012-mediator-is-an-address.md).
 
 Wording help on that page is **one-shot**, not a conversation. Approach, rejected alternatives, and what is still missing: [Helping a human write a bridge cluster](./bridge-cluster-wording-help.md). **Copy brief for your assistant** builds a constrained packet for Claude / ChatGPT / Grok; paste the JSON it returns and review before applying. The in-page buttons call cause-assist the same way plank sharpening does. You remain the publisher.
 

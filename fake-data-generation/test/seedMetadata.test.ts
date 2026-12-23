@@ -16,9 +16,6 @@ import {
   seedMixedContentAlignmentCanonicalIds,
 } from '../contentFundingActions.js';
 import {
-  BRIDGE_CLUSTER_KIND,
-  BRIDGE_CLUSTER_SCHEMA_VERSION,
-  buildSeedClusterDocument,
   buildSeedRosterDocument,
   CAUSE_BOOKMARKS_SCHEMA_VERSION,
   ROSTER_KIND,
@@ -39,26 +36,17 @@ import {
   CHRISTIAN_MEDIATOR_NAME,
   christianityRosterFields,
   CHRISTIAN_SECULAR_CLUSTER_SLUG,
-  CHRISTIAN_MODIFIED_CAUSE_SLUG,
-  SECULAR_MODIFIED_CAUSE_SLUG,
-  CHRISTIAN_SECULAR_BRIDGE_CAUSE_SLUG,
-  christianModifiedRosterFields,
-  secularModifiedRosterFields,
-  christianSecularBridgeRosterFields,
-  christianSecularClusterFields,
   campOfAlignment,
   pickAlignmentAttester,
   BLESSED_MODIFIED_TO_COMMONALITY,
   NATURAL_TO_MODIFIED_NUDGES,
 } from '../seedChristianityCause.js';
 import {
-  clusterDocumentFields,
   deriveImplications,
   deriveNudges,
   fundedAddress,
   loadTinyClusterDefs,
-  modifiedRosterFields,
-  parentRosterFields,
+  sealedBridgesForCluster,
   pickAlignmentAttester as pickTinyAlignmentAttester,
   requireParent,
   requireTinyCluster,
@@ -330,38 +318,8 @@ test('secular-conservative seed roster is a distinct founder cause', () => {
   assert.equal(fields.mediatorBlurb, '');
 });
 
-test('christian-secular seed cluster documents match Commonality extras', () => {
-  const modifiedCids = ['bafymc1', 'bafymc2', 'bafymc3'];
-  const modified = christianModifiedRosterFields(modifiedCids);
-  const modifiedDoc = buildSeedRosterDocument(modified);
-  assert.equal(modified.bridgeCluster?.role, 'modified');
-  assert.equal(modified.bridgeCluster?.clusterSlug, CHRISTIAN_SECULAR_CLUSTER_SLUG);
-  assert.equal(modified.bridgeCluster?.parentSlug, CHRISTIANITY_CAUSE_SLUG);
-  assert.equal(modifiedDoc.extras?.kind, ROSTER_KIND);
-  assert.deepEqual(modifiedDoc.extras?.bridgeCluster, {
-    clusterOwner: CHRISTIAN_MEDIATOR_ADDRESS.toLowerCase(),
-    clusterSlug: CHRISTIAN_SECULAR_CLUSTER_SLUG,
-    role: 'modified',
-    parentOwner: SEED_CAUSE_OWNER_ADDRESS.toLowerCase(),
-    parentSlug: CHRISTIANITY_CAUSE_SLUG,
-  });
-
-  const secularModified = secularModifiedRosterFields(['bafyms1']);
-  assert.equal(secularModified.bridgeCluster?.parentSlug, SECULAR_CONSERVATIVE_CAUSE_SLUG);
-  assert.equal(SECULAR_MODIFIED_CAUSE_SLUG, 'christian-secular-secular-conservatism-modified');
-
-  const bridge = christianSecularBridgeRosterFields(['bafycg1']);
-  const bridgeDoc = buildSeedRosterDocument(bridge);
-  assert.equal(bridge.bridgeCluster?.role, 'bridge');
-  assert.equal(bridge.bridgeCluster?.parentSlug, undefined);
-  assert.deepEqual(bridgeDoc.extras?.bridgeCluster, {
-    clusterOwner: CHRISTIAN_MEDIATOR_ADDRESS.toLowerCase(),
-    clusterSlug: CHRISTIAN_SECULAR_CLUSTER_SLUG,
-    role: 'bridge',
-  });
-  assert.equal(CHRISTIAN_MODIFIED_CAUSE_SLUG.length <= 64, true);
-  assert.equal(CHRISTIAN_SECULAR_BRIDGE_CAUSE_SLUG, 'christian-secular-bridge');
-
+test('christian-secular seed seals bridges instead of modified boards', () => {
+  assert.equal(CHRISTIAN_SECULAR_CLUSTER_SLUG, 'christian-secular');
   const cids = new Map<string, `b${string}`>([
     ['abortion/modified-christian', 'bafymcab'],
     ['abortion/commonality', 'bafycgab'],
@@ -373,14 +331,10 @@ test('christian-secular seed cluster documents match Commonality extras', () => 
     ['lgbt/commonality', 'bafycglg'],
     ['lgbt/modified-secular', 'bafymslg'],
   ]);
-  const cluster = christianSecularClusterFields(cids);
-  assert.equal(cluster.pairs.length, 6);
-  assert.ok(cluster.pairs.every((pair) => pair.role === 'modified-to-bridge'));
-  const clusterDoc = buildSeedClusterDocument(cluster);
-  assert.equal(clusterDoc.extras?.kind, BRIDGE_CLUSTER_KIND);
-  assert.equal(clusterDoc.extras?.version, BRIDGE_CLUSTER_SCHEMA_VERSION);
-  assert.equal(clusterDoc.extras?.mediatorAddress, CHRISTIAN_MEDIATOR_ADDRESS.toLowerCase());
-  assert.match(clusterDoc.content, /Natural parents/);
+  const bridges = sealedBridgesForCluster(requireTinyCluster('christian-secular'), cids, new Map([['christianity', 'bafyroster']]));
+  assert.equal(bridges.length, 3);
+  assert.ok(bridges.every((bridge) => bridge.fields.author === CHRISTIAN_MEDIATOR_ADDRESS.toLowerCase()));
+  assert.ok(bridges.every((bridge) => bridge.fields.camps.some((camp) => camp.modified.startsWith('bafy'))));
 });
 
 test('alignment attesters follow the plank camp, not always Hardhat #0', () => {
@@ -421,29 +375,18 @@ test('compromise-abortion tiny cluster is a second real-gap bridge, not a second
   assert.equal(right.modifiedSlug.length <= 64, true);
   assert.notEqual(fundedAddress(left.ownerHardhatIndex), fundedAddress(right.ownerHardhatIndex));
 
-  const leftModified = modifiedRosterFields(def, left, ['bafyml']);
-  assert.equal(leftModified.bridgeCluster?.role, 'modified');
-  assert.equal(leftModified.bridgeCluster?.parentSlug, left.slug);
-  assert.equal(leftModified.bridgeCluster?.clusterSlug, def.clusterSlug);
-
-  const rightModified = modifiedRosterFields(def, right, ['bafymr']);
-  assert.equal(rightModified.bridgeCluster?.parentSlug, right.slug);
-
-  const bridge = parentRosterFields(def, left, ['bafycg']);
   assert.equal(def.bridge.slug, 'compromise-abortion-bridge');
-  assert.equal(bridge.bridgeCluster?.role, undefined);
-
   const cids = new Map<string, `b${string}`>([
     ['abortion-gestational-cutoff/modified-left', 'bafyml'],
     ['abortion-gestational-cutoff/modified-right', 'bafymr'],
     ['abortion-gestational-cutoff/commonality', 'bafycg'],
+    ['abortion-gestational-cutoff/natural-left', 'bafynl'],
+    ['abortion-gestational-cutoff/natural-right', 'bafynr'],
   ]);
-  const cluster = clusterDocumentFields(def, cids);
-  assert.equal(cluster.pairs.length, 2);
-  assert.ok(cluster.pairs.every((pair) => pair.role === 'modified-to-bridge'));
-  const clusterDoc = buildSeedClusterDocument(cluster);
-  assert.equal(clusterDoc.extras?.kind, BRIDGE_CLUSTER_KIND);
-  assert.match(clusterDoc.content, /Natural parents/);
+  const bridges = sealedBridgesForCluster(def, cids, new Map([[left.slug, 'bafyleft']]));
+  assert.equal(bridges.length, 1);
+  assert.equal(bridges[0]?.fields.commonGround, 'bafycg');
+  assert.equal(bridges[0]?.fields.camps.length, 2);
 
   assert.equal(deriveNudges(def).length, 2);
   assert.equal(deriveImplications(def).length, 2);

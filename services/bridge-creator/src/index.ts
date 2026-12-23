@@ -323,7 +323,7 @@ export function run(config = loadConfig()): BridgeCreatorRunHandle {
               mutableRefUpdaterContractAddress: config.mutableRefUpdaterContractAddress!,
             }).then((published) => {
               console.log(
-                `Bridge creator cluster published: /bridge/${plan.cluster.mediatorAddress}/${plan.clusterSlug} cid=${published.clusterCid}`,
+                `Bridge set published: /bridges/${plan.set.author}/${plan.setSlug} cid=${published.setCid}`,
               );
             })
           : undefined,

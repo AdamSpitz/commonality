@@ -18,10 +18,12 @@ const routes: ReactNode = (
     <Route path="/donate" element={lazyRoute(() => import('../../delegation/pages/MyNotesPage'), 'DonatePage')} />
     <Route path="/welcome" element={<Navigate to="/" replace />} />
     <Route path="/start" element={lazyRoute(() => import('../../commonality/pages/StartCauseRedirect'), 'StartCauseRedirect')} />
-    <Route path="/bridge/new" element={lazyRoute(() => import('../../commonality/pages/StartBridgeRedirect'), 'StartBridgeRedirect')} />
+    <Route path="/bridge/new" element={<Navigate to="/bridges/new" replace />} />
     <Route path="/bridge/triple" element={lazyRoute(() => import('../../commonality/pages/BridgeTriplePage'), 'BridgeTriplePage')} />
-    <Route path="/bridge/:owner/:slugPart" element={lazyRoute(() => import('../../commonality/pages/BridgeClusterPage'), 'BridgeClusterPage')} />
-    <Route path="/bridge/:draftId" element={lazyRoute(() => import('../../commonality/pages/BridgeClusterPage'), 'BridgeClusterPage')} />
+    <Route path="/bridge/one/:owner/:slugPart" element={lazyRoute(() => import('../../commonality/pages/BridgeSetPage'), 'SingleBridgePage')} />
+    <Route path="/bridge/:owner/:slugPart" element={lazyRoute(() => import('../../commonality/pages/BridgeSetPage'), 'LegacyBridgeRedirect')} />
+    <Route path="/bridges/new" element={lazyRoute(() => import('../../commonality/pages/BridgeSetDraftPage'), 'BridgeSetDraftPage')} />
+    <Route path="/bridges/:owner/:slugPart" element={lazyRoute(() => import('../../commonality/pages/BridgeSetPage'), 'BridgeSetPage')} />
     <Route path="/causes" element={lazyRoute(() => import('../../commonality/pages/CausesPage'), 'CausesPage')} />
     <Route path="/mediator/:address" element={lazyRoute(() => import('../../commonality/pages/MediatorPage'), 'MediatorPage')} />
     <Route path="/work" element={lazyRoute(() => import('../../commonality/pages/WorkPage'), 'WorkPage')} />

@@ -14,6 +14,8 @@ import {
   type TripleSide,
 } from '../lib/bridgeTriple'
 import { publishNudgeBatch } from '../lib/bridgeNudges'
+import { publishBridge, singleBridgePath, type BridgeFields } from '../lib/bridgeSet'
+import { normalizeSlug, validateSlug } from '../lib/causeRoster'
 import { formatPairSummary, submitPairsToAttester } from '../lib/implicationAttesterClient'
 import { publishPlank } from '../lib/publishPlank'
 import { useMachinery, useWriteClients } from '../../shared'
@@ -77,6 +79,8 @@ export function BridgeTriplePage() {
   const { address, isConnected } = useAccount()
   const writeClients = useWriteClients(address)
   const [draft, setDraft] = useState<TripleDraft>(emptyTripleDraft)
+  const [topic, setTopic] = useState('')
+  const [slug, setSlug] = useState('')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
 
@@ -143,6 +147,50 @@ export function BridgeTriplePage() {
     }
   }
 
+  const runSeal = async () => {
+    if (!writeClients || !address) {
+      setStatus('Connect the mediator wallet first.')
+      return
+    }
+    const bridgeSlug = normalizeSlug(slug || topic || 'bridge')
+    const slugError = validateSlug(bridgeSlug)
+    if (slugError) {
+      setStatus(slugError)
+      return
+    }
+    if (!topic.trim()) {
+      setStatus('Name the topic. A bridge is one topic.')
+      return
+    }
+    const sides = [draft.sideA, draft.sideB]
+    if (sides.some((side) => !side.modifiedCid.trim()) || !draft.commonGroundCid.trim()) {
+      setStatus('Publish the statements first so the bridge can pin their exact versions.')
+      return
+    }
+    const author = address.toLowerCase() as `0x${string}`
+    const fields: BridgeFields = {
+      topic: topic.trim(),
+      author,
+      commonGround: draft.commonGroundCid.trim(),
+      handle: { owner: author, slug: bridgeSlug },
+      camps: sides.map((side) => ({
+        label: side.label.trim() || 'Camp',
+        modified: side.modifiedCid.trim(),
+        ...(side.parentCid.trim() ? { natural: side.parentCid.trim() } : {}),
+      })),
+    }
+    setBusy(true)
+    setStatus('Sealing the bridge…')
+    try {
+      await publishBridge({ machinery, writeClients, slug: bridgeSlug, fields })
+      setStatus(`Sealed. Open ${singleBridgePath(author, bridgeSlug)}`)
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const runSubmitPairs = async () => {
     if (!writeClients) {
       setStatus('Connect the mediator wallet first.')
@@ -177,11 +225,10 @@ export function BridgeTriplePage() {
         </Typography>
         <Typography variant="body1" color="text.secondary" sx={{ mt: 1, maxWidth: 640 }}>
           When the sides are not published causes, write two modified wordings and shared
-          ground as statements. No <code>bridge-creator</code> process. People subscribe to
-          your address. Nudges go parent → modified, never parent → compromise.
+          ground as statements, then seal them as one bridge. Nudges go parent → modified.
           {' '}
-          <RouterLink to="/bridge/new">Write a cause cluster instead</RouterLink>
-          {' '}if the parents are causes.
+          <RouterLink to="/bridges/new">Start a bridge set</RouterLink>
+          {' '}to put several bridges in one grid.
         </Typography>
       </Box>
 
@@ -194,6 +241,20 @@ export function BridgeTriplePage() {
       <Paper elevation={0} sx={{ p: 2, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Mediator</Typography>
         <Stack spacing={1.5} sx={{ mt: 1.5 }}>
+          <TextField
+            label="Topic"
+            size="small"
+            fullWidth
+            value={topic}
+            onChange={(event) => setTopic(event.target.value)}
+          />
+          <TextField
+            label="Bridge URL slug"
+            size="small"
+            fullWidth
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
+          />
           <TextField
             label="Mediator name"
             size="small"
@@ -262,6 +323,16 @@ export function BridgeTriplePage() {
           data-testid="triple-submit-pairs"
         >
           Submit modified→common-ground pairs
+        </Button>
+        <Button
+          variant="contained"
+          color="secondary"
+          disabled={busy}
+          sx={{ textTransform: 'none' }}
+          onClick={() => void runSeal()}
+          data-testid="triple-seal-bridge"
+        >
+          Seal this bridge
         </Button>
       </Stack>
 

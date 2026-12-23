@@ -12,7 +12,6 @@ import {
 } from '@commonality/sdk/published-data'
 import { cidToBytes32, type WriteClients } from '@commonality/sdk/utils'
 import { toHex } from 'viem'
-import type { BridgeClusterFields, IntendedPair } from './bridgeCluster'
 import { sendCallsPreferAtomic } from './causeRoster'
 import { getRuntimeConfigValue } from '../../shared'
 
@@ -21,17 +20,6 @@ export interface ParentToModifiedNudge {
   suggestedStatementCid: string
   reason: string
   confidence: number
-}
-
-export function parentToModifiedNudges(pairs: IntendedPair[]): ParentToModifiedNudge[] {
-  return pairs
-    .filter((pair) => pair.role === 'modified-to-parent')
-    .map((pair) => ({
-      targetStatementCid: pair.toCid,
-      suggestedStatementCid: pair.fromCid,
-      reason: 'Mediator wording of your side. Signing it still implies the parent plank.',
-      confidence: 0.8,
-    }))
 }
 
 export function buildNudgeBatchDocument(args: {
@@ -88,18 +76,3 @@ export async function publishNudgeBatch(args: {
   return { batchCid, txHash: hashes[hashes.length - 1]! }
 }
 
-export async function publishParentToModifiedNudges(args: {
-  writeClients: WriteClients
-  mediatorAddress: `0x${string}`
-  fields: BridgeClusterFields
-}): Promise<{ batchCid: string; txHash: `0x${string}` }> {
-  const nudges = parentToModifiedNudges(args.fields.pairs)
-  if (nudges.length === 0) {
-    throw new Error('Add modified→parent pairs first. Nudges are parent-signer → modified plank, and we will not invent them.')
-  }
-  return publishNudgeBatch({
-    writeClients: args.writeClients,
-    mediatorAddress: args.mediatorAddress,
-    nudges,
-  })
-}

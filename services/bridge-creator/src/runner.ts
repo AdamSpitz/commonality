@@ -16,7 +16,7 @@ import {
   saveBridgePublicationDedupState,
   summarizePublishedBridgeTriples,
 } from './dedup.js';
-import { planClusterFromTick, type TickClusterPlan } from './clusterFromTick.js';
+import { planClusterFromTick, type TickBridgeSetPlan } from './clusterFromTick.js';
 import { createNudgerSigner } from '@commonality/nudger-core';
 
 export type BridgeCreatorTickStatus = 'warming' | 'duplicate' | 'no_bridges' | 'published';
@@ -43,7 +43,7 @@ export interface BridgeCreatorRunnerDependencies {
   loadProposalStore: typeof loadProposalStoreFile;
   markProposalsConsumed: typeof markProposalsConsumed;
   implicationSubmitter?: BridgeImplicationSubmitter;
-  publishTickCluster?: (plan: TickClusterPlan) => Promise<void>;
+  publishTickCluster?: (plan: TickBridgeSetPlan) => Promise<void>;
 }
 
 const defaultDependencies: BridgeCreatorRunnerDependencies = {
@@ -159,7 +159,7 @@ export async function runBridgeCreatorTick(
     });
     if (clusterPlan) {
       await dependencies.publishTickCluster(clusterPlan);
-      clusterSlug = clusterPlan.clusterSlug;
+      clusterSlug = clusterPlan.setSlug;
     }
   }
 

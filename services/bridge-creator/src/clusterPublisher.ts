@@ -5,9 +5,9 @@ import { updateRef } from '@commonality/sdk/mutable-refs';
 import type { WriteClients } from '@commonality/sdk/utils';
 import type { Abi } from 'viem';
 import {
-  clusterDocumentFromPlan,
-  rosterDocumentFromPlan,
-  type TickClusterPlan,
+  bridgeDocumentFromPlan,
+  bridgeSetDocumentFromPlan,
+  type TickBridgeSetPlan,
 } from './clusterFromTick.js';
 
 export interface ClusterPublisherOptions {
@@ -18,9 +18,9 @@ export interface ClusterPublisherOptions {
 
 export async function publishTickClusterDocuments(
   machinery: SDKMachinery,
-  plan: TickClusterPlan,
+  plan: TickBridgeSetPlan,
   options: ClusterPublisherOptions,
-): Promise<{ clusterCid: string; rosterCids: string[] }> {
+): Promise<{ setCid: string; bridgeCids: string[] }> {
   const store = createDefaultDocumentStore(machinery, {
     clients: options.clients,
     publishedDataContract: {
@@ -33,14 +33,16 @@ export async function publishTickClusterDocuments(
     abi: MutableRefUpdaterAbi as Abi,
   };
 
-  const rosterCids: string[] = [];
-  for (const roster of plan.rosters) {
-    const published = await store.publish(rosterDocumentFromPlan(roster) as unknown as DisplayableDocument);
-    rosterCids.push(published.cid);
-    await updateRef(options.clients, refContract, roster.slug, published.cid);
+  const bridgeCids: string[] = [];
+  for (const bridge of plan.bridges) {
+    const published = await store.publish(bridgeDocumentFromPlan(bridge) as unknown as DisplayableDocument);
+    bridgeCids.push(published.cid);
+    await updateRef(options.clients, refContract, bridge.slug, published.cid);
   }
 
-  const clusterPublished = await store.publish(clusterDocumentFromPlan(plan.cluster) as unknown as DisplayableDocument);
-  await updateRef(options.clients, refContract, plan.clusterSlug, clusterPublished.cid);
-  return { clusterCid: clusterPublished.cid, rosterCids };
+  const setPublished = await store.publish(
+    bridgeSetDocumentFromPlan(plan, bridgeCids) as unknown as DisplayableDocument,
+  );
+  await updateRef(options.clients, refContract, plan.setSlug, setPublished.cid);
+  return { setCid: setPublished.cid, bridgeCids };
 }

@@ -244,7 +244,7 @@ describe('runBridgeCreatorTick', () => {
       ],
     }, createDependencies({
       publishTickCluster: async (plan) => {
-        plans.push(plan.clusterSlug);
+        plans.push(plan.setSlug);
       },
     }));
 

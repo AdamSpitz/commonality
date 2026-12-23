@@ -13,10 +13,10 @@
  * wording of planks not yet published.
  */
 
-import type { CauseAnchor, CauseMediator, RosterBridgeLink } from '@commonality/sdk/displayable-documents'
+import type { CauseAnchor, CauseMediator } from '@commonality/sdk/displayable-documents'
 import { presentCampaignTitle } from '@ui/shared'
 
-export type { CauseAnchor, CauseMediator, RosterBridgeLink }
+export type { CauseAnchor, CauseMediator }
 
 export type StatementOrigin = 'suggested' | 'user'
 
@@ -93,8 +93,6 @@ export interface CauseDraft {
   rosterCid?: string
   /** Optional organizer-operated mediator used by reusable bridge/opt-in blocks. */
   mediator?: CauseMediator
-  /** Present when this cause is a modified sliver or the bridge of a cluster. */
-  bridgeCluster?: RosterBridgeLink
   /**
    * Graph handles for promoted views. Optional; omitted from unpublished drafts
    * and from rosters that have never promoted a combination.
