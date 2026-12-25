@@ -75,4 +75,3 @@ export async function publishNudgeBatch(args: {
 
   return { batchCid, txHash: hashes[hashes.length - 1]! }
 }
-

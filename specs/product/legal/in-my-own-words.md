@@ -91,4 +91,3 @@ We still choose what our sites show. We'll hide violations when we notice them o
 ### Privacy: we can hide from our sites, but can't delete onchain history
 
 Signing a statement is a publically-viewable action that we can't undo (because it's onchain). People can publish "I retract my support for this statement", and compliant UIs (including ours) will stop showing that person's support for the statement, but the fact that he signed and then retracted are both immutable onchain events. We do *say* that prominently, so that a user knows it before the first signature (and we don't pretend that our UI-level filtering is the same as true deletion). And we can encourage a separate wallet for sensitive causes.
-

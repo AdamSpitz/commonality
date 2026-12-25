@@ -10,7 +10,7 @@ export type Sql = {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
 };
 
-export type SqlClient = Sql & { release(): void };
+export type SqlClient = Sql & { release(destroy?: boolean): void };
 
 export type SqlPool = Sql & {
   connect(): Promise<SqlClient>;
@@ -352,8 +352,14 @@ export async function openPrototypeDatabase(connectionString: string, schema: st
   await ensureSchema(pool, name);
   const lock = await pool.connect();
   const [a, b] = lockKey(name);
-  await lock.query("SELECT pg_advisory_lock($1, $2)", [a, b]);
-  await deleteBlockedEvents(lock, name);
+  try {
+    await lock.query("SELECT pg_advisory_lock($1, $2)", [a, b]);
+    await deleteBlockedEvents(lock, name);
+  } catch (error) {
+    lock.release(true);
+    await pool.end();
+    throw error;
+  }
   return {
     pool,
     lock,

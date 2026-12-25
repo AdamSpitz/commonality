@@ -49,7 +49,7 @@ export function BridgeSetDraftPage() {
     const locator = parseBridgeLocator(column.locator)
     if (!locator) {
       setColumns((current) => current.map((item) => item.id === column.id
-        ? { ...item, error: 'Paste a bridge link as owner/slug, or a content id.' }
+        ? { ...item, error: 'Paste a bridge page URL, owner/slug, or a content ID.' }
         : item))
       return
     }
@@ -151,9 +151,12 @@ export function BridgeSetDraftPage() {
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Column {index + 1}</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1 }}>
             <TextField
-              label="Bridge link (owner/slug or content id)"
+              label="Bridge link or content ID"
               value={column.locator}
-              onChange={(event) => setColumns((current) => current.map((item) => item.id === column.id ? { ...item, locator: event.target.value } : item))}
+              disabled={busy}
+              onChange={(event) => setColumns((current) => current.map((item) => item.id === column.id
+                ? { ...item, locator: event.target.value, cid: '', fields: null, campMap: {}, error: null }
+                : item))}
               fullWidth
               size="small"
             />

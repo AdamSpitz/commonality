@@ -186,15 +186,15 @@ export function singleBridgePath(owner: string, slug: string, versionCid?: strin
   return versionCid ? `${base}@${versionCid}` : base
 }
 
-/** `owner/slug` or a bare content id. */
+/** A bridge page URL, `owner/slug`, or a bare content id. */
 export function parseBridgeLocator(raw: string): { owner?: `0x${string}`; slug?: string; cid?: string } | null {
-  const value = raw.trim()
+  const value = raw.trim().replace(/^(?:https?:\/\/[^/]+)?(?:\/?#)?\/bridge\/one\//i, '')
   if (!value) return null
-  const versioned = value.match(/^(0x[0-9a-fA-F]{40})\/([^@\s]+)(?:@(\S+))?$/)
+  const versioned = value.match(/^(0x[0-9a-fA-F]{40})\/([a-z0-9-]+)(?:@([^/?#\s]+))?$/)
   if (versioned) {
     return {
       owner: versioned[1]!.toLowerCase() as `0x${string}`,
-      slug: decodeURIComponent(versioned[2]!),
+      slug: versioned[2]!,
       cid: versioned[3],
     }
   }
