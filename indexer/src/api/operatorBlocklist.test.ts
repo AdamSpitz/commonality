@@ -38,5 +38,10 @@ test("operator blocklist refuses a listed content id and project address", () =>
   assert.equal(eventBlocked(event({
     topic1: `0x${PROJECT.slice(2).padStart(64, "0")}`,
   }), blocklist), true);
+  assert.equal(eventBlocked(event({
+    topic3: `0x${PROJECT.slice(2).padStart(64, "0")}`.toUpperCase(),
+  }), blocklist), true);
+  assert.equal(eventBlocked(event({ topic1: DATA_ID }), blocklist), false);
+  assert.equal(eventBlocked(event({ topic2: "0xabc" }), blocklist), false);
   assert.equal(eventBlocked(event({}), blocklist), false);
 });

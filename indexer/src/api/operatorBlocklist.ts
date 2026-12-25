@@ -1,10 +1,9 @@
 /**
- * Serving-layer operator blocklist.
+ * Operator blocklist for our event-store copy.
  *
- * Raw rows stay in the event store. Published-data says filter, don't purge:
- * a re-sync of public chain logs is not a private copy we can honestly delete,
- * and dropping arbitrary logs would make client folds lie about the chain.
- * What this does is refuse to serve a named project address or content id.
+ * A matching log is not written. A matching row already stored is deleted, including
+ * after a wipe-and-resync. This does not erase the chain, already-published segment
+ * files, or copies in browsers.
  */
 
 import { isAddress } from "viem";
@@ -40,14 +39,31 @@ function topicMatchesAddress(topic: string | null, addresses: ReadonlySet<string
   return addresses.has(`0x${normalized.slice(-40)}`);
 }
 
-export function eventBlocked(event: RawEvent, blocklist: OperatorBlocklist): boolean {
+export type BlocklistSubject = {
+  contractAddress: string;
+  topic1: string | null;
+  topic2: string | null;
+  topic3: string | null;
+};
+
+/** Listed address: emitting contract or topic1/topic2/topic3. Listed content id: topic2 only. */
+export function subjectBlocked(subject: BlocklistSubject, blocklist: OperatorBlocklist): boolean {
   if (blocklist.addresses.size === 0 && blocklist.dataIds.size === 0) return false;
-  if (blocklist.addresses.has(event.contractAddress.toLowerCase())) return true;
-  if (topicMatchesAddress(event.topic1, blocklist.addresses)) return true;
-  if (topicMatchesAddress(event.topic2, blocklist.addresses)) return true;
-  if (topicMatchesAddress(event.topic3, blocklist.addresses)) return true;
-  const dataId = event.topic2?.toLowerCase();
+  if (blocklist.addresses.has(subject.contractAddress.toLowerCase())) return true;
+  if (topicMatchesAddress(subject.topic1, blocklist.addresses)) return true;
+  if (topicMatchesAddress(subject.topic2, blocklist.addresses)) return true;
+  if (topicMatchesAddress(subject.topic3, blocklist.addresses)) return true;
+  const dataId = subject.topic2?.toLowerCase();
   return Boolean(dataId && blocklist.dataIds.has(dataId));
+}
+
+export function eventBlocked(event: RawEvent, blocklist: OperatorBlocklist): boolean {
+  return subjectBlocked(event, blocklist);
+}
+
+export function withoutBlockedRows<T extends BlocklistSubject>(rows: readonly T[], blocklist: OperatorBlocklist): T[] {
+  if (blocklist.addresses.size === 0 && blocklist.dataIds.size === 0) return [...rows];
+  return rows.filter(row => !subjectBlocked(row, blocklist));
 }
 
 export function dataIdBlocked(dataId: string, blocklist: OperatorBlocklist): boolean {

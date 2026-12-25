@@ -34,8 +34,10 @@ The shared feed includes funding contracts. `INDEXER_CONTRACTS=conceptspace` omi
 
 The current manifest and environment variables identify contract deployments; they are not yet a
 safe operator-admission boundary. In particular, omitted sources can fall back to legacy variables.
-`INDEXER_OPERATOR_BLOCK_ADDRESSES` and `INDEXER_OPERATOR_BLOCK_DATA_IDS` filter matching rows from
-the publication and event endpoints, including event segments. The indexer retains the raw rows.
+`INDEXER_OPERATOR_BLOCK_ADDRESSES` and `INDEXER_OPERATOR_BLOCK_DATA_IDS` keep matching logs out of
+the event store. A log that matches is not written, and a row already stored is deleted, including
+after a wipe-and-resync. The publication and event endpoints, including event segments, still hide
+a match. This does not erase the chain, already-published segment files, or copies in browsers.
 Do not advertise a configuration as a narrow production indexer until the proposed
 [operator-scoped deployment design](../specs/tech/indexer/operator-scoped-deployments.md) is
 implemented.

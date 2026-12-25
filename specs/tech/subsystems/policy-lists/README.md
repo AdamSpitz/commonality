@@ -64,7 +64,7 @@ relationship with whoever maintains a usable dataset.
 | Layer | Blocking | Notes |
 |---|---|---|
 | Contracts | **None.** `PublishedData.retractData(bytes32)` lets *any* address retract *any* dataId; the contract stores the bit and expresses no opinion. No admin, no takedown. | Correct and to be preserved — [operator-posture.md](/specs/product/ui-operator-posture.md) § "Keep contract-layer neutrality". |
-| Indexer | **None.** Serves everything it indexes. | The serving-layer filter contemplated in [published-data/README.md](../published-data/README.md) § "Denylist takedown: filter, don't purge" is unbuilt. |
+| Indexer | `INDEXER_OPERATOR_BLOCK_ADDRESSES` and `INDEXER_OPERATOR_BLOCK_DATA_IDS`. A match is not stored, and a stored match is deleted. | Does not erase the chain or already-published segment files. See [published-data/README.md](../published-data/README.md) § "Denylist takedown". |
 | SDK | `DisplayPolicy { honoredRetractors }` → `by-cid.ts` resolver. Defaults honor only a publisher's self-retraction. | Per-caller policy, not enforcement. |
 | UI | `ui/src/shared/config/displayDenylist.ts` — one runtime-fetched JSON at `VITE_DISPLAY_DENYLIST_URL` giving `{ deniedCids, honoredRetractors }`. | Deliberately runtime-fetched, never baked into the immutable IPFS bundle ([ADR 0004](/specs/decisions/0004-user-publishes-displayable-data.md)). |
 | platform-api-service | `BLOCKED_CHANNEL_IDS` (`config.ts`, enforced `service.ts` → 403 `blocked_identity`). | The one non-UI blocklist. Gates *money claiming* by platform identity, not display — a different kind of decision, and **v1 leaves it exactly as it is** ([financial-screening.md](./financial-screening.md)). |

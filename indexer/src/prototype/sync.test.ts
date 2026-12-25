@@ -74,6 +74,22 @@ test("raw rows match Ponder capture, with one timestamp lookup per event block",
   assert.equal(chain.calls.filter(call => call.method === "eth_getBlockByNumber" && call.params[0] === "0x3").length, 1);
 });
 
+test("a blocklisted log is not stored, and a later sync does not write it back", async () => {
+  const chain = new Chain();
+  const other = address(`0x${"33".repeat(20)}`);
+  const catalog: Catalog = { sources: [source, { name: "Other", address: other, startBlock: 1n, events: [event] }], factories: [] };
+  chain.logs = [chain.log(3n), chain.log(4n, other)];
+  const blocklist = { addresses: new Set([parent]), dataIds: new Set<string>() };
+  const stored = await syncWindow(chain, catalog, options);
+  assert.equal(stored.rows.length, 2);
+  const dropped = await syncWindow(chain, catalog, { ...options, toBlock: 12n, finalizedBlock: 6n, blocklist }, stored);
+  assert.deepEqual(dropped.rows.map(row => row.contractAddress), [other]);
+  const resync = await syncWindow(chain, catalog, { ...options, blocklist });
+  assert.deepEqual(resync.rows.map(row => row.contractAddress), [other]);
+  const again = await syncWindow(chain, catalog, { ...options, toBlock: 12n, finalizedBlock: 6n, blocklist }, resync);
+  assert.deepEqual(again.rows.map(row => row.contractAddress), [other]);
+});
+
 test("quiet-block RPC count is independent of elapsed block count", async () => {
   for (const toBlock of [20n, 1000n]) {
     const chain = new Chain();

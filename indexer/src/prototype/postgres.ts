@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { EventQuery, EventStore, RawEvent } from "../api/eventStore";
+import { operatorBlocklistFromEnv, subjectBlocked, type OperatorBlocklist } from "../api/operatorBlocklist";
 import { checkpointFromBlock, syncFromSnapshot } from "./memoryStore";
 import type { Child, EventRow, Header, Snapshot } from "./types";
 import type { ParkedSync } from "./spend";
@@ -114,14 +115,48 @@ function headerParams(header: Header): [string, string, string] {
   return [header.number.toString(), header.hash, header.timestamp.toString()];
 }
 
+/**
+ * Delete our stored copies of blocklisted logs. Empty lists are a no-op.
+ * Topics are matched the same way as the ingest check: address in the last 20 bytes
+ * of topic1/topic2/topic3, content id only as topic2.
+ */
+export function blockedEventsDeleteSql(schema: string, blocklist: OperatorBlocklist): { text: string; values: unknown[] } | undefined {
+  if (blocklist.addresses.size === 0 && blocklist.dataIds.size === 0) return undefined;
+  const name = quoteIdent(schema);
+  const addresses = [...blocklist.addresses];
+  const dataIds = [...blocklist.dataIds];
+  const clauses: string[] = [];
+  const values: unknown[] = [];
+  if (addresses.length) {
+    values.push(addresses);
+    const addressParam = `$${values.length}`;
+    clauses.push(`lower(contract_address) = ANY(${addressParam})`);
+    for (const topic of ["topic1", "topic2", "topic3"]) {
+      clauses.push(`(${topic} IS NOT NULL AND length(${topic}) >= 42 AND left(lower(${topic}), 2) = '0x' AND ('0x' || right(lower(${topic}), 40)) = ANY(${addressParam}))`);
+    }
+  }
+  if (dataIds.length) {
+    values.push(dataIds);
+    clauses.push(`lower(topic2) = ANY($${values.length})`);
+  }
+  return { text: `DELETE FROM ${name}.events WHERE ${clauses.join(" OR ")}`, values };
+}
+
+export async function deleteBlockedEvents(db: Sql, schema: string, blocklist: OperatorBlocklist = operatorBlocklistFromEnv()): Promise<void> {
+  const sql = blockedEventsDeleteSql(schema, blocklist);
+  if (sql) await db.query(sql.text, sql.values);
+}
+
 /** One transaction replaces the provisional tail, children, and watermarks together. */
-export async function commitSnapshot(db: Sql, schema: string, previous: Snapshot | undefined, next: Snapshot): Promise<void> {
+export async function commitSnapshot(db: Sql, schema: string, previous: Snapshot | undefined, next: Snapshot, blocklist: OperatorBlocklist = operatorBlocklistFromEnv()): Promise<void> {
   const name = quoteIdent(schema);
   const { anchor, inserted } = provisionalTail(previous, next);
   await db.query("BEGIN");
   try {
     await db.query(`DELETE FROM ${name}.events WHERE block_number > $1`, [anchor.toString()]);
+    await deleteBlockedEvents(db, name, blocklist);
     for (const row of inserted) {
+      if (subjectBlocked(row, blocklist)) continue;
       await db.query(
         `INSERT INTO ${name}.events (
           id, chain_id, contract_address, event_name, block_number, block_timestamp,
@@ -318,6 +353,7 @@ export async function openPrototypeDatabase(connectionString: string, schema: st
   const lock = await pool.connect();
   const [a, b] = lockKey(name);
   await lock.query("SELECT pg_advisory_lock($1, $2)", [a, b]);
+  await deleteBlockedEvents(lock, name);
   return {
     pool,
     lock,
