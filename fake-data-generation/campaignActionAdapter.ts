@@ -12,7 +12,7 @@ import {
 } from '@commonality/sdk/abis';
 import { attestImplication, attestImplicationsBatch } from '@commonality/sdk/conceptspace';
 import { depositERC20, depositETH, delegateNote, purchaseFromPrimaryMarketWithNotes, revokeNote } from '@commonality/sdk/delegation';
-import { createDefaultDocumentStore, createDisplayableDocument, createStatement, publishDocumentsToPublishedData } from '@commonality/sdk/displayable-documents';
+import { buildBridgeDocument, buildBridgeSetDocument, createDefaultDocumentStore, createDisplayableDocument, createStatement, publishDocumentsToPublishedData } from '@commonality/sdk/displayable-documents';
 import { buildProjectRequestDocument, requestRefName } from '@commonality/sdk/project-requests';
 import { buildSkillPledgeDocument, buildSkillRequestDocument } from '@commonality/sdk/volunteer-discovery';
 import { attestAlignment, attestAlignmentsBatch, PROJECT_ALIGNMENT_TOPIC, toSubjectId } from '@commonality/sdk/fundingportals';
@@ -28,7 +28,7 @@ import { causeBoardSummary } from './campaignCopy.js';
 import type { CampaignPlan, PlannedAction, PlannedProject } from './campaignPlanner.js';
 import type { CampaignRuntimeBindings } from './campaignRuntimeBindings.js';
 import { writeRuntimeBindings } from './campaignRuntimeBindings.js';
-import { buildSeedClusterDocument, buildSeedRosterDocument } from './seedCauseRoster.js';
+import { buildSeedRosterDocument } from './seedCauseRoster.js';
 import { createSeedClients } from './seedRpc.js';
 import { campaignActionFundingCost, campaignFundProjectCost, getPaymentTokenDecimals } from './paymentTokenUnits.js';
 import { campaignNoteWei } from './campaignProvisioning.js';
@@ -86,7 +86,7 @@ export function campaignRunPublications(plan: CampaignPlan, bindings: CampaignRu
         title: `${action.causeId} bridge`,
         owner: binding.owner,
         slug: binding.refName,
-        path: `/bridge/${binding.owner}/${binding.refName}`,
+        path: `/bridges/${binding.owner}/${binding.refName}`,
       });
     }
   }
@@ -204,26 +204,11 @@ export function createLiveCampaignActionWriter(input: {
     const title = board?.title ?? action.causeId ?? 'campaign-cause';
     const summary = board?.summary ?? causeBoardSummary(title);
     const refName = board?.slug ?? `campaign-${input.plan.campaignId}-${action.causeId}`;
-    const parent = board?.parentBoardId
-      ? {
-        owner: requireBound(input.bindings.causes[board.parentBoardId], `parent board ${board.parentBoardId}`).owner,
-        slug: requireBound(input.plan.actions.find((item) => item.boardId === board.parentBoardId)?.board, `parent board ${board.parentBoardId}`).slug,
-      }
-      : undefined;
-    const narrowed = board?.role === 'modified-left' || board?.role === 'modified-right' || board?.role === 'commonality';
     const rosterCid = (await storeFor(clients).publish(buildSeedRosterDocument({
       title,
       summary,
       plankCids: plankIds.map((id) => statementCid(id)),
       mediatorBlurb: '',
-      ...(narrowed && board?.clusterSlug ? {
-        bridgeCluster: {
-          clusterOwner: clients.account,
-          clusterSlug: board.clusterSlug,
-          role: board.role === 'commonality' ? 'bridge' as const : 'modified' as const,
-          ...(parent ? { parentOwner: parent.owner, parentSlug: parent.slug } : {}),
-        },
-      } : {}),
     }))).cid;
     const hash = await updateRef(clients, { address: input.contracts.mutableRefUpdater, abi: MutableRefUpdaterAbi }, refName, rosterCid);
     return { hash, cause: { owner: clients.account, refName, rosterCid } };
@@ -255,30 +240,38 @@ export function createLiveCampaignActionWriter(input: {
         const published = bound(boardId);
         return { owner: getAddress(published.owner), slug: planned.board!.slug };
       };
-      const naturalLeft = ref(bridge.boardIds.naturalLeft);
-      const naturalRight = ref(bridge.boardIds.naturalRight);
-      const modifiedLeft = ref(bridge.boardIds.modifiedLeft);
-      const modifiedRight = ref(bridge.boardIds.modifiedRight);
-      const commonality = ref(bridge.boardIds.commonality);
-      const pair = (fromId: string, toId: string) => ({
-        fromCid: statementCid(boardAction(fromId).board!.statementIds[0]),
-        toCid: statementCid(boardAction(toId).board!.statementIds[0]),
-        role: 'modified-to-bridge' as const,
-      });
-      const clusterCid = (await storeFor(clients).publish(buildSeedClusterDocument({
-        mediatorName: bridge.mediatorName,
-        mediatorNote: bridge.mediatorNote,
-        mediatorAddress: getAddress(clients.account).toLowerCase() as `0x${string}`,
-        parents: [naturalLeft, naturalRight],
-        modified: [
-          { ...modifiedLeft, parentOwner: naturalLeft.owner, parentSlug: naturalLeft.slug },
-          { ...modifiedRight, parentOwner: naturalRight.owner, parentSlug: naturalRight.slug },
+      const author = getAddress(clients.account).toLowerCase() as `0x${string}`;
+      const modifiedLeft = statementCid(bridge.statementIds.modifiedLeft);
+      const modifiedRight = statementCid(bridge.statementIds.modifiedRight);
+      const commonGround = statementCid(bridge.statementIds.commonGround);
+      const left = ref(bridge.boardIds.naturalLeft);
+      const right = ref(bridge.boardIds.naturalRight);
+      const bridgeSlug = `${bridge.slug}-topic`;
+      const bridgeDoc = buildBridgeDocument({
+        topic: bridge.mediatorName,
+        author,
+        commonGround,
+        handle: { owner: author, slug: bridgeSlug },
+        camps: [
+          { label: left.slug, modified: modifiedLeft },
+          { label: right.slug, modified: modifiedRight },
         ],
-        bridge: commonality,
-        pairs: [pair(bridge.boardIds.modifiedLeft, bridge.boardIds.commonality), pair(bridge.boardIds.modifiedRight, bridge.boardIds.commonality)],
+      });
+      const bridgeCid = (await storeFor(clients).publish(bridgeDoc)).cid;
+      await updateRef(clients, { address: input.contracts.mutableRefUpdater, abi: MutableRefUpdaterAbi }, bridgeSlug, bridgeCid);
+      const setCid = (await storeFor(clients).publish(buildBridgeSetDocument({
+        title: bridge.mediatorName,
+        note: bridge.mediatorNote,
+        author,
+        camps: [left.slug, right.slug],
+        bridges: [{
+          bridgeCid,
+          campMap: { [left.slug]: left.slug, [right.slug]: right.slug },
+          sourceHandle: { owner: author, slug: bridgeSlug },
+        }],
       }))).cid;
-      const hash = await updateRef(clients, { address: input.contracts.mutableRefUpdater, abi: MutableRefUpdaterAbi }, bridge.slug, clusterCid);
-      return { hash, cause: { owner: clients.account, refName: bridge.slug, rosterCid: clusterCid } };
+      const hash = await updateRef(clients, { address: input.contracts.mutableRefUpdater, abi: MutableRefUpdaterAbi }, bridge.slug, setCid);
+      return { hash, cause: { owner: clients.account, refName: bridge.slug, rosterCid: setCid } };
     },
     async 'set-belief'(action, clients) {
       const beliefs = { address: input.contracts.beliefs, abi: BeliefsAbi };

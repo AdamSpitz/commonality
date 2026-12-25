@@ -25,7 +25,6 @@ import {
   parseCauseMediator,
   parseContactUrl,
   parsePlacePath,
-  parseRosterBridgeLink,
   parseRosterDocument,
   previewRosterCid,
   renderRosterContent,
@@ -43,7 +42,6 @@ import {
   type CauseAnchor,
   type CauseMediator,
   type DisplayableDocument,
-  type RosterBridgeLink,
   type RosterExtras,
   type RosterFields,
 } from '@commonality/sdk/displayable-documents'
@@ -60,7 +58,6 @@ export {
   parseCauseMediator,
   parseContactUrl,
   parsePlacePath,
-  parseRosterBridgeLink,
   parseRosterDocument,
   previewRosterCid,
   renderRosterContent,
@@ -72,7 +69,7 @@ export {
   ROSTER_SCHEMA_VERSION,
   validateSlug,
 }
-export type { BoardInclusionRules, CauseAnchor, CauseMediator, RosterBridgeLink, RosterExtras, RosterFields }
+export type { BoardInclusionRules, CauseAnchor, CauseMediator, RosterExtras, RosterFields }
 import { getStatementWithContent } from '@commonality/sdk/conceptspace'
 import type { SDKMachinery } from '@commonality/sdk/machinery'
 import { mapWithConcurrency, PLANK_QUERY_CONCURRENCY } from './concurrency'
@@ -113,7 +110,6 @@ export function rosterFieldsFromCause(cause: CauseDraft): RosterFields {
     plankCids: planks.map((plank) => plank.cid!).filter(Boolean),
     mediatorBlurb: mediatorBlurbFrom(cause.mediator).slice(0, MAX_MEDIATOR_BLURB_LENGTH),
     mediator: parseCauseMediator(cause.mediator),
-    ...(cause.bridgeCluster ? { bridgeCluster: cause.bridgeCluster } : {}),
     ...(anchors ? { anchors } : {}),
     ...(contactUrl ? { contactUrl } : {}),
     ...(projectAreaWithin ? { inclusionRules: { geographic: { within: projectAreaWithin } } } : {}),

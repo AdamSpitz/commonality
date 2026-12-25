@@ -29,7 +29,7 @@ After deploy, confirm the worker logs show chain ID `84532`, then check that `/d
 ## Platform API (`commonality-platform-api`)
 
 ```env
-CORS_ALLOWED_ORIGINS=https://testnet.commonality.works,https://lazygiving.testnet.commonality.works,https://tally.testnet.commonality.works,https://content-funding.testnet.commonality.works,https://civility.testnet.commonality.works,https://common-sense-majority.testnet.commonality.works
+CORS_ALLOWED_ORIGINS=https://testnet.commonality.works,https://lazygiving.testnet.commonality.works,https://tally.testnet.commonality.works,https://content-funding.testnet.commonality.works
 CLAIM_PAGE_BASE_URL=https://content-funding.testnet.commonality.works/#/claim
 ```
 
@@ -93,6 +93,6 @@ These have been written to `.env.secrets` for `scripts/setup-env.sh` and `script
 ```env
 EVENT_CACHE_URL=https://commonality-indexer.onrender.com
 PLATFORM_API_URL=https://commonality-platform-api.onrender.com
-CORS_ALLOWED_ORIGINS=https://testnet.commonality.works,https://lazygiving.testnet.commonality.works,https://tally.testnet.commonality.works,https://content-funding.testnet.commonality.works,https://civility.testnet.commonality.works,https://common-sense-majority.testnet.commonality.works
+CORS_ALLOWED_ORIGINS=https://testnet.commonality.works,https://lazygiving.testnet.commonality.works,https://tally.testnet.commonality.works,https://content-funding.testnet.commonality.works
 CLAIM_PAGE_BASE_URL=https://content-funding.testnet.commonality.works/#/claim
 ```

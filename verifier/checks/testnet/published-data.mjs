@@ -1,3 +1,4 @@
+import { publishedDataIdToCid } from "@commonality/sdk/published-data";
 import { emit, errorResult, fail, pass, optInSkipped } from "../lib/result.mjs";
 import { envValue, fetchText, readEnvFile, readTestnetConfig, requireOptIn, rpcCall, testnetOptInSkipped, TESTNET_ENABLE } from "./lib.mjs";
 
@@ -10,7 +11,9 @@ const PUBLISHED_DATA_ABI = [{
 }];
 
 const DEFAULT_WAIT_TIMEOUT_MS = 120000;
+const DEFAULT_GATEWAY_WAIT_MS = 180000;
 const DEFAULT_POLL_MS = 5000;
+const DEFAULT_CONTENT_GATEWAY = "https://ipfs.io/ipfs";
 
 async function loadViem() {
   try {
@@ -42,6 +45,41 @@ async function fetchPublication(config, expected) {
   } catch (error) {
     return { ok: false, probe, payload: null, error: `Invalid PublishedData API JSON: ${error.message}` };
   }
+}
+
+function contentGatewayBase(config) {
+  return String(config.contentGatewayUrl || DEFAULT_CONTENT_GATEWAY).replace(/\/$/, "");
+}
+
+function gatewayUrl(config, cid) {
+  return `${contentGatewayBase(config)}/${cid}`;
+}
+
+async function fetchGatewayBytes(config, cid) {
+  const url = gatewayUrl(config, cid);
+  const probe = await fetchText(url, { maxBodyChars: 4000, timeoutMs: 20000 });
+  return { url, probe, body: probe.rawBody ?? "" };
+}
+
+async function waitForGatewayBytes(config, cid, expectedText) {
+  const timeoutMs = Number(process.env.COMMONALITY_VERIFIER_TESTNET_GATEWAY_WAIT_MS ?? DEFAULT_GATEWAY_WAIT_MS);
+  const pollMs = Number(process.env.COMMONALITY_VERIFIER_TESTNET_INDEXER_POLL_MS ?? DEFAULT_POLL_MS);
+  const deadline = Date.now() + timeoutMs;
+  const attempts = [];
+  while (Date.now() <= deadline) {
+    const fetched = await fetchGatewayBytes(config, cid);
+    const matched = fetched.probe.ok && fetched.body === expectedText;
+    attempts.push({
+      ok: fetched.probe.ok,
+      status: fetched.probe.status,
+      matched,
+      bytes: fetched.body.length,
+      finalUrl: fetched.probe.finalUrl
+    });
+    if (matched) return { ok: true, url: fetched.url, attempts };
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+  return { ok: false, url: gatewayUrl(config, cid), attempts };
 }
 
 async function waitForPublishedData(config, expected) {
@@ -99,20 +137,36 @@ emit(async () => {
     return fail(`Configured RPC chain id ${observedChainId} did not match expected ${config.chainId}; refusing mutation.`, { findings: { chainProbe } });
   }
 
-  const content = viem.toBytes(JSON.stringify({ kind: "commonality-verifier-published-data-smoke", at: new Date().toISOString(), publisher: account.address }));
+  const contentText = JSON.stringify({ kind: "commonality-verifier-published-data-smoke", at: new Date().toISOString(), publisher: account.address });
+  const content = viem.toBytes(contentText);
   const contentHex = viem.bytesToHex(content);
   const dataId = viem.sha256(contentHex);
+  const cid = publishedDataIdToCid(dataId);
   const hash = await walletClient.writeContract({ address: contractAddress, abi: PUBLISHED_DATA_ABI, functionName: "publishData", args: [contentHex] });
   const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 60000 });
-  const indexed = await waitForPublishedData(config, {
-    dataId,
-    contentHex,
-    contractAddress,
-    chainId: config.chainId,
+  const [indexed, gateway] = await Promise.all([
+    waitForPublishedData(config, {
+      dataId,
+      contentHex,
+      contractAddress,
+      chainId: config.chainId,
+      transactionHash: hash,
+      publisher: account.address
+    }),
+    waitForGatewayBytes(config, cid, contentText)
+  ]);
+  const findings = {
     transactionHash: hash,
-    publisher: account.address
-  });
-  const findings = { transactionHash: hash, receipt: { blockNumber: receipt.blockNumber?.toString(), status: receipt.status }, contractAddress, publisher: account.address, dataId, indexed };
+    receipt: { blockNumber: receipt.blockNumber?.toString(), status: receipt.status },
+    contractAddress,
+    publisher: account.address,
+    dataId,
+    cid,
+    contentGatewayUrl: contentGatewayBase(config),
+    indexed,
+    gateway
+  };
   if (!indexed.ok) return fail("PublishedData transaction was included, but the deployed CID-first PublishedData API did not list it as an active publication before timeout.", { findings });
-  return pass("Verifier-funded PublishedData publication was included and observed as an active CID-first pointer on the deployed indexer.", { findings });
+  if (!gateway.ok) return fail(`PublishedData pointer was indexed, but ${contentGatewayBase(config)} did not return the same bytes before timeout. The private mirror may be down, or it is not reachable from the public gateway.`, { findings });
+  return pass("Verifier-funded PublishedData publication was included, listed on the deployed indexer, and fetched back unchanged from the public IPFS gateway.", { findings });
 });

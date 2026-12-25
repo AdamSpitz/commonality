@@ -91,10 +91,10 @@ export function CauseMediatorPage() {
               {mediator ? 'Organizer settings' : 'Attach a mediator service'}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
-              Advanced. If you just want to write one bridge yourself, use{' '}
-              <RouterLink to="/bridge/new">Create a cluster</RouterLink>
-              {' '}(parents are cause boards) or{' '}
-              <RouterLink to="/bridge/triple">write a statement-level triple</RouterLink>
+              Advanced. If you just want to write this yourself,{' '}
+              <RouterLink to="/bridges/new">start a bridge set</RouterLink>
+              {' '}or{' '}
+              <RouterLink to="/bridge/triple">write one bridge</RouterLink>
               {' '}— no service required.
             </Typography>
             <MediatorEditor

@@ -115,12 +115,13 @@ The full set of touchpoints to add a vertical today:
    IPFS publisher service per domain in docker-compose plus a local-gateway
    hostname (see [specs/tech/ui-domains.md](/specs/tech/ui-domains.md)).
 4. **Write the docs.** Founder-facing positioning under
-   `docs/founder/<vertical>/` (see [`docs/founder/csm/`](/docs/founder/csm/) for
-   the pattern), end-user docs under `docs/end-user/`.
+   `docs/founder/<vertical>/` in that vertical's repo (the pattern that used to
+   live here is now `docs/founder/csm/` in `common-sense-politics`), and
+   end-user docs beside it.
 5. **For funding verticals: define the criterion.** What makes something belong
-   on *your* site rather than generic Content Funding/LazyGiving? Civility's is
-   "noninflammatory / communicates across divides," surfaced through nomination
-   and filter pages.
+   on *your* site rather than generic Content Funding/LazyGiving? A content
+   cause's criterion might be "communicates across divides," surfaced through
+   nomination and filter pages.
 
 That's the whole job: pick substrate, write a manifest + landing page + pages,
 register it, wire the build, write the positioning docs.

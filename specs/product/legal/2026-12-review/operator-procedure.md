@@ -23,12 +23,12 @@ Add the smallest entry that hides the thing. A domain hides projects for that be
 
 Candidate and party projects use this same list. Do not add a chain ban for them.
 
-The indexer can also refuse to *serve* rows the operator names:
+The indexer also refuses to store rows the operator names:
 
 - `INDEXER_OPERATOR_BLOCK_ADDRESSES` — comma-separated project or wallet addresses
 - `INDEXER_OPERATOR_BLOCK_DATA_IDS` — comma-separated `bytes32` content ids
 
-That is a serving filter. It does not delete chain history, and it does not purge the raw event store. Public chain logs are not a private copy we can honestly erase; dropping them would also make the client reconstruct a false history. Say that in the privacy policy.
+A matching log is not written, and a matching row already in our event store is deleted. A wipe-and-resync does not write it back. That does not erase the chain, already-published segment files, or copies in browsers. Say that in the privacy policy.
 
 `BLOCKED_CHANNEL_IDS` on the platform API is a separate hand list for claim refusal. It is not a sanctions feed.
 

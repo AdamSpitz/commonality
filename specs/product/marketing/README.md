@@ -24,7 +24,7 @@ Related, still elsewhere because they are product/docs not GTM:
 - [how-to-convey-this.md](../how-to-convey-this.md) — landing: people map us onto petitions / Kickstarter / parties
 - [new-user-experience.md](../new-user-experience.md) — in-product first session
 - [activating-a-cause](/docs/founder/activating-a-cause.md) — organizer playbook: recruit jobs, not members
-- [CSM elevator pitch](/docs/end-user/common-sense-majority/elevator-pitch.md)
+- CSM elevator pitch (`common-sense-politics` `docs/end-user/common-sense-majority/elevator-pitch.md`)
 - [fake-data PLAN](/fake-data-generation/PLAN.md) — seed/demo as *teaching*, not just tests
 - [user-docs](/specs/user-docs.md) — stories first, no crypto jargon
 

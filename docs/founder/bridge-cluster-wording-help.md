@@ -1,19 +1,21 @@
-# Helping a human write a bridge cluster
+# Helping a human write a bridge
 
-How Commonality helps an organizer author a [bridge cluster](/specs/product/bridge-causes.md) without Commonality becoming the mediator.
+**Superseded object (2026-12-22).** Do not build or publish a bridge cluster, a modified cause board, or a bridge board. The published objects are a sealed bridge and a bridge set ([bridge-sets.md](/specs/product/bridge-sets.md)). Author a set at `/bridges/new`. Wording help still applies per bridge: one modified wording per camp, still sounding like that camp. The cluster editor (`/bridge/new`) is gone.
 
-Status: **approach settled (2026-08-19)**; first slice implemented in the cluster editor (`/bridge/new`). This is the writeup a fresh agent should read before changing that UI or adding LLM help. The cluster *shape* is still [bridge-causes.md](/specs/product/bridge-causes.md). The scheduled AI mediator is a different **runtime** ([bridge-creator](/specs/product/bridge-creator.md), [mediator-for-your-cause.md](./mediator-for-your-cause.md)), not a different listener object — subscribers opt into an address ([ADR 0012](/specs/decisions/0012-mediator-is-an-address.md), [bridge-cluster-as-nudger.md](/specs/product/bridge-cluster-as-nudger.md)). Statement-level triples without parent causes: `/bridge/triple`.
+How Commonality helps an organizer author a bridge without Commonality becoming the mediator.
+
+Status: **approach settled (2026-08-19)** for the wording help; the cluster editor is gone. The cluster *shape* in [bridge-causes.md](/specs/product/bridge-causes.md) is historical. The scheduled AI mediator is a different **runtime** ([bridge-creator](/specs/product/bridge-creator.md), [mediator-for-your-cause.md](./mediator-for-your-cause.md)), not a different listener object — subscribers opt into an address ([ADR 0012](/specs/decisions/0012-mediator-is-an-address.md), [bridge-cluster-as-nudger.md](/specs/product/bridge-cluster-as-nudger.md)). Statement-level triples without parent causes: `/bridge/triple`.
 
 ## The job
 
-A person already has two camps in mind — e.g. practising Christians and secular conservatives — and wants a public picture of a bridge:
+A person already has two camps in mind — e.g. practising Christians and secular conservatives — and wants wording for a sealed bridge ([bridge-sets.md](/specs/product/bridge-sets.md)):
 
-- one **modified** wording per existing parent cause (thinner sliver; still sounds like that camp)
-- one **bridge** cause whose planks each modified side independently and obviously implies
+- one **modified** wording per camp (thinner sliver; still sounds like that camp)
+- one **common-ground** statement each modified wording independently and obviously implies
 - plank-to-plank pairs for the implication attester
 - loud authorship under the *mediator’s* key, not the parent founder’s
 
-That work is editorial and iterative. The organizer will not get the wording right on the first try, especially if they do not yet have the mental model. An LLM can help with the back-and-forth. **The human remains the publisher.**
+That is not a modified cause board, a bridge board, or a cluster document. Seal one bridge at `/bridge/triple`. Author a set at `/bridges/new`. The organizer will not get the wording right on the first try. An LLM can help with the back-and-forth. **The human remains the publisher.** The verbs below only propose wording.
 
 ## What we are not building
 
@@ -28,28 +30,19 @@ Payment does not fix those. `POST /chat` is out of scope.
 
 **Not “go read our docs and ask ChatGPT.”** That is the right *custody* instinct (their subscription, their transcript) and a lame *product*. An unconstrained model writes a mushy middle the implication attester will refuse and neither camp will sign.
 
-**Not the in-cause mediator service.** Attaching name / signer / service URL to a roster is how a *running* `bridge-creator` instance appears to followers. Writing a cluster by hand does not deploy that service, and the service does not replace the cluster editor. Do not collapse the two under one unlabeled “Mediator” wizard.
+**Not the in-cause mediator service.** Attaching name / signer / service URL to a roster is how a *running* `bridge-creator` instance appears to followers. Writing a bridge set by hand does not deploy that service, and the service does not replace `/bridges/new` or `/bridge/triple`. Do not collapse the two under one unlabeled “Mediator” wizard. Do not restore the cluster editor.
 
-**Not teaching the mental model via LLM.** “What is a modified cause?” is UI copy and a guided layout (parent planks beside a blank modified column, a labeled format example). Putting that lesson in a chat is how we accidentally become the policy author.
+**Not teaching the mental model via LLM.** “What is modified wording?” is UI copy on `/bridge/triple`. Putting that lesson in a chat is how we accidentally become the policy author. Do not rebuild a modified-column cluster editor to teach it.
 
 ## What we are building
 
-Two assistance layers. The **draft is the conversation memory**. Each turn is “here is the current cluster + what is wrong with it”; there is no server-side thread id.
+One-shot wording help. Each call is a proposal. There is no server-side thread, and nothing here publishes.
 
-### 1. Export a brief to the organizer’s own assistant
+The old `/bridge/new` **Copy brief** exported the current cluster and required `commonality.bridge-cluster-patch.v1`. That editor, that brief, and that schema are gone. Do not restore them, and do not put the brief back on `/bridges/new` as a cluster patch. `/bridge/new` only redirects to `/bridges/new`.
 
-**Copy brief for your assistant** on `/bridge/new` copies a constrained packet:
+### Hosted one-shot verbs (same class as plank sharpening)
 
-- verbatim parent planks and the current modified / bridge drafts
-- the attester bar and cluster rules (thinner sliver, keep each side’s reasons, shared plank owns neither *why*, no coalition narrator, do not paste-glue for subset, silence is allowed, do not invent arrows, do not write a strategy prompt)
-- the Christian / secular family-formation triple labeled as a **format example only** (civic conclusion only; do not copy a “we come from different places” closer)
-- a required return schema: `commonality.bridge-cluster-patch.v1`
-
-They paste into Claude / ChatGPT / Grok, paste JSON back, **Apply pasted patch**, then review. We never see the chat. Code: `ui/src/commonality/lib/bridgeAssistBrief.ts`.
-
-### 2. Hosted one-shot verbs (same class as plank sharpening)
-
-cause-assist endpoints — proposals, never auto-applied, never a standing strategy prompt:
+cause-assist endpoints — proposals, never auto-applied, never a standing strategy prompt, never a publisher. They help a human word a bridge set. They do not publish a cluster.
 
 | Verb | Purpose |
 |---|---|
@@ -58,30 +51,34 @@ cause-assist endpoints — proposals, never auto-applied, never a standing strat
 | `POST /draft-bridge-plank` | One shared plank from ≥2 sides (modified wording, or stand-in planks when modified is skipped); strip justifications and coalition captions |
 | `POST /critique-triple` | Objections (`routing:`, `shape:`) and justification-leak warnings only — no rewrite. Optional parent texts. |
 
-UI: `ui/src/commonality/components/BridgeClusterAssist.tsx`. Implementation: `cause-assist/src/bridgeClusterAssist.ts`.
+`ui/src/commonality/components/BridgeClusterAssist.tsx` and `ui/src/commonality/lib/bridgeAssistBrief.ts` are gone. Do not recreate them. Verb implementation: `cause-assist/src/bridgeSetAssist.ts` (wording help only, not a publisher).
 
 A later **BYOK in-page chat** (their key, our system prompt, we hold no transcript) is an escape hatch if founders demand it. It is not v1.
 
 ## How to tell the two products apart
 
-| | Human-authored cluster | Founder-operated mediator service |
+| | Human-authored bridge set | Founder-operated mediator service |
 |---|---|---|
-| Durable object | Published causes + cluster document | Nudger address + featured anchors |
+| Durable object | Sealed bridge + bridge set | Nudger address + featured anchors |
 | Who writes text | Organizer (optionally with one-shot help) | Scheduled synthesizer under *their* strategy prompt |
-| Commonality entry | `/bridge/new` | Cause Edit → Mediator fields |
+| Commonality entry | `/bridges/new`, `/bridge/triple` | Cause Edit → Mediator fields |
 | LLM role | Wording proposals / critique | Ongoing synthesis from beat context |
 
-## Still missing in the editor (do not paper over)
+Do not publish a cluster document, a modified roster, or a bridge board for either column.
 
-These are product gaps, not “add a chat”:
+## Editor notes (do not paper over)
 
-- Discoverability: bridge writing is on a cause’s **Bridges → Create a bridge**. Home does not start a cluster.
+These are not “add a chat”, and not a backlog to restore the cluster editor:
 
-Settled in the editor (see [the-other-cause.md](./the-other-cause.md)): paste a cause link; **this side is not a cause yet — start a thin sliver**; skip modified on a stand-in only (not on a published parent); `draft-stand-in-sliver`; near-duplicate suggestions from causes already on the device; local seed includes a secular-conservative cause; parent seed from Create a bridge survives reload; warn when the connected wallet owns a parent cause.
+- Discoverability is a cause’s **Bridges → Start a bridge set** (`/bridges/new`), not Home. One bridge is `/bridge/triple`. Do not add a home wizard to “fix” that.
+
+The old cluster editor settled paste-a-cause-link, a thin sliver, skip-modified-on-a-stand-in, and `draft-stand-in-sliver` (see [the-other-cause.md](./the-other-cause.md)). That editor is gone. Do not restore `/bridge/new` to get those slots back. The verbs remain wording help only.
 
 ## Checks
 
 - `npm test --workspace=@commonality/cause-assist`
-- `npm test --workspace=commonality-ui -- src/lib/bridgeAssistBrief.test.ts src/lib/bridgeCluster.test.ts src/lib/nearDuplicatePlanks.test.ts src/components/BridgeClusterAssist.test.tsx`
+- `npm test --workspace=commonality-ui -- src/lib/nearDuplicatePlanks.test.ts`
 
-After changing cause-assist HTTP, rebuild the Compose service (`docker compose build cause-assist && docker compose up -d cause-assist`). Vite on `:5174` picks up the SPA without that rebuild; the propose/critique buttons need the new process.
+Do not recreate `bridgeAssistBrief.test.ts`, `bridgeCluster.test.ts`, or `BridgeClusterAssist.test.tsx`. Those files left with the cluster editor.
+
+After changing cause-assist HTTP, rebuild the Compose service (`docker compose build cause-assist && docker compose up -d cause-assist`). Vite on `:5174` picks up the SPA without that rebuild.

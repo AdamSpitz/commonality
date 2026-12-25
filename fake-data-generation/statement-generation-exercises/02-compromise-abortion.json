@@ -2,7 +2,7 @@
   "format": "commonality-seed-content-v1",
   "id": "statement-generation-exercise-02",
   "title": "Exercise 2 — left/right compromise in the middle (abortion)",
-  "description": "Gold copy of the accepted left/right gestational-cutoff triple using the canonical wording from docs/end-user/common-sense-majority/hidden-majority-patterns.md (mediator example). The live copy is seed-content/compromise-abortion.json; this exercises directory is not loaded by loadSeedCollections. Do not fork a second abortion text: if wording must change, change all three copies together.",
+  "description": "Gold copy of the accepted left/right gestational-cutoff triple using the canonical wording from `common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md` (mediator example). The live copy is seed-content/compromise-abortion.json; this exercises directory is not loaded by loadSeedCollections. Do not fork a second abortion text: if wording must change, change all three copies together.",
   "notes": [
     "Curriculum step 3 in statement-generation.md (real-gap bridges, one pattern). Curriculum step 2 (easy in-camp implication) is not this file.",
     "Pattern: compromise in the middle. Overlap zone is a first-trimester / 12–16 week cutoff. Commonality is 'I'd be okay with it if…', not anyone's ideal.",

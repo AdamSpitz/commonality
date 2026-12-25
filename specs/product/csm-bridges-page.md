@@ -1,6 +1,6 @@
 # CSM bridges page
 
-A public, browsable page in the Common Sense Majority (CSM) UI that makes the [hidden-majority patterns](/docs/end-user/common-sense-majority/hidden-majority-patterns.md) *visible*: a gallery of "bridges," each showing two opposed-sounding positions and the common ground they both actually accept. The goal is the "aha" — *you expected these two people to be enemies, and here's the thing they both already agree on.*
+A public, browsable page in the Common Sense Majority (CSM) UI that makes the hidden-majority patterns (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`) *visible*: a gallery of "bridges," each showing two opposed-sounding positions and the common ground they both actually accept. The goal is the "aha" — *you expected these two people to be enemies, and here's the thing they both already agree on.*
 
 This spec is high-level on purpose. The implementer owns the component details; the constraints below are what matter.
 

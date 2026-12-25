@@ -137,8 +137,6 @@ Configured testnet domains published to IPFS/IPNS:
 - lazygiving.testnet.commonality.works
 - tally.testnet.commonality.works
 - content-funding.testnet.commonality.works
-- civility.testnet.commonality.works
-- common-sense-majority.testnet.commonality.works
 
 ### Render Services
 Auto-deploys from master:

@@ -39,7 +39,7 @@ These are optional operators. Anyone can run their own. Users trust *identities*
 
 | Service | Typical local URL | What an agent calls | Notes |
 | --- | --- | --- | --- |
-| **Cause assist** | localhost:3002 | `POST /atomize`, `/sharpen-plank`, `/draft-anchor`, `/check-implications`, `/safety-check`, `/check-coherence`, bridge-cluster draft verbs | Wording help only. **No chain writes.** See `cause-assist/README.md`. |
+| **Cause assist** | localhost:3002 | `POST /atomize`, `/sharpen-plank`, `/draft-anchor`, `/check-implications`, `/safety-check`, `/check-coherence`, bridge wording verbs | Wording help only. **No chain writes.** Do not publish a bridge cluster, a modified roster, or a bridge board. Seal one bridge at `/bridge/triple`. Author a set at `/bridges/new`. Set page: `/bridges/:owner/:slug`. One bridge: `/bridge/one/:owner/:slug`. `specs/product/bridge-sets.md`. See `cause-assist/README.md`. |
 | **Implication attester** | localhost:3006/implication-attester (compose path) | `POST /evaluate-implication`, `POST /evaluate-implications-batch`, `GET /health`, `/quote`, `/attester-status` | x402 payment on evaluate. Positive evaluations publish on-chain. |
 | **Content attester** | content-attester package | `POST /evaluate-content` (batch too) | Same attester-core HTTP shape; different prompt/domain. |
 | **Finders** | implication-finder, content-finder | Usually **no public “please find” API** | Poll event cache, POST candidates to an attester. |

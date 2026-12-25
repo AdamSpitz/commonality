@@ -47,7 +47,7 @@ turned out to be the minimum.
 >    But as a *lead*, it fails: everyone has already heard some version of
 >    "denominations should work together," is soured on it in the abstract, and
 >    hears a committee coming. Show the examples; let the reader derive the hallway.
-> 2. *A narrow pitch built on [Civility](/docs/end-user/civility/index.md)* — fund
+> 2. *A narrow pitch built on Civility (`common-sense-politics` `docs/end-user/civility/index.md`)* — fund
 >    winsome apologetics, argue with gentleness and respect. Genuinely resonant with
 >    this audience (see [the appendix](#appendix-the-persuade-column-and-civility)),
 >    but far too narrow to carry a vertical, and it makes the whole thing look like
@@ -129,7 +129,7 @@ and starts skimming, and the argument is carried by three good rows anyway.
   `[global · content · persuade · one-shot · #1]`
 
 This column is where the vertical connects to
-[Civility](/docs/end-user/civility/index.md) — see
+Civility (`common-sense-politics` `docs/end-user/civility/index.md`) — see
 [the appendix](#appendix-the-persuade-column-and-civility).
 
 ### Defend
@@ -298,8 +298,8 @@ Acts, and it needs different tools.
 
 ## What the vertical actually *is*
 
-Concretely: the same machinery as [Civility](/docs/end-user/civility/index.md) and
-[Common Sense Majority](/docs/end-user/common-sense-majority/index.md), with a Christian
+Concretely: the same machinery as Civility (`common-sense-politics` `docs/end-user/civility/index.md`) and
+Common Sense Majority (`common-sense-politics` `docs/end-user/common-sense-majority/index.md`), with a Christian
 front door — its own framing, its own defaults, its own scripture, and a community that
 already understands *why* in its bones.
 

@@ -520,8 +520,8 @@
     {
       "type": "create-bridge",
       "prerequisites": [
-        "create-cause",
-        "create-bridge-board"
+        "publish-statement",
+        "create-cause"
       ],
       "targetCount": {
         "min": 0,

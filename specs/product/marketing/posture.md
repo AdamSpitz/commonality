@@ -31,7 +31,7 @@ Anyway, the point is that there's two kinds of marketing here:
 
 ## Founder recruiting
 
-- Treat the pitch docs as recruiting material: [Christian pitch](/docs/founder/christian-pitch.md), [CSM founder docs](/docs/founder/csm/). These are examples of vertical positioning *and* recruiting collateral.
+- Treat the pitch docs as recruiting material: [Christian pitch](/docs/founder/christian-pitch.md). Cause-specific pitches belong in that cause's repo (CSM's are in `common-sense-politics`), not as Commonality recruiting copy.
 - Build a founder-recruiting funnel: where do prospective vertical founders hear about Commonality, and what do they land on? (The [standing-up-a-vertical](/docs/founder/standing-up-a-vertical.md) guide is step one of that funnel.)
 - Give founders role-specific collateral they can send to capital holders, scouts,
   success evaluators, builders, trusted connectors, and people with audiences. The
@@ -41,7 +41,7 @@ These stay on the [founder-first backlog](../founder-first.md). They are the wro
 
 ## Vertical GTM for Civility & CSM
 
-- Work on the [elevator pitch](/docs/end-user/common-sense-majority/elevator-pitch.md) for Common Sense Majority.
+- Work on the elevator pitch (`common-sense-politics` `docs/end-user/common-sense-majority/elevator-pitch.md`) for Common Sense Majority.
 - Keep working on [memes](./memes.md).
 - Have AI generate some YouTube videos and podcasts and so on — scoped to Civility/CSM, not the umbrella.
 - Any org with a big user base of people doing good (Red Cross, etc.) as early users — but pitch them a *vertical* (or as a prospective founder of their own), not "Commonality."

@@ -26,9 +26,9 @@ The browser URL stays `tally.testnet.commonality.works` throughout.
 | `lazygiving.testnet.commonality.works` | `IPNS_LAZYGIVING` |
 | `tally.testnet.commonality.works` | `IPNS_TALLY` |
 | `content-funding.testnet.commonality.works` | `IPNS_CONTENT_FUNDING` |
-| `civility.testnet.commonality.works` | `IPNS_CIVILITY` |
-| `common-sense-majority.testnet.commonality.works` | `IPNS_COMMON_SENSE_MAJORITY` |
 | `*.testnet.commonality.works/test-data/*` | `IPNS_TEST_DATA` |
+
+Civility and Common Sense Majority are not served here. They live in `common-sense-politics` and are not `*.testnet.commonality.works` sites.
 
 IPNS key values are in `wrangler.testnet.toml` (sourced from `deployments/testnet-ipns.env`).
 

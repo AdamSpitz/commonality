@@ -33,7 +33,7 @@ being the universal operator to whom every conduct element attaches) and product
 | How a founder activates the cause after reaching its existing community | [docs/founder/activating-a-cause.md](/docs/founder/activating-a-cause.md) |
 | How a founder fills an empty cause board | [cause-taxonomy.md](./cause-taxonomy.md) |
 | What a cause is made of: planks, views, anchors; what cause-assist should suggest | [shaping-your-cause-statements.md](/docs/founder/shaping-your-cause-statements.md) |
-| Recruiting collateral / worked pitches | [christian-pitch.md](/docs/founder/christian-pitch.md), [docs/founder/csm/](/docs/founder/csm/) |
+| Recruiting collateral / worked pitches | [christian-pitch.md](/docs/founder/christian-pitch.md). Cause-specific pitches live in that cause's repo, not here. |
 | What we market and to whom | [marketing/](./marketing/README.md) |
 | Which UIs we operate vs. publish | [ui-operator-posture.md](./ui-operator-posture.md) |
 | Why the operator/protocol split matters legally | [legal/operator-posture.md](./legal/operator-posture.md) |

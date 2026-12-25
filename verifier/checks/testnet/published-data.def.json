@@ -1,7 +1,7 @@
 {
   "id": "testnet.published-data",
   "name": "Does publishing data work on testnet?",
-  "description": "Guarded mutating deployed testnet journey: publishes verifier-owned bytes through PublishedData, waits for inclusion, and asserts the deployed CID-first PublishedData API lists the tx as an active publication pointer.",
+  "description": "Guarded mutating deployed testnet journey: publishes verifier-owned bytes through PublishedData, waits for inclusion, asserts the deployed CID-first PublishedData API lists the tx as an active publication pointer, and fetches those same bytes back from the public IPFS gateway.",
   "expense": {
     "llm": "none",
     "estimatedSeconds": 300
@@ -35,7 +35,7 @@
       }
     }
   ],
-  "timeoutMs": 180000,
+  "timeoutMs": 300000,
   "subsystem": "cross-cutting",
   "part": "indexer",
   "briefing": "none",

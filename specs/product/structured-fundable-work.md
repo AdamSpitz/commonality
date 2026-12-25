@@ -70,4 +70,4 @@ The existing general subject-attestation model is a starting point; a future imp
 
 Keep work identity, description, funding eligibility, delivery evidence, and alignment judgments distinct but connected. This is an extension of how work is represented and connected to funding, not necessarily a new financial mechanism.
 
-The [cooperation-without-trust notes](/docs/end-user/common-sense-majority/cooperation-without-trust.md) are the place that records which later cooperation patterns should stay outside this work: requests and relationships can be citable metadata, while approval gates, reservations, and other mechanisms stay independent contracts. Nothing there is scheduled work.
+The cooperation-without-trust notes (`common-sense-politics` `docs/end-user/common-sense-majority/cooperation-without-trust.md`) are the place that records which later cooperation patterns should stay outside this work: requests and relationships can be citable metadata, while approval gates, reservations, and other mechanisms stay independent contracts. Nothing there is scheduled work.

@@ -155,7 +155,7 @@
   ],
   "actionRules": [
     { "type": "publish-statement", "prerequisites": [], "targetCount": { "min": 65, "max": 65 } },
-    { "type": "create-cause", "prerequisites": ["publish-statement"], "targetCount": { "min": 17, "max": 17 } },
+    { "type": "create-cause", "prerequisites": ["publish-statement"], "targetCount": { "min": 21, "max": 21 } },
     { "type": "set-belief", "prerequisites": ["publish-statement"], "targetCount": { "min": 350, "max": 650 } },
     { "type": "attest-implication", "prerequisites": ["publish-statement"], "targetCount": { "min": 20, "max": 50 } },
     { "type": "create-project", "prerequisites": ["create-cause"], "targetCount": { "min": 37, "max": 37 } },
@@ -164,8 +164,8 @@
     { "type": "deposit-note", "prerequisites": [], "targetCount": { "min": 120, "max": 260 } },
     { "type": "delegate-note", "prerequisites": ["deposit-note"], "targetCount": { "min": 80, "max": 200 } },
     { "type": "revoke-delegation", "prerequisites": ["delegate-note"], "targetCount": { "min": 10, "max": 35 } },
-    { "type": "create-bridge-board", "prerequisites": ["publish-statement"], "targetCount": { "min": 16, "max": 16 } },
-    { "type": "create-bridge", "prerequisites": ["create-cause", "create-bridge-board"], "targetCount": { "min": 4, "max": 4 } }
+    { "type": "create-bridge-board", "prerequisites": ["publish-statement"], "targetCount": { "min": 0, "max": 0 } },
+    { "type": "create-bridge", "prerequisites": ["publish-statement", "create-cause"], "targetCount": { "min": 4, "max": 4 } }
   ],
   "artifactLayout": {
     "manifest": "manifest.json",

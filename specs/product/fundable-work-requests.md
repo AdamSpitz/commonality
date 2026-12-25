@@ -21,7 +21,7 @@ Preserving the right to reject every response necessarily leaves uncertainty for
 - [Project README](../../README.md), including the relevant role guidance.
 - [Structured fundable work](structured-fundable-work.md): work identity, funding history, and once-funded rules.
 - [Work items](../tech/subsystems/work-items.md): current beneficiary-scoped identities and authenticated registry relationships.
-- [Cooperation without trust](../../docs/end-user/common-sense-majority/cooperation-without-trust.md), especially “The request idea fits very well” and the final discussion of core boundaries.
+- Cooperation without trust (`common-sense-politics` `docs/end-user/common-sense-majority/cooperation-without-trust.md`), especially “The request idea fits very well” and the final discussion of core boundaries.
 - [Glossary](../glossary.md).
 - [Delegation](../tech/subsystems/delegation/README.md) and [waiting periods](../tech/subsystems/delegation/waiting-period.md).
 - [Beneficiary-scoped work identity decision](../decisions/0019-beneficiary-scoped-work-identity.md).

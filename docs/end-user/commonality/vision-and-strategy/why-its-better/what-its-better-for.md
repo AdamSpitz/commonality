@@ -42,16 +42,16 @@ identifiable audiences, a concrete proposition, and work worth funding. A
 bridge need not attract a majority to be useful. Its supporters might form an
 intense minority, and the people who support the next bridge may be different.
 
-This changes how we'd approach the **Common Sense Majority** idea. A collection
-of possible bridges can help people discover the ones they agree with. Requiring
-agreement with a package of an organizer's preferred compromises would recreate
-the bundling problem. The invitation should be: "Here are many possible places
-to find common ground; which of them make sense to you?" Each bridge should
-stand on its own, with its own evidence of support and fundable projects.
-Supporting one does not imply supporting the others, and a count of everyone
-who supports at least one is not a constituency for the whole package.
+This changes how a collection of bridges should work. A collection of possible
+bridges can help people discover the ones they agree with. Requiring agreement
+with a package of an organizer's preferred compromises would recreate the
+bundling problem. The invitation should be: "Here are many possible places to
+find common ground; which of them make sense to you?" Each bridge should stand
+on its own, with its own evidence of support and fundable projects. Supporting
+one does not imply supporting the others, and a count of everyone who supports
+at least one is not a constituency for the whole package.
 
-### Civility in service of a particular bridge
+### Content in service of a particular bridge
 
 A proposed bridge needs to reach people who might accept it. That gives
 [noninflammatory content funding](../../../shared/use-case-walkthroughs/noninflammatory-content.md)
@@ -61,10 +61,10 @@ side's concerns, a discussion of what an independent test could establish, or
 responses to objections from prospective supporters. Writing, distribution,
 and learning from those readers' responses are all part of the work.
 
-This is the early **Civility** use case: content scoped to one bridge and its
-audiences. It can make a strong case while treating disagreement fairly.
-Different bridges can have different writers, evaluators, and funders; they
-don't need to share an editorial line on every other issue.
+That content is scoped to one bridge and its audiences. It can make a strong
+case while treating disagreement fairly. Different bridges can have different
+writers, evaluators, and funders; they don't need to share an editorial line
+on every other issue.
 
 The bridge starts as a hypothesis. Respectful content and favorable evaluations
 do not establish that people agree, and agreement does not establish willingness

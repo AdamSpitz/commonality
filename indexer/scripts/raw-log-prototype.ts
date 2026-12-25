@@ -15,6 +15,7 @@ import { json, type Snapshot } from "../src/prototype/types";
 import { DEFAULT_IDLE_HEAD_INTERVAL_MS, DEFAULT_IDLE_HEAD_WAKE_MS, idleHeadCacheEnabled } from "../src/rpc/idleHeadCache";
 import { PrototypeIdleGate } from "../src/prototype/idle";
 import { getIndexerChainId, getIndexerChainName } from "../src/utils/chain";
+import { operatorBlocklistFromEnv, withoutBlockedRows } from "../src/api/operatorBlocklist";
 
 function openStore() {
   const url = process.env.INDEXER_PROTOTYPE_DATABASE_URL;
@@ -97,7 +98,15 @@ async function main() {
     const startupChain = Number(BigInt(await rpc.request("eth_chainId", []) as string));
     if (startupChain !== chainId) throw new Error("RPC chain ID mismatch");
     database = await openStore();
+    const blocklist = operatorBlocklistFromEnv();
     let snapshot = database ? await database.load() : await readSnapshot(out);
+    if (snapshot && !database) {
+      const rows = withoutBlockedRows(snapshot.rows, blocklist);
+      if (rows.length !== snapshot.rows.length) {
+        snapshot = { ...snapshot, rows };
+        await writeSnapshot(out, snapshot);
+      }
+    }
     let parked: ParkedSync;
     const current = (): Snapshot | undefined => snapshot;
     if (servePort != null) {
@@ -126,7 +135,7 @@ async function main() {
         const span = head.number - fromBlock + 1n;
         const next = await syncWindow(rpc, catalog, {
           chainId, fromBlock, toBlock: head.number, finalizedBlock: durable.number, maxBlocks: maxBlocks ?? span, window,
-          head, durable, chainVerified: true,
+          head, durable, chainVerified: true, blocklist,
         }, snapshot);
         const parity = values.compare ? await compareWithPonder(values.compare, catalog, next, !values.contracts) : undefined;
         if (parity && !parity.equal) {

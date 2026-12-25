@@ -6,7 +6,7 @@ import { checkSafety } from './safetyFilter.js'
 import { checkImplications } from './implicationCheck.js'
 import { atomizeCause, draftDisjunctiveAnchor, sharpenPlank } from './plankStrategies.js'
 import { suggestMediatorScaffold } from './mediatorScaffold.js'
-import { critiqueTriple, draftBridgePlank, draftModifiedPlank, draftStandInSliver } from './bridgeClusterAssist.js'
+import { critiqueTriple, draftBridgePlank, draftModifiedPlank, draftStandInSliver } from './bridgeSetAssist.js'
 import { checkCoherence } from './coherenceCheck.js'
 import {
   getCoherenceAttesterAddress,

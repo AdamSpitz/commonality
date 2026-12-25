@@ -423,7 +423,7 @@ them incidentally.
 
 - [`specs/product/causes-as-publications-implementation-plan.md`](./causes-as-publications-implementation-plan.md)
 - [`docs/founder/shaping-your-cause-statements.md`](../../docs/founder/shaping-your-cause-statements.md)
-- [`docs/end-user/common-sense-majority/hidden-majority-patterns.md`](../../docs/end-user/common-sense-majority/hidden-majority-patterns.md)
+- ``common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`` (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`)
 - [`specs/tech/subsystems/conceptspace/explorer.md`](../tech/subsystems/conceptspace/explorer.md)
 - [`specs/product/founder-first.md`](./founder-first.md)
 - [`specs/decisions/0005-founder-first-verticals.md`](../decisions/0005-founder-first-verticals.md)

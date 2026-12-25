@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { normalizeAnchorStoreFile, type BridgeAnchorRecord } from './anchors.js';
 import { parseTrustedContextSources, type TrustedContextSourceConfig } from './contextSources.js';
-import type { ParentCauseRef } from './clusterFromTick.js';
+import type { ParentCauseRef } from './setFromTick.js';
 
 /** Provisional for one revision, pending the first live founder rehearsal. */
 export const MEDIATOR_CONFIG_SCHEMA_VERSION = 'provisional-v1' as const;
@@ -17,9 +17,10 @@ export interface MediatorConfigArtifact {
   anchors: BridgeAnchorRecord[];
   context_sources: TrustedContextSourceConfig[];
   signer_private_key_env: string;
-  /** When set, a tick may also publish a cause-cluster under this signer. */
+  /** When set, a tick may also publish a sealed bridge set under this signer. */
   parent_causes: ParentCauseRef[];
-  cluster_slug?: string;
+  /** Prefer `set_slug` in new artifacts. `cluster_slug` is still read. */
+  set_slug?: string;
 }
 
 export function loadMediatorConfigArtifact(path: string, env: NodeJS.ProcessEnv = process.env): MediatorConfigArtifact {
@@ -46,9 +47,7 @@ export function loadMediatorConfigArtifact(path: string, env: NodeJS.ProcessEnv 
     context_sources: contextSources,
     signer_private_key_env: requireString(value.signer_private_key_env, 'signer_private_key_env'),
     parent_causes: parseParentCauses(value.parent_causes),
-    cluster_slug: typeof value.cluster_slug === 'string' && value.cluster_slug.trim()
-      ? value.cluster_slug.trim()
-      : undefined,
+    set_slug: readSetSlug(value),
   };
   if (!env[artifact.signer_private_key_env]) {
     throw new Error(`Missing mediator signer secret environment variable: ${artifact.signer_private_key_env}`);
@@ -88,6 +87,13 @@ export function scaffoldMediatorConfig(foundingStatement: string, name = 'REPLAC
     signer_private_key_env: 'BRIDGE_CREATOR_PRIVATE_KEY',
     parent_causes: [],
   };
+}
+
+function readSetSlug(value: Record<string, unknown>): string | undefined {
+  const preferred = typeof value.set_slug === 'string' ? value.set_slug.trim() : '';
+  if (preferred) return preferred;
+  const legacy = typeof value.cluster_slug === 'string' ? value.cluster_slug.trim() : '';
+  return legacy || undefined;
 }
 
 function parseParentCauses(value: unknown): ParentCauseRef[] {

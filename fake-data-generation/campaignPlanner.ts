@@ -86,16 +86,13 @@ export interface PlannedAction {
   dependsOn: string[];
 }
 
-/** One roster inside a cause. Bridge topics use five of these, not one combined roster. */
+/** A published cause board. A bridge topic publishes only the two natural parent boards. */
 export interface PlannedCauseBoard {
-  role: 'plain' | 'natural-left' | 'natural-right' | 'modified-left' | 'modified-right' | 'commonality';
+  role: 'plain' | 'natural-left' | 'natural-right';
   slug: string;
   title: string;
   summary: string;
   statementIds: string[];
-  clusterSlug?: string;
-  /** Modified boards cite the natural board they narrow. */
-  parentBoardId?: string;
 }
 
 export interface PlannedBridge {
@@ -105,9 +102,11 @@ export interface PlannedBridge {
   boardIds: {
     naturalLeft: string;
     naturalRight: string;
+  };
+  statementIds: {
     modifiedLeft: string;
     modifiedRight: string;
-    commonality: string;
+    commonGround: string;
   };
 }
 
@@ -361,7 +360,10 @@ export async function buildCampaignPlan(manifest: CampaignManifestV1): Promise<C
 
   const countByType = Object.fromEntries(manifest.actionRules.map((rule) => [rule.type, allocateCount(rule, random)])) as Record<CampaignActionType, number>;
   countByType['publish-statement'] = statements.length;
-  countByType['create-cause'] = manifest.causes.length;
+  const bridgeCauseCount = manifest.causes.filter((cause) => isBridgeCause(statementsOnCause(statements, cause.id))).length;
+  countByType['create-cause'] = manifest.causes.length - bridgeCauseCount + bridgeCauseCount * 2;
+  countByType['create-bridge-board'] = 0;
+  countByType['create-bridge'] = bridgeCauseCount;
   const projectFounders = activeUsers.filter((user) => user.roles.includes('project-founder') || user.roles.includes('power-user'));
   const attesters = activeUsers.filter((user) => user.roles.includes('attester'));
   const delegates = activeUsers.filter((user) => user.roles.includes('delegate'));
@@ -421,83 +423,70 @@ export async function buildCampaignPlan(manifest: CampaignManifestV1): Promise<C
     const byRole = new Map(group.map((statement) => [statement.role, statement]));
     const interestedFounders = projectStories ? causeFounders.filter((user) => user.favoriteCauseId === cause.id) : [];
     const actor = bridgeShaped ? random.pick(mediators) : random.pick(interestedFounders.length ? interestedFounders : causeFounders);
-    // Role-less planks sit beside the shared sentence. Side boards stay one sentence each.
-    const bridgePlanks = bridgeShaped ? [byRole.get('commonality')!, ...group.filter((statement) => statement.role === null)] : [];
-    const included = bridgeShaped ? bridgePlanks : group;
-    const clusterSlug = bridgeShaped ? boardSlug(manifest.campaign.id, cause.id, 'cluster') : undefined;
-    const commonalityBoard: PlannedCauseBoard | undefined = bridgeShaped ? {
-      role: 'commonality',
-      slug: boardSlug(manifest.campaign.id, cause.id, 'bridge'),
-      title: cause.title,
-      summary: causeBoardSummary(cause.title, 'commonality'),
-      statementIds: bridgePlanks.map((statement) => statement.id),
-      clusterSlug,
-    } : undefined;
-    const plainBoard: PlannedCauseBoard | undefined = bridgeShaped ? undefined : {
-      role: 'plain',
-      slug: `campaign-${manifest.campaign.id}-${cause.id}`,
-      title: cause.title,
-      summary: causeBoardSummary(cause.title),
-      statementIds: group.map((statement) => statement.id),
-    };
-    causes.set(cause.id, add({
-      type: 'create-cause',
-      actorUserId: actor.id,
-      causeId: cause.id,
-      boardId: cause.id,
-      ...(commonalityBoard ? { board: commonalityBoard } : { board: plainBoard }),
-      dependsOn: included.map((statement) => publishes.get(statement.id)!.id),
-    }));
-    if (!bridgeShaped) continue;
+    if (!bridgeShaped) {
+      causes.set(cause.id, add({
+        type: 'create-cause',
+        actorUserId: actor.id,
+        causeId: cause.id,
+        boardId: cause.id,
+        board: {
+          role: 'plain',
+          slug: `campaign-${manifest.campaign.id}-${cause.id}`,
+          title: cause.title,
+          summary: causeBoardSummary(cause.title),
+          statementIds: group.map((statement) => statement.id),
+        },
+        dependsOn: group.map((statement) => publishes.get(statement.id)!.id),
+      }));
+      continue;
+    }
     const sides = [
-      { role: 'natural-left' as const, suffix: 'left', owner: founders[0]!, parent: false },
-      { role: 'natural-right' as const, suffix: 'right', owner: founders[1] ?? founders[0]!, parent: false },
-      { role: 'modified-left' as const, suffix: 'left-modified', owner: actor, parent: true },
-      { role: 'modified-right' as const, suffix: 'right-modified', owner: actor, parent: true },
+      { role: 'natural-left' as const, suffix: 'left', owner: founders[0]! },
+      { role: 'natural-right' as const, suffix: 'right', owner: founders[1] ?? founders[0]! },
     ];
     const sideActions = new Map<string, PlannedAction>();
     for (const side of sides) {
-      const parentRole = side.role === 'modified-left' ? 'natural-left' : side.role === 'modified-right' ? 'natural-right' : undefined;
-      const parentBoardId = parentRole ? `${cause.id}:${parentRole}` : undefined;
-      const board: PlannedCauseBoard = {
-        role: side.role,
-        slug: boardSlug(manifest.campaign.id, cause.id, side.suffix),
-        title: cause.title,
-        summary: causeBoardSummary(cause.title, side.role),
-        statementIds: [byRole.get(side.role)!.id],
-        clusterSlug,
-        ...(parentBoardId ? { parentBoardId } : {}),
-      };
       const boardId = `${cause.id}:${side.role}`;
       sideActions.set(side.role, add({
-        type: 'create-bridge-board',
+        type: 'create-cause',
         actorUserId: side.owner.id,
         causeId: cause.id,
         boardId,
-        board,
-        dependsOn: [
-          publishes.get(byRole.get(side.role)!.id)!.id,
-          ...(parentRole ? [sideActions.get(parentRole)!.id] : []),
-        ],
+        board: {
+          role: side.role,
+          slug: boardSlug(manifest.campaign.id, cause.id, side.suffix),
+          title: cause.title,
+          summary: causeBoardSummary(cause.title, side.role),
+          statementIds: [byRole.get(side.role)!.id],
+        },
+        dependsOn: [publishes.get(byRole.get(side.role)!.id)!.id],
       }));
     }
+    causes.set(cause.id, sideActions.get('natural-left')!);
     add({
       type: 'create-bridge',
       actorUserId: actor.id,
       causeId: cause.id,
       bridge: {
-        slug: clusterSlug!,
-        mediatorName: 'Synthetic campaign mediator',
+        slug: boardSlug(manifest.campaign.id, cause.id, 'set'),
+        mediatorName: cause.title,
         mediatorNote: bridgeMediatorNote(cause.title, cause.id),
         boardIds: {
           naturalLeft: `${cause.id}:natural-left`,
           naturalRight: `${cause.id}:natural-right`,
-          modifiedLeft: `${cause.id}:modified-left`,
-          modifiedRight: `${cause.id}:modified-right`,
-          commonality: cause.id,
+        },
+        statementIds: {
+          modifiedLeft: byRole.get('modified-left')!.id,
+          modifiedRight: byRole.get('modified-right')!.id,
+          commonGround: byRole.get('commonality')!.id,
         },
       },
-      dependsOn: [causes.get(cause.id)!.id, ...[...sideActions.values()].map((action) => action.id)],
+      dependsOn: [
+        publishes.get(byRole.get('modified-left')!.id)!.id,
+        publishes.get(byRole.get('modified-right')!.id)!.id,
+        publishes.get(byRole.get('commonality')!.id)!.id,
+        ...[...sideActions.values()].map((action) => action.id),
+      ],
     });
   }
 

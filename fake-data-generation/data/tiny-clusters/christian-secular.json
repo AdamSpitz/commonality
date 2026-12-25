@@ -2,7 +2,7 @@
   "format": "commonality-tiny-cluster-v1",
   "id": "christian-secular",
   "collectionId": "christian-secular-bridge",
-  "clusterSlug": "christian-secular",
+  "setSlug": "christian-secular",
   "mediatorHardhatIndex": 8,
   "mediatorName": "Christian / secular-conservative mediator",
   "mediatorDescription": "Finds statements practising Christians and non-religious conservatives can both sign, without either side adopting the other’s reasons.",

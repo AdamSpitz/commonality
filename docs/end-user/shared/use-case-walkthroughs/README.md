@@ -16,7 +16,7 @@ as prose.
 | [defunding.md](./defunding.md) | A town's youth mentorship program is defunded by the province; the community routes around it. | A2 |
 | [local-funding-shift.md](./local-funding-shift.md) | Three towns fund shared water infrastructure without waiting on provincial grants. | A5 |
 | [noninflammatory-content.md](./noninflammatory-content.md) | An ongoing pool of money for political writing that doesn't treat readers with contempt. | B2 |
-| [common-sense-majority.md](./common-sense-majority.md) | People with nuanced views discover they're a majority, not a lonely exception. | C2 |
+| [hidden-majority.md](./hidden-majority.md) | People with nuanced views discover they're a majority, not a lonely exception. | C2 |
 | [block-party.md](./block-party.md) | Neighbors fund a $1,500 summer block party all-or-nothing. ⚠️ Not compelling yet — secondary example only. | A1 |
 | [research-funding.md](./research-funding.md) | A too-niche research project gets funded, and early backers are reimbursed once it delivers. ⚠️ Functional but the story vehicle may be wrong. | A4 |
 

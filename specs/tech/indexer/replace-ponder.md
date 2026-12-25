@@ -8,7 +8,7 @@ Status: **reasonable direction; implementation and cutover gates below are not y
 
 Replacing Ponder is reasonable here because the application uses raw logs rather than its projection framework. But this is a small indexing engine, not just a polling loop: we take ownership of source coverage, canonical-chain reconciliation, crash recovery, and database adoption. Proceed only if a bounded prototype demonstrates both API parity and lower measured RPC cost. A store adapter is useful during that work; removing Ponder is the end state, not the first step.
 
-Related: [indexer architecture](./README.md), [the Graph (deferred)](./the-graph.md), [continuity: 200ms blocks](../../../continuity/2026-11-09-alchemy-cap-base-sepolia-200ms-blocks.md), live ops notes in [`indexer/README.md`](../../../indexer/README.md).
+Related: [indexer architecture](./README.md), [the Graph (deferred)](./the-graph.md), live ops notes in [`indexer/README.md`](../../../indexer/README.md).
 
 A bounded experimental implementation now exists: [prototype usage and measured local results](../../../indexer/src/prototype/README.md). `--serve` exposes the same REST routes (and a `_meta`-only GraphQL stub) so a client can point at either process. It is not a production replacement; adoption and deployment gates below remain outstanding.
 

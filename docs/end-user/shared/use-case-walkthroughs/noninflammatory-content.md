@@ -9,9 +9,9 @@ That's what this walkthrough is about. Not a single project, not a one-time camp
 
 ## How this connects to the hidden majority
 
-Noninflammatory content isn't just "nicer political writing." It's the primary *mechanism* by which [hidden majorities](./common-sense-majority.md) get revealed.
+Noninflammatory content isn't just "nicer political writing." It's the primary *mechanism* by which [hidden majorities](./hidden-majority.md) get revealed.
 
-The [common-sense majority walkthrough](./common-sense-majority.md) describes the different shapes that hidden-majority statements take. For most of those sub-patterns — compromise, no-real-controversy, same-values-different-beliefs — the implication graph can discover the common ground on its own, because people on both sides are already willing to sign statements that imply the commonality.
+The [hidden-majority walkthrough](./hidden-majority.md) describes the different shapes that hidden-majority statements take. For most of those sub-patterns — compromise, no-real-controversy, same-values-different-beliefs — the implication graph can discover the common ground on its own, because people on both sides are already willing to sign statements that imply the commonality.
 
 But there's one sub-pattern where that doesn't work: **misunderstandings of what the other side believes.** When one side holds a position that the other side would agree with *if they knew about it*, you can't just wait for the implication graph to connect them — the people who hold the misunderstanding won't spontaneously sign a statement they haven't seriously considered. Someone has to communicate the idea across the divide, sympathetically enough that people will actually consider it.
 

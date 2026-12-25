@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { decodeEventLog, toEventSelector, type Hex } from "viem";
 import { RpcFailure } from "./rpc";
+import { withoutBlockedRows, type OperatorBlocklist } from "../api/operatorBlocklist";
 import { admissionPlan, catalogSources, coverageOf } from "./coverage";
 import { address, hex, json, type Catalog, type Child, type EventRow, type Header, type RawLog, type Rpc, type Snapshot, type Source, type SourceCoverage } from "./types";
 
@@ -74,6 +75,8 @@ export type SyncOptions = {
   head?: Header; durable?: Header;
   /** Set after a startup eth_chainId check so later polls skip it. */
   chainVerified?: boolean;
+  /** Matching logs are not stored. Already-stored matches are left out of the next snapshot. */
+  blocklist?: OperatorBlocklist;
 };
 
 /** Pure snapshot transition: failures never mutate the previous committed state. */
@@ -157,8 +160,10 @@ export async function syncWindow(rpc: Rpc, catalog: Catalog, options: SyncOption
   }
   const sources = [...catalog.sources, ...children];
   const removed = new Set(admission.removed.map(source => source.address));
-  const rows = new Map((previous?.rows ?? []).filter(row =>
-    BigInt(row.blockNumber) <= anchor.number || removed.has(row.contractAddress)).map(row => [row.id, row]));
+  const blocklist = options.blocklist ?? { addresses: new Set<string>(), dataIds: new Set<string>() };
+  const kept = withoutBlockedRows((previous?.rows ?? []).filter(row =>
+    BigInt(row.blockNumber) <= anchor.number || removed.has(row.contractAddress)), blocklist);
+  const rows = new Map(kept.map(row => [row.id, row]));
   for (const log of logs) {
     const sourceEvents = sources.filter(source => source.address === address(log.address) && source.startBlock <= BigInt(log.blockNumber))
       .flatMap(source => source.events).filter(event => toEventSelector(event) === log.topics[0]);
@@ -176,6 +181,7 @@ export async function syncWindow(rpc: Rpc, catalog: Catalog, options: SyncOption
       transactionHash: log.transactionHash, logIndex, topic0: log.topics[0] ?? null,
       topic1: log.topics[1] ?? null, topic2: log.topics[2] ?? null, topic3: log.topics[3] ?? null, data: log.data,
     };
+    if (withoutBlockedRows([row], blocklist).length === 0) continue;
     const existing = rows.get(row.id);
     if (existing && json(existing) !== json(row)) throw new Error("Conflicting duplicate event");
     rows.set(row.id, row);

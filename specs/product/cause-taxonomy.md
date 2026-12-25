@@ -122,7 +122,7 @@ you can build *or* defend *or* preserve using any deliverable.
 grievance list, and a grievance board attracts people who already agree and repels
 everyone else. That's fatal for anything hoping to be co-funded across a divide,
 and it's in tension with the recognition-over-persuasion copy voice
-(see [csm/](/docs/founder/csm/)). Defend rows are often the most *urgent* and
+(the copy-voice note now lives in `common-sense-politics` at `docs/founder/csm/pitching-reference.md`). Defend rows are often the most *urgent* and
 should be there — but lead with build and serve.
 
 ### 5. Time shape — the *when money moves*

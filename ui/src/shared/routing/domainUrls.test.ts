@@ -162,9 +162,10 @@ describe('domain URL helpers', () => {
     })
     const { resolveDomainUrlFromConfig, resolveLinkHref } = await import('./domainUrls')
 
-    expect(resolveDomainUrlFromConfig({}, 'common-sense-majority', '/tally')).toBe(
-      'https://common-sense-majority.testnet.commonality.eth.limo/#/tally',
+    expect(resolveDomainUrlFromConfig({}, 'content-funding', '/content')).toBe(
+      'https://content-funding.testnet.commonality.eth.limo/#/content',
     )
+    expect(resolveDomainUrlFromConfig({}, 'common-sense-majority', '/tally')).toBe('/tally')
     expect(resolveLinkHref({ domain: 'tally', path: '/statements' })).toBe(
       'https://tally.testnet.commonality.eth.limo/#/statements',
     )

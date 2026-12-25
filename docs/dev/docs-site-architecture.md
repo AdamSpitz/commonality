@@ -39,7 +39,7 @@ A concept lives in its **owning product**, *unless* a **distant product depends 
 | trust-networks | **shared** | anti-abuse; cross-cutting, no clean owner |
 | how-actions-compound | **commonality** | network-effects / vision flavored |
 
-The `shared/use-case-walkthroughs/` pages (noninflammatory-content, research-funding, defunding, block-party, local-funding-shift, common-sense-majority) each deliberately span multiple products, so none has a single owner. **They stay in `shared/`.**
+The `shared/use-case-walkthroughs/` pages (noninflammatory-content, research-funding, defunding, block-party, local-funding-shift, hidden-majority) each deliberately span multiple products, so none has a single owner. **They stay in `shared/`.** They are situations, not named causes.
 
 ### Delegation: both, with different emphasis
 

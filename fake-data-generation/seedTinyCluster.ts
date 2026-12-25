@@ -1,9 +1,10 @@
 /**
- * Generic tiny-seed bridge-cluster publisher.
+ * Generic tiny-seed bridge-set publisher.
  *
  * Issue-specific world-building lives in data/tiny-clusters/*.json (slugs,
  * personas, projects). Statement text lives in seed-content/*.json. Adding a
- * cluster should not require a new TypeScript module.
+ * set should not require a new TypeScript module. This publishes sealed
+ * bridges and one bridge set. It does not publish a cluster document.
  */
 
 import { readdirSync, readFileSync } from 'fs';
@@ -22,8 +23,11 @@ import {
   PublishedDataAbi,
 } from '@commonality/sdk/abis';
 import {
+  buildBridgeDocument,
+  buildBridgeSetDocument,
   createDefaultDocumentStore,
   createDisplayableDocument,
+  type BridgeFields,
 } from '@commonality/sdk/displayable-documents';
 import { attestAlignment, PROJECT_ALIGNMENT_TOPIC, toSubjectId } from '@commonality/sdk/fundingportals';
 import { buyProjectTokens, createProject as sdkCreateProject } from '@commonality/sdk/lazy-giving';
@@ -36,10 +40,8 @@ import { CONTRACT_ADDRESSES, loadEnv, RPC_URL } from './loadEnv.js';
 import { createSeedClients } from './seedRpc.js';
 import { parsePaymentTokenUnits } from './paymentTokenUnits.js';
 import {
-  buildSeedClusterDocument,
   buildSeedRosterDocument,
   FUNDED_HARDHAT_DEV_KEYS,
-  type SeedBridgeClusterFields,
   type SeedCauseRosterFields,
 } from './seedCauseRoster.js';
 import type { SeedCollection } from './seed-content-format.js';
@@ -111,7 +113,7 @@ export interface TinyClusterDef {
   format: 'commonality-tiny-cluster-v1';
   id: string;
   collectionId: string;
-  clusterSlug: string;
+  setSlug: string;
   mediatorHardhatIndex: number;
   mediatorName: string;
   mediatorDescription?: string;
@@ -237,7 +239,7 @@ export function validateTinyCluster(cluster: TinyClusterDef, collection: SeedCol
   if (cluster.collectionId !== collection.id) {
     throw new Error(`${cluster.id}: collectionId ${cluster.collectionId} != ${collection.id}`);
   }
-  assertSlug(cluster.clusterSlug);
+  assertSlug(cluster.setSlug);
   assertSlug(cluster.bridge.slug);
   const refs = [
     ...cluster.parents.flatMap((parent) => [...parent.naturals, ...parent.modifieds]),
@@ -322,76 +324,63 @@ export function parentRosterFields(cluster: TinyClusterDef, parent: TinyClusterP
   };
 }
 
-export function modifiedRosterFields(cluster: TinyClusterDef, parent: TinyClusterParent, plankCids: string[]): SeedCauseRosterFields {
-  return {
-    title: parent.modifiedTitle,
-    summary: parent.modifiedSummary,
-    plankCids,
-    mediatorBlurb: '',
-    bridgeCluster: {
-      clusterOwner: mediatorAddress(cluster),
-      clusterSlug: cluster.clusterSlug,
-      role: 'modified',
-      parentOwner: fundedAddress(parent.ownerHardhatIndex),
-      parentSlug: parent.slug,
-    },
-  };
-}
-
-export function bridgeRosterFields(cluster: TinyClusterDef, plankCids: string[]): SeedCauseRosterFields {
-  return {
-    title: cluster.bridge.title,
-    summary: cluster.bridge.summary,
-    plankCids,
-    mediatorBlurb: '',
-    bridgeCluster: {
-      clusterOwner: mediatorAddress(cluster),
-      clusterSlug: cluster.clusterSlug,
-      role: 'bridge',
-    },
-  };
-}
-
-export function clusterDocumentFields(cluster: TinyClusterDef, cids: Map<string, IpfsCidV1>): SeedBridgeClusterFields {
-  const owner = mediatorAddress(cluster).toLowerCase() as `0x${string}`;
-  const pairs = deriveImplications(cluster).flatMap((pair) => {
-    const fromCid = cids.get(pair.from);
-    const toCid = cids.get(pair.to);
-    if (!fromCid || !toCid) return [];
-    return [{ fromCid, toCid, role: 'modified-to-bridge' as const }];
-  });
-  return {
-    mediatorName: cluster.mediatorName,
-    mediatorNote: cluster.mediatorNote,
-    mediatorAddress: owner,
-    parents: cluster.parents.map((parent) => ({
-      owner: fundedAddress(parent.ownerHardhatIndex),
-      slug: parent.slug,
-    })),
-    modified: cluster.parents.map((parent) => ({
-      owner,
-      slug: parent.modifiedSlug,
-      parentOwner: fundedAddress(parent.ownerHardhatIndex),
-      parentSlug: parent.slug,
-    })),
-    bridge: { owner, slug: cluster.bridge.slug },
-    pairs,
-  };
-}
-
 export function clusterBookmarkEntries(cluster: TinyClusterDef): Array<{ owner: string; slug: string }> {
-  const mediator = mediatorAddress(cluster);
-  return [
-    ...cluster.parents.map((parent) => ({
-      owner: fundedAddress(parent.ownerHardhatIndex),
-      slug: parent.slug,
-    })),
-    ...cluster.parents.map((parent) => ({
-      owner: mediator,
-      slug: parent.modifiedSlug,
-    })),
-    { owner: mediator, slug: cluster.bridge.slug },
-  ];
+  return cluster.parents.map((parent) => ({
+    owner: fundedAddress(parent.ownerHardhatIndex),
+    slug: parent.slug,
+  }));
+}
+
+/** One sealed bridge per common-ground statement. Modified boards are not published. */
+export function sealedBridgesForCluster(
+  cluster: TinyClusterDef,
+  cids: Map<string, IpfsCidV1>,
+  parentRosterCids: ReadonlyMap<string, string>,
+): Array<{ slug: string; fields: BridgeFields }> {
+  const author = mediatorAddress(cluster).toLowerCase() as `0x${string}`;
+  return cluster.bridge.planks.flatMap((plank, index) => {
+    const commonGround = cids.get(plank);
+    if (!commonGround) return [];
+    const { groupId } = parsePlankRef(plank);
+    const camps: BridgeFields['camps'] = [];
+    for (const parent of cluster.parents) {
+      const modifieds = parent.modifieds.filter((ref) => parsePlankRef(ref).groupId === groupId);
+      modifieds.forEach((modified, modifiedIndex) => {
+        const modifiedCid = cids.get(modified);
+        if (!modifiedCid) return;
+        const naturalRef = modified.replace('/modified-', '/natural-');
+        const naturalCid = cids.get(naturalRef);
+        const rosterCid = parentRosterCids.get(parent.slug);
+        const label = modifieds.length > 1 ? `${parent.title} ${modifiedIndex + 1}` : parent.title;
+        camps.push({
+          label,
+          modified: modifiedCid,
+          ...(naturalCid ? { natural: naturalCid } : {}),
+          ...(rosterCid ? {
+            naturalSource: {
+              owner: fundedAddress(parent.ownerHardhatIndex),
+              slug: parent.slug,
+              rosterCid,
+            },
+          } : {}),
+        });
+      });
+    }
+    if (camps.length === 0) return [];
+    const slug = cluster.bridge.planks.length === 1
+      ? cluster.bridge.slug
+      : `${cluster.bridge.slug}-${index + 1}`;
+    return [{
+      slug,
+      fields: {
+        topic: groupId,
+        author,
+        commonGround,
+        handle: { owner: author, slug },
+        camps,
+      },
+    }];
+  });
 }
 
 export async function publishClusterStatements(
@@ -810,9 +799,10 @@ async function buyProjects(cluster: TinyClusterDef, projects: CreatedProject[]):
 export async function publishTinyClusterDocuments(
   cluster: TinyClusterDef,
   cids: Map<string, IpfsCidV1>,
-): Promise<{ clusterCid: string | null; rosterCids: string[] }> {
+): Promise<{ setCid: string | null; rosterCids: string[] }> {
   console.log(`\n=== Publishing tiny cluster ${cluster.id} ===\n`);
   const rosterCids: string[] = [];
+  const parentRosterCids = new Map<string, string>();
   const mediatorKey = fundedKey(cluster.mediatorHardhatIndex);
 
   for (const parent of cluster.parents) {
@@ -823,45 +813,51 @@ export async function publishTinyClusterDocuments(
     );
     if (parentCid) {
       rosterCids.push(parentCid);
+      parentRosterCids.set(parent.slug, parentCid);
       console.log(`  ✓ Parent ${parent.slug} → ${parentCid}`);
     }
-    const modifiedCid = await publishDocumentAs(
+  }
+
+  const bridges = sealedBridgesForCluster(cluster, cids, parentRosterCids);
+  const inclusions = [];
+  for (const bridge of bridges) {
+    const bridgeCid = await publishDocumentAs(
       mediatorKey,
-      parent.modifiedSlug,
-      buildSeedRosterDocument(modifiedRosterFields(cluster, parent, cidsFor(parent.modifieds, cids))),
+      bridge.slug,
+      buildBridgeDocument(bridge.fields),
     );
-    if (modifiedCid) {
-      rosterCids.push(modifiedCid);
-      console.log(`  ✓ Modified ${parent.modifiedSlug} → ${modifiedCid}`);
-    }
-  }
-
-  const bridgeCid = await publishDocumentAs(
-    mediatorKey,
-    cluster.bridge.slug,
-    buildSeedRosterDocument(bridgeRosterFields(cluster, cidsFor(cluster.bridge.planks, cids))),
-  );
-  if (bridgeCid) {
+    if (!bridgeCid) continue;
     rosterCids.push(bridgeCid);
-    console.log(`  ✓ Bridge ${cluster.bridge.slug} → ${bridgeCid}`);
+    inclusions.push({
+      bridgeCid,
+      campMap: Object.fromEntries(bridge.fields.camps.map((camp) => [camp.label, camp.label])),
+      sourceHandle: bridge.fields.handle,
+    });
+    console.log(`  ✓ Bridge ${bridge.slug} → ${bridgeCid}`);
   }
 
-  const fields = clusterDocumentFields(cluster, cids);
-  const expectedPairs = deriveImplications(cluster).length;
-  if (fields.pairs.length !== expectedPairs) {
-    console.warn(`  Cluster has ${fields.pairs.length}/${expectedPairs} modified→CG pairs (missing CIDs).`);
-  }
-  const clusterCid = await publishDocumentAs(
-    mediatorKey,
-    cluster.clusterSlug,
-    buildSeedClusterDocument(fields),
-  );
-  if (clusterCid) {
-    console.log(
-      `  ✓ Cluster ${cluster.clusterSlug} → ${clusterCid}\n  Open /bridge/${mediatorAddress(cluster)}/${cluster.clusterSlug}`,
+  const author = mediatorAddress(cluster).toLowerCase() as `0x${string}`;
+  const setCamps = [...new Set(bridges.flatMap((bridge) => bridge.fields.camps.map((camp) => camp.label)))];
+  let setCid: string | null = null;
+  if (inclusions.length > 0 && setCamps.length > 0) {
+    setCid = await publishDocumentAs(
+      mediatorKey,
+      cluster.setSlug,
+      buildBridgeSetDocument({
+        title: cluster.mediatorName,
+        note: cluster.mediatorNote,
+        author,
+        camps: setCamps,
+        bridges: inclusions,
+      }),
     );
   }
-  return { clusterCid, rosterCids };
+  if (setCid) {
+    console.log(
+      `  ✓ Bridge set ${cluster.setSlug} → ${setCid}\n  Open /bridges/${author}/${cluster.setSlug}`,
+    );
+  }
+  return { setCid, rosterCids };
 }
 
 export async function publishTinyCluster(

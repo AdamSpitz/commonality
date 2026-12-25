@@ -4,8 +4,6 @@ const IPNS_BY_SUBDOMAIN = {
   lazygiving: 'IPNS_LAZYGIVING',
   tally: 'IPNS_TALLY',
   'content-funding': 'IPNS_CONTENT_FUNDING',
-  civility: 'IPNS_CIVILITY',
-  'common-sense-majority': 'IPNS_COMMON_SENSE_MAJORITY',
 }
 
 const CID_CACHE_TTL_SECONDS = 5 * 60

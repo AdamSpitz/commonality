@@ -104,7 +104,7 @@ export function campaignRunAreas(
       bridges: relevant.flatMap((action) => {
         if (action.type !== 'create-bridge' || action.causeId !== causeId) return [];
         const binding = bindings.bridges?.[action.causeId];
-        return binding ? [{ title: `${partTitle} bridge`, slug: binding.refName, path: `/bridge/${binding.owner}/${binding.refName}`, causeId, partTitle }] : [];
+        return binding ? [{ title: `${partTitle} bridge`, slug: binding.refName, path: `/bridges/${binding.owner}/${binding.refName}`, causeId, partTitle }] : [];
       }),
       projects: plan.projects.filter((project) => projectAreas(project.id).includes(causeId) && relevant.some((action) => action.type === 'create-project' && action.projectId === project.id)).flatMap((project) => {
         const assuranceContract = bindings.projects[project.id];

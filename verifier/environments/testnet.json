@@ -12,20 +12,24 @@
   "eventCacheUrl": "https://commonality-indexer.onrender.com",
   "appUrl": "https://testnet.commonality.works",
   "expectedHosts": [
-    "testnet.commonality.works"
-  ],
-  "optionalHosts": [
     "testnet.commonality.works",
     "lazygiving.testnet.commonality.works",
     "tally.testnet.commonality.works",
     "content-funding.testnet.commonality.works"
   ],
   "appUrls": [
-    "https://testnet.commonality.works"
+    "https://testnet.commonality.works",
+    "https://lazygiving.testnet.commonality.works",
+    "https://tally.testnet.commonality.works",
+    "https://content-funding.testnet.commonality.works"
   ],
   "websiteJourneys": [
-    { "url": "https://testnet.commonality.works", "paths": ["/", "/#/", "/#/causes", "/#/docs"] }
+    { "url": "https://testnet.commonality.works", "paths": ["/", "/#/", "/#/causes", "/#/docs"] },
+    { "url": "https://lazygiving.testnet.commonality.works", "paths": ["/", "/#/projects"] },
+    { "url": "https://tally.testnet.commonality.works", "paths": ["/", "/#/start"] },
+    { "url": "https://content-funding.testnet.commonality.works", "paths": ["/", "/#/content"] }
   ],
+  "contentGatewayUrl": "https://ipfs.io/ipfs",
   "serviceUrls": [
     "https://commonality-indexer.onrender.com/health",
     "https://commonality-platform-api.onrender.com/health",

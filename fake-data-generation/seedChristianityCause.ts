@@ -30,15 +30,12 @@ import {
   type SeedCauseRosterFields,
 } from './seedCauseRoster.js';
 import {
-  bridgeRosterFields,
   clusterBookmarkEntries,
-  clusterDocumentFields,
   deriveImplications,
   deriveNudges,
   loadTinyClusterDefs,
   mediatorAddress,
   mediatorServiceUrl,
-  modifiedRosterFields,
   parentPlanks,
   parentRosterFields,
   pickAlignmentAttester,
@@ -78,7 +75,7 @@ export const SECULAR_CONSERVATIVE_CAUSE_SLUG = secularParent.slug;
 export const SECULAR_CONSERVATIVE_CAUSE_TITLE = secularParent.title;
 export const SECULAR_CONSERVATIVE_CAUSE_SUMMARY = secularParent.summary;
 export const SECULAR_CONSERVATIVE_PLANKS = parentPlanks(christianSecular, 'secular-conservatism');
-export const CHRISTIAN_SECULAR_CLUSTER_SLUG = christianSecular.clusterSlug;
+export const CHRISTIAN_SECULAR_SET_SLUG = christianSecular.setSlug;
 export const CHRISTIAN_MODIFIED_CAUSE_SLUG = christianityParent.modifiedSlug;
 export const SECULAR_MODIFIED_CAUSE_SLUG = secularParent.modifiedSlug;
 export const CHRISTIAN_SECULAR_BRIDGE_CAUSE_SLUG = christianSecular.bridge.slug;
@@ -140,22 +137,6 @@ export function christianityRosterFields(plankCids: string[]): SeedCauseRosterFi
 
 export function secularConservativeRosterFields(plankCids: string[]): SeedCauseRosterFields {
   return parentRosterFields(christianSecular, secularParent, plankCids);
-}
-
-export function christianModifiedRosterFields(plankCids: string[]): SeedCauseRosterFields {
-  return modifiedRosterFields(christianSecular, christianityParent, plankCids);
-}
-
-export function secularModifiedRosterFields(plankCids: string[]): SeedCauseRosterFields {
-  return modifiedRosterFields(christianSecular, secularParent, plankCids);
-}
-
-export function christianSecularBridgeRosterFields(plankCids: string[]): SeedCauseRosterFields {
-  return bridgeRosterFields(christianSecular, plankCids);
-}
-
-export function christianSecularClusterFields(cids: Map<string, IpfsCidV1>) {
-  return clusterDocumentFields(christianSecular, cids);
 }
 
 async function resolvePlankCids(publishOnChain: boolean): Promise<Map<string, IpfsCidV1>> {
@@ -249,7 +230,7 @@ async function seedChristianContent(plankMap: Map<string, IpfsCidV1>): Promise<v
   }
 }
 
-export async function publishChristianSecularBridgeCluster(cids: Map<string, IpfsCidV1>) {
+export async function publishChristianSecularBridgeSet(cids: Map<string, IpfsCidV1>) {
   return publishTinyClusterDocuments(christianSecular, cids);
 }
 

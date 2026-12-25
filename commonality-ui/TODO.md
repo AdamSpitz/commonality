@@ -10,7 +10,7 @@ open **if they stay listed here**. Delete items when done; do not check them off
 - [ ] **Disjunctive (`any`) mint path.** Do not auto-create from bridges.
   Next candidate: a surface that needs a coalition CID (Tally / public
   alliance count / "sign the name"). Ask before wiring it into
-  bridge-cluster publish.
+  bridge-set publish.
 
 - [ ] Safety filter is MVP/heuristic + LLM policy text — not legal-grade; version/align with operator/legal specs later.
 - [ ] Unpublished draft state still in `localStorage` only — multi-device recovery of *drafts* later (published rosters are on chain; published *bookmarks* follow the wallet `bookmarked-causes` ref).

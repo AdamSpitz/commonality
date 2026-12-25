@@ -24,6 +24,7 @@ Product-manager-level planning documents. These describe *what* to build and *wh
 - **[bridge-creator.md](bridge-creator.md)** — Actively synthesizing common-ground statements and getting them in front of people (speculative)
 - **[bridge-building-for-founders.md](bridge-building-for-founders.md)** — Turning the CSM bridge-creator into a building block any cause founder can adopt ("a mediator for your cause"): what's already generic, the four places CSM-ness actually lives, a tiered plan, and why the beat-agent rehearsal gates it.
 - **[bridge-causes.md](bridge-causes.md)** — Present a mediator as natural / modified / bridge causes (\(n+1\) publications); human authors can write the cluster without an LLM loop. Does not replace statement-level triples.
+- **[bridge-sets.md](bridge-sets.md)** — Proposed: sealed single-topic bridges, and bridge sets that arrange them as a topics × camps grid. Parts pinned by exact version. Replaces the object model in bridge-causes.md.
 - **[bridge-cluster-as-nudger.md](bridge-cluster-as-nudger.md)** — Accepted: users subscribe to a mediator address; triples and cause-clusters are both available to human and LLM authors. Frozen why: [ADR 0012](../decisions/0012-mediator-is-an-address.md). Implementation list is in that file.
 - **[currency.md](currency.md)** — Currency design: how value moves through the system.
 - **[privacy-slider.md](privacy-slider.md)** — Thoughts about the "sliding scale" of privacy: how much does a user reveal about himself?
@@ -42,5 +43,5 @@ Product-manager-level planning documents. These describe *what* to build and *wh
 - **[fund-now-claim-later.md](fund-now-claim-later.md)** — Generalize unclaimed-channel escrow: third parties pool money for a public identity (MVP: a website) before the beneficiary is on the system; they cannot take it; we are not the intermediary. Tech: [claimable-beneficiaries.md](/specs/tech/subsystems/claimable-beneficiaries.md). Current [focus](/focus.md).
 - **[claim-ticket.md](claim-ticket.md)** — Commit a project to a bearer claim code before the doer has a wallet. Not an email beneficiary and not a public-identity claim. Product shape only.
 - **[ux.md](./ux.md)**
-- **[legal/](legal/README.md)** — Legal-risk analysis, one file per risk area (securities, operator posture, money transmission, sanctions, content/speech, political funding, and smaller items).
+- **[legal/](legal/README.md)** — Legal-risk map. Start at the [December 2026 analysis](legal/2026-12-review/README.md); topic files (securities, operator posture, sanctions, and the rest) are the detail.
 - **[ui-operator-posture.md](./ui-operator-posture.md)** — Let's rethink (for legal reasons) the question of which UIs we operate and which ones we don't.

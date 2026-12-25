@@ -18,7 +18,15 @@ Getting **testnet to a two-person shared lab** is also a standing plan, not a pi
 
 ----
 
+- Redeploy the testnet UI worker (`npx wrangler deploy -c cloudflare-ui-gateway/wrangler.testnet.toml`) and delete the Cloudflare DNS records for `civility.testnet.commonality.works` and `common-sense-majority.testnet.commonality.works`. Those hostnames are no longer in this repo. Also drop them from the live platform-api `CORS_ALLOWED_ORIGINS` if they are still there, then redeploy that service. That is Adam's step.
+
+- Make the switch from testnet to mainnet safe for anyone holding old links. Projects, pledges, and other onchain items from testnet will not exist on mainnet. Not-found pages for onchain items should say the item may have been a testnet item and link to the testnet site. Anything the UI saves in the browser (drafts, cached ids, recent items) should be kept separate per chain, so testnet leftovers never show up against mainnet contracts.
+
+- After mainnet launches, keep testnet running and monitored. Verticals that are not ready for mainnet still use it. Keep the testnet verifier checks and paging on, and budget for running two sets of backend services.
+
 - Verify that the operator hide list covers every project discovery and funding screen before mainnet. Exercise a blocklist update against an already-open site and an indexer client with previously synced events. Decide how those clients should refresh their copies and document how the operator verifies a takedown.
+
+- Inventory published bridge clusters before deploying bridge sets. Convert any clusters that still need to be served and verify their existing links open the replacement sets. Include a link pinned to an older version in the check. See [the migration plan](specs/product/bridge-sets.md#migrating-todays-clusters).
 
 - Add payment-token guardian setup to the deployment runbook and admin handoff. Appoint the guardian on `PaymentTokenRegistry` before transferring ownership to the timelock, then verify that the configured guardian can disallow a token immediately. Coordinate this with the [governance deployment checklist](workflow/security-recoverability.md).
 

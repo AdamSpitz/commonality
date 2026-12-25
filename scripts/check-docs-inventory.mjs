@@ -219,8 +219,6 @@ const publicDomainDocs = [
   'lazyGiving',
   'tally',
   'content-funding',
-  'civility',
-  'common-sense-majority',
 ]
 
 for (const domain of publicDomainDocs) {

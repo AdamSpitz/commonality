@@ -96,7 +96,10 @@ See [funding boundaries](tech/shared/decoupling.md).
 | **Stand-in cause** | A mediator-authored natural parent: a thin roster the mediator thinks the other camp believes, published under the mediator’s key and labeled as such. Not a modified cause (there is no prior parent to sliver). See [the-other-cause.md](/docs/founder/the-other-cause.md). |
 | **Modified cause** | A mediator-authored cause: wording the mediator thinks signers of a given natural cause might also accept, without feeling misrepresented. Usually a topical sliver, not a full rewrite of the parent. |
 | **Bridge cause** | A mediator-authored cause whose featured planks are meant to be implied (plank-to-plank) by each modified cause in the cluster. |
-| **Bridge cluster** | One modified cause per natural parent, plus one bridge cause. The public picture of that kind of mediation. |
+| **Bridge** | One topic, sealed: camps (natural and modified statements), one common-ground statement, and an author. Included by content id, never by “latest.” |
+| **Bridge set** | A sealed grid of bridges (columns) and camps (rows). The author is the mediator. Modified platforms and the shared platform are rows of the grid, not separate boards. Replaces the old bridge cluster as the published object. |
+
+| **Bridge set** | Proposed ([bridge-sets.md](./product/bridge-sets.md)): a sealed list of bridges, each pinned to an exact version, with camps defined once and a camp mapping per bridge. Shown as a grid of topics × camps. One author's arrangement, not a catalogue of everyone's bridges. |
 
 ---
 

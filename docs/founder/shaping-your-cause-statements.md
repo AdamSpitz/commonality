@@ -654,7 +654,7 @@ candidate **planks** out, each already at the quality bar in
 `cause-assist/src/statementGuidance.ts`: specific, self-contained, signable. This
 is the one the founder cannot do himself and the one that unblocks everything
 else. It is *coalition unbundling* from
-[hidden-majority-patterns.md](/docs/end-user/common-sense-majority/hidden-majority-patterns.md)
+hidden-majority-patterns.md (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`)
 pointed at a bundle label the founder supplied rather than one found in the wild.
 
 **2. Sharpen a plank.** Existing wording in, better wording out, against the
@@ -705,7 +705,7 @@ That is exactly the plank-authoring problem: crisp enough to attest, natural
 enough to sign.
 
 The overlap is concrete, not just structural. In
-[hidden-majority-patterns.md](/docs/end-user/common-sense-majority/hidden-majority-patterns.md):
+hidden-majority-patterns.md (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`):
 
 - **Coalition unbundling** is the cause-founder's problem described from the other
   side. Its examples are bundle labels — "I'm pro-life," "I'm an
@@ -898,7 +898,7 @@ already does well. The bug bites published anchors, not views.
   implication attestations, direct vs. indirect support
 - [Aligning](/specs/tech/subsystems/aligning/README.md) — cause boards, alignment
   attestations, NoteIntent earmarking
-- [hidden-majority-patterns.md](/docs/end-user/common-sense-majority/hidden-majority-patterns.md)
+- hidden-majority-patterns.md (`common-sense-politics` `docs/end-user/common-sense-majority/hidden-majority-patterns.md`)
   — the pattern catalog cause-assist should share with the mediator
 - [bridge-building-for-founders.md](/specs/product/bridge-building-for-founders.md)
   — the engine/strategy seam
